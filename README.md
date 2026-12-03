@@ -113,6 +113,26 @@ detection time, fits `f(t) = A - (f/c) * range_rate(t)` with one free constant, 
 packet cannot separate close orbital neighbours; it prints the margin to the runner-up. NORAD IDs above 99999
 need OMM (`.json`/`.csv`), not TLE.
 
+## Example result: what the scanner found
+
+One real session (Southlake, TX, Airspy R2 via spyserver, 437.438 MHz slice, 2026-12-03 22:04-22:11 UTC) decoded 23 CRC-valid LoRa frames, all SF8, BW 62.5 kHz, sync word 0x12, 6-symbol preamble, in four frequency groups.
+
+| Group | Frames | Approx. frequency | Best Doppler fit (rms) |
+|---|---|---|---|
+| 1 | 8 | 436.726 MHz | 2025-155J / 64884 (137 Hz; weakest fit) |
+| 2 | 6 | 437.161 MHz | 2025-155G / 64882 (6.6 Hz) |
+| 3 | 5 | 437.241 MHz | 2025-155H / 64883 (11.9 Hz) |
+| 4 | 4 | 437.321 MHz | 2025-155V / 64895 (100 Hz) |
+
+How it was checked:
+- Symbol-level check of saved IQ: six identical up-chirps, then sync symbols at +8/+16 bins, in every strong packet and most weak ones. The data symbols of weak packets match the strong ones far above chance.
+- Every frame is 68 bytes with a fixed header. Bytes 6-9 are a little-endian Unix timestamp that tracks real UTC to within seconds. Bytes 10 and 24-25 are counters.
+- Groups carry different counters and clocks, so they are separate transmitters. A merged single-orbit fit is rejected (`--merge`, rms 454 Hz).
+
+These match the CSTP-4.x LoRa satellites from the 2025-07-25 Soyuz rideshare launch (62.5 kHz LoRa near 436.73, 437.16, 437.25 and 437.33 MHz, as reported by the amateur community and SatNOGS DB).
+
+Caveats: the mapping of each channel to a specific NORAD object is by Doppler fit only, and sister satellites on nearly the same orbit are hard to separate (groups 1 and 4 especially). Public sources disagree on which NORAD number is CSTP-4.1 to 4.4. No published frame specification was found; the field meanings above are reverse-engineered. These are not PROVES frames.
+
 ## Files
 
 | file | role |
