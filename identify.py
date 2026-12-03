@@ -108,6 +108,68 @@ def identify_group(group, elements, observer, ts, min_el=-1.0, top=5):
     return rows[:top], len(rows), rejected
 
 
+def merge_overlapping(groups, min_overlap=0.5):
+    """Merge groups (same SF/BW) whose time spans overlap: a hopping transmitter shows up as several
+    frequency tracks that share one Doppler curve."""
+    spans = [(g[0]["_t"], g[-1]["_t"]) for g in groups]
+    used, merged = set(), []
+    for i, g in enumerate(groups):
+        if i in used:
+            continue
+        cur, (a0, a1) = [g], spans[i]
+        used.add(i)
+        changed = True
+        while changed:
+            changed = False
+            for j, h in enumerate(groups):
+                if j in used or (h[0]["sf"], h[0]["bw"]) != (g[0]["sf"], g[0]["bw"]):
+                    continue
+                b0, b1 = spans[j]
+                ov = (min(a1, b1) - max(a0, b0)).total_seconds()
+                short = min((a1 - a0).total_seconds(), (b1 - b0).total_seconds())
+                if ov > 0 and ov >= min_overlap * max(short, 1.0):
+                    cur.append(h)
+                    used.add(j)
+                    a0, a1 = min(a0, b0), max(a1, b1)
+                    changed = True
+        merged.append(cur)
+    return merged
+
+
+def identify_multi(tracks, elements, observer, ts, min_el=-1.0, top=5):
+    """One orbit for several frequency tracks: each track gets its own constant."""
+    dets = [d for g in tracks for d in g]
+    tt = ts.from_datetimes([d["_t"] for d in dets])
+    f = np.array([d["f_hz"] for d in dets], dtype=float)
+    lab = np.concatenate([[k] * len(g) for k, g in enumerate(tracks)])
+    rows, rejected = [], 0
+    for norad, sat in elements.items():
+        try:
+            diff = (sat - observer).at(tt)
+            alt = diff.altaz()[0].degrees
+            pos, vel = diff.position.km, diff.velocity.km_per_s
+            rr = (pos * vel).sum(axis=0) / np.linalg.norm(pos, axis=0)
+        except Exception:
+            continue
+        if alt.min() < min_el:
+            rejected += 1
+            continue
+        shape = -f * rr / C_KM_S
+        resid = np.empty_like(f)
+        A = []
+        for k in range(len(tracks)):
+            m = lab == k
+            ak = float(np.mean(f[m] - shape[m]))
+            A.append(ak)
+            resid[m] = f[m] - shape[m] - ak
+        rows.append(dict(norad=norad, name=getattr(sat, "name", "") or str(norad),
+                         rms=float(np.sqrt(np.mean(resid**2))), A=A,
+                         min_el=float(alt.min()), max_el=float(alt.max()),
+                         span=float(shape.max() - shape.min())))
+    rows.sort(key=lambda r: r["rms"])
+    return rows[:top], len(rows), rejected
+
+
 def payload_text(d):
     h = d.get("payload_hex")
     if not h:
@@ -127,6 +189,8 @@ def main(argv=None):
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--min-el", type=float, default=-1.0, help="reject if below this at any detection")
     ap.add_argument("--crc-only", action="store_true", help="use only detections with crc_ok true")
+    ap.add_argument("--merge", action="store_true",
+                    help="also fit overlapping frequency tracks together (frequency-hopping transmitters)")
     a = ap.parse_args(argv)
 
     ts = load.timescale()
@@ -166,6 +230,29 @@ def main(argv=None):
             notes.append("runner-up is within 1.5x of the best: not separable")
         if notes:
             print("    caution: " + "; ".join(notes))
+
+    if a.merge:
+        allg = group_detections(dets)
+        for mi, tracks in enumerate(merge_overlapping(allg), 1):
+            if len(tracks) < 2:
+                continue
+            n = sum(len(g) for g in tracks)
+            d0 = min(g[0]["_t"] for g in tracks)
+            d1 = max(g[-1]["_t"] for g in tracks)
+            print(f"\n=== merged pass {mi}: {len(tracks)} frequency tracks, {n} detections  "
+                  f"{d0:%H:%M:%S}..{d1:%H:%M:%S} UTC  (one orbit, one constant per track)")
+            rows, n_ok, n_rej = identify_multi(tracks, elements, obs, ts, a.min_el, a.top)
+            if not rows:
+                print("    no candidate above the horizon fits")
+                continue
+            print(f"    {n_ok} objects up at every detection time ({n_rej} ruled out)")
+            print(f"    {'object':<22}{'NORAD':>8}{'rms Hz':>9}{'el range':>12}   track constants (MHz)")
+            for r in rows:
+                print(f"    {r['name'][:21]:<22}{r['norad']:>8}{r['rms']:>9.1f}"
+                      f"{r['min_el']:>6.0f}-{r['max_el']:.0f} deg   "
+                      + " ".join(f"{x/1e6:.4f}" for x in r["A"]))
+            if len(rows) > 1 and rows[1]["rms"] < 1.5 * max(rows[0]["rms"], 1.0):
+                print("    caution: runner-up within 1.5x of the best: not separable")
 
 
 if __name__ == "__main__":
