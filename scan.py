@@ -44,9 +44,13 @@ def main(argv=None):
     ap.add_argument("--sf125", default="8-10", help="SFs for 125 kHz")
     ap.add_argument("--sf250", default="7-10")
     ap.add_argument("--implicit", type=int, metavar="LEN", help="implicit-header packets of LEN bytes")
+    ap.add_argument("--max-len", type=int, default=255, metavar="BYTES",
+                    help="longest payload to wait for before decoding (default 255)")
+    ap.add_argument("--save-iq", metavar="DIR",
+                    help="save every detected packet's 2x-oversampled channel IQ (.npy + .json) for offline decoding")
     ap.add_argument("--no-decode", action="store_true")
     ap.add_argument("--invert-iq", action="store_true", help="conjugate IQ (if preambles look like down-chirps)")
-    ap.add_argument("--log", default="detections.jsonl")
+    ap.add_argument("--log", default=None, help="log file (default detections.jsonl, or detections-sim.jsonl with --sim)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--workers", type=int, default=2)
@@ -61,16 +65,17 @@ def main(argv=None):
     cfg.band_lo, cfg.band_hi = a.band[0] * 1e6, a.band[1] * 1e6
     cfg.bws = tuple(int(b * 1000) for b in a.bw)
     cfg.sfs = {62500: parse_sf(a.sf62), 125000: parse_sf(a.sf125), 250000: parse_sf(a.sf250)}
-    cfg.log_path, cfg.workers = a.log, a.workers
+    cfg.log_path, cfg.workers = a.log or ("detections-sim.jsonl" if a.sim else "detections.jsonl"), a.workers
     cfg.do_decode = not a.no_decode
     cfg.invert_iq = a.invert_iq
+    cfg.decode.update(max_len=a.max_len, save_dir=a.save_iq or "")
     if a.implicit:
-        cfg.decode.update(implicit=True, payload_len=a.implicit, code_rate=1)
+        cfg.decode.update(implicit=True, payload_len=a.implicit, code_rate=1, max_len=a.implicit)
 
     if a.sim:
         import simsource
         cfg.dwell_s = a.dwell or 8.0
-        cfg.decode.update(implicit=True, payload_len=16, code_rate=1)
+        cfg.decode.update(implicit=True, payload_len=16, code_rate=1, max_len=16)
         source = simsource.SimSource(fs=2.5e6)
     else:
         import spyserver as ss

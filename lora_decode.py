@@ -67,6 +67,18 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
     except Exception as e:
         out["error"] = f"channel extract: {e}"
         return out
+    if opts.get("save_dir"):
+        try:                                # keep the channel snippet for offline decoding experiments
+            import json
+            import os
+            os.makedirs(opts["save_dir"], exist_ok=True)
+            base = os.path.join(opts["save_dir"], "det_%s_SF%d_BW%d" % (opts.get("tag", "x"), sf, int(bw)))
+            np.save(base + ".npy", y)
+            with open(base + ".json", "w") as f:
+                json.dump(dict(f_est_hz=f_est, sf=sf, bw=bw, fs=2 * bw, slice_center_hz=slice_center,
+                               dtype="complex64", note="baseband centred on f_est, fs = 2*bw"), f)
+        except Exception as e:              # noqa: BLE001
+            out["save_error"] = str(e)
     best = None
     for alg, pre, mode in attempts(opts):
         try:

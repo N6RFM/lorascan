@@ -73,7 +73,8 @@ class Config:
     ring_s: float = 7.0
     queue_s: float = 4.0
     decode: dict = field(default_factory=lambda: dict(implicit=False, payload_len=None,
-                                                      code_rate=1, max_len=48, chase=True))
+                                                      code_rate=1, max_len=255, chase=True,
+                                                      save_dir=""))
     do_decode: bool = True
     workers: int = 2
     log_path: str = "detections.jsonl"
@@ -315,8 +316,10 @@ class Engine:
         T = M / bw
         start_abs = abs0 + int(round(h["t_off_s"] * self.fs))
         t_start = self.t_abs(start_abs)
-        win_syms = lora_decode.window_symbols(sf, bw, self.cfg.decode.get("max_len", 48),
+        win_syms = lora_decode.window_symbols(sf, bw, self.cfg.decode.get("max_len", 255),
                                               bool(self.cfg.decode.get("implicit")))
+        # the ring buffer only holds ring_s seconds: very long packets (SF11-12 at 62.5 kHz) are cut
+        win_syms = min(win_syms, max(12.0, (self.cfg.ring_s - 1.5) / T))
         air_s = win_syms * T
         with self.lock:
             for d in list(self.dets.values())[-200:]:
@@ -390,7 +393,8 @@ class Engine:
         self.pool.submit(self._decode_job, d, iq.copy(), job["center"], truncated)
 
     def _decode_job(self, d, iq, center, truncated):
-        res = lora_decode.decode(iq, self.fs, center, d["f_hz"], d["sf"], d["bw"], self.cfg.decode)
+        opts = dict(self.cfg.decode, tag="%04d_%s" % (d["id"], d["iso"].replace(":", "").replace("-", "")[:15]))
+        res = lora_decode.decode(iq, self.fs, center, d["f_hz"], d["sf"], d["bw"], opts)
         self._finish(d, res, truncated)
 
     def _finish(self, d, res, truncated=False):
@@ -419,7 +423,8 @@ class Engine:
         rec = dict(t=d["iso"], f_hz=round(d["f_hz"], 1), sf=d["sf"], bw=d["bw"], snr=d.get("snr"),
                    crc_ok=d.get("crc_ok"), payload_hex=d.get("payload_hex"),
                    payload_text=d.get("payload_text"), id=d["id"], f_src=d["f_src"],
-                   ratio=d["ratio"], state=d["state"], slice_center_hz=d["slice_center"])
+                   ratio=d["ratio"], state=d["state"], slice_center_hz=d["slice_center"],
+                   tried=d.get("tried"), note=d.get("note") or d.get("error"))
         try:
             with self.log_lock, open(self.cfg.log_path, "a") as f:
                 f.write(json.dumps(rec) + "\n")
