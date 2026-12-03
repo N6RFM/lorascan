@@ -1,0 +1,139 @@
+# lorascan: blind LoRa scanner for 430-440 MHz
+
+Sweeps an Airspy R2 (through a spyserver) across the band, finds LoRa packets without knowing
+where they are, decodes them with `softlora`, logs them, and shows it all in a browser. Satellite
+identification is a separate, offline step (`identify.py`) that uses the log plus TLE/OMM elements.
+
+```
+spyserver  --2.5 MS/s INT16-->  reader thread  -->  queue  -->  worker thread
+                                 (sweeps slices)               1.05 s blocks, 50 % overlap
+                                                               channelize -> dechirp -> run detect
+                                                               -> SFD refine (carrier, +/- 1 bin)
+                                  decode pool  <-- snippet <-- ring buffer of raw IQ
+                                  softlora (sync, demod, CRC, Chase)
+                                        |
+                       detections.jsonl  +  web UI (SSE)  -->  identify.py (offline)
+```
+
+## Install and run
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate      # Debian/Ubuntu need this (PEP 668)
+pip install -r requirements.txt
+
+python3 test/selftest_decode.py           # once: proves softlora decoding + frequency sign
+python3 scan.py --sim --implicit 16       # try the UI with synthetic signals, no hardware
+python3 test/psd_check.py HOST:5555 15    # is the radio hearing anything? (try 99.5 162.5 for FM / NOAA)
+python3 scan.py --spy HOST:5555 --gain 15
+```
+
+A spyserver usually accepts one client at a time: disconnect SDR# / SDR++ before starting.
+
+Open `http://<host running scan.py>:8080/`. With a catalog, the Identify button works:
+
+```bash
+python3 scan.py --spy HOST --elements cubesats.json --lat 40.0 --lon -90.0
+```
+
+## First run on the real radio: check these
+
+1. **Stream rate.** `scan.py` prints the device info, then measures the stream for 3 s. It should say about
+   2.5 MS/s. If it does not, adjust `--decim` (spyserver decimation *stage*, rate = max / 2^stage) or
+   `--link-sps`.
+2. **Usable width per slice.** Default `--usable 2.0` (of 2.5 MHz). Look at the waterfall edges, or feed a
+   known carrier across a slice, and raise it toward 2.2 if the passband is flat that far.
+3. **Format.** INT16 by default. UINT8 leaves about 48 dB of range, which a strong TETRA carrier eats.
+4. **Retune settle.** After each retune the first 1.0 s of IQ is discarded (`retune_discard_s`).
+   If the first block of each slice looks smeared, raise it.
+5. **Clock.** Packet times come from the host clock (kept NTP-synced) minus constant link latency.
+   Doppler fits care: 0.5 s of error is about 100 Hz near closest approach.
+
+## Following a known satellite
+
+Restrict the scan to one slice so it gets all the airtime during a pass. Example, PROVES-Electra
+(LoRa, 437.4 MHz nominal, SF8, 125 kHz, CR 4/5; get fresh elements first, they go stale in days):
+
+```bash
+python3 scan.py --spy HOST:5555 --gain 15 --centers 437.438 \
+    --elements electra.tle --lat LAT --lon LON --alt METRES
+```
+
+After the pass press "Run identification" in the UI.
+
+## Sweep
+
+Default plan for 430-440 MHz minus the ISM block and TETRA: 431.0, 432.05, 435.79, 437.438, 439.231 MHz,
+20 s each (slices that produced a detection in the last 15 min get double dwell). Each frequency is
+therefore watched about 20 % of the time: fine for a pass of several minutes, marginal for a beacon
+every 60 s. Narrow it to where you expect traffic:
+
+```bash
+python3 scan.py --spy HOST --centers 435.79 437.438 --dwell 15
+```
+
+The UI can lock on one slice during a pass ("lock") and resume the sweep.
+
+If the scanner can run on the spyserver host itself (the R2 on USB, SoapyAirspy, 10 MS/s), the 2.5 MS/s
+link limit disappears and the whole band is watched at once. The detector and engine do not care where the IQ
+comes from: write a source class with `start / retune / blocks / close` like `spyserver.py`.
+
+## Detection (lora_detect.py)
+
+Per slice block: one FFT, one small IFFT per channel (channels bw wide, spaced bw/2, critically sampled), then
+dechirp per (BW, SF). A LoRa preamble is identical up-chirps, so every symbol-length window dechirps to the
+same FFT bin whatever the window alignment: 4+ consecutive strong windows with the same bin is a preamble.
+The SFD down-chirps give a second bin; (up + down) / 2 is the carrier offset to a fraction of a bin, with the
+timing offset cancelled. Two traps are handled:
+
+* (BW, SF), (2 BW, SF + 2), ... share one chirp slope, so one packet answers to several hypotheses. Aliases
+  are rejected by their twin-peak signature, and the wider hypothesis is tested directly even if it is not in
+  the scan list (a real SF12/125k packet is not reported as SF10/62.5k).
+* The carrier estimate is only known modulo BW/2; the channel centring that captures the whole chirp wins.
+
+Defaults scan 62.5 kHz SF8-12 and 125 kHz SF8-10 (the wide-hypothesis test covers 125 kHz SF11-12 and
+250 kHz). Change with `--bw`, `--sf62`, `--sf125`. If the load pill is red, drop SFs you do not expect.
+
+## Decoding (lora_decode.py)
+
+Each detection becomes a snippet cut from the raw IQ ring, reduced to that one channel at 2x oversampling and
+centred on the detected carrier, then given to `softlora.LoRaDecoder`. Attempts in order, stopping at the first
+valid CRC: xhonneux sync, gr-lora-sdr sync, gr-lora-sdr with a 6-symbol preamble (as the PU-3 preset uses),
+and finally Chase soft decoding. Explicit headers are the default; for implicit-header packets use
+`--implicit LEN`. The packet's frequency comes from softlora's offset estimate (state `decoded`), otherwise from
+the SFD refine (`f_src: sfd`, about 1/4 bin: roughly 50 Hz at SF8, 3 Hz at SF10), otherwise it is only the
+channel centre (`chan`, shown with a "≈").
+
+## Log and identification
+
+`detections.jsonl`, one line per packet:
+`{"t": ISO UTC, "f_hz", "sf", "bw", "snr", "crc_ok", "payload_hex", "payload_text", "state", "f_src", ...}`
+
+`identify.py` groups detections into passes, discards catalog objects that were below the horizon at any
+detection time, fits `f(t) = A - (f/c) * range_rate(t)` with one free constant, and ranks by residual rms. One
+packet cannot separate close orbital neighbours; it prints the margin to the runner-up. NORAD IDs above 99999
+need OMM (`.json`/`.csv`), not TLE.
+
+## Files
+
+| file | role |
+|---|---|
+| `scan.py` | entry point, CLI |
+| `engine.py` | reader/worker threads, sweep, dedupe, decode scheduling, log, events |
+| `lora_detect.py` | channelizer, dechirp detector, SFD refine, alias handling |
+| `lora_decode.py` | snippet to softlora |
+| `spyserver.py` | spyserver client (INT16 / FLOAT / UINT8) |
+| `simsource.py` | simulator + fake spyserver (`python3 simsource.py 5555`) |
+| `lora_tx.py` | synthetic modulator, adapted from softlora's test helpers |
+| `webui.py`, `static/index.html` | web UI, standard library only |
+| `identify.py` | offline identification (needs `retune_scheduler.py` for its element loader) |
+| `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
+| `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |
+| `test/` | detector, pipeline and protocol tests; `selftest_decode.py` needs softlora |
+
+## Not verified here
+
+Developed and tested without the radio and without softlora in the build sandbox. Verified: detector accuracy
+and false alarms, timing against ground truth, sweep and retune logic, the spyserver client against a
+loopback fake server, the web UI. Not verified: the spyserver client against a real server (the protocol
+constants come from the published header, the decimation-stage meaning and server retune latency are assumptions),
+and every call into softlora (`test/selftest_decode.py` is the check).

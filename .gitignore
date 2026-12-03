@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+detections*.jsonl
+*.log
+# orbital element files you download yourself (they go stale in days)
+/*.tle
+/*.json
+/*.csv
+# test fixtures stay
+!test/*.tle

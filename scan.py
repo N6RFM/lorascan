@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""LoRa band scanner: sweep 430-440 MHz through a spyserver, detect, decode, show in a browser.
+
+    python3 scan.py --spy HOST:5555 --gain 10             # real radio
+    python3 scan.py --sim                                       # no hardware, synthetic signals
+    python3 scan.py --spy HOST --elements cubesats.json --lat 40.0 --lon -90.0
+
+then open http://<this host>:8080/
+"""
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import engine as eng           # noqa: E402
+import lora_decode             # noqa: E402
+import webui                   # noqa: E402
+
+
+def parse_sf(s):
+    if "-" in s:
+        a, b = s.split("-")
+        return list(range(int(a), int(b) + 1))
+    return [int(x) for x in s.split(",")]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--spy", metavar="HOST[:PORT]", help="spyserver address (default port 5555)")
+    src.add_argument("--sim", action="store_true", help="built-in simulator")
+    ap.add_argument("--link-sps", type=float, default=2.5e6, help="max IQ rate your link carries")
+    ap.add_argument("--decim", type=int, help="spyserver decimation stage (default: from --link-sps)")
+    ap.add_argument("--gain", type=int, help="spyserver gain index")
+    ap.add_argument("--format", choices=["int16", "float", "uint8"], default="int16")
+    ap.add_argument("--band", type=float, nargs=2, default=[430.0, 440.0], metavar=("LO", "HI"), help="MHz")
+    ap.add_argument("--usable", type=float, default=2.0, help="usable MHz per slice (default 2.0 of 2.5)")
+    ap.add_argument("--centers", type=float, nargs="+", help="explicit slice centers in MHz (override plan)")
+    ap.add_argument("--dwell", type=float, help="seconds per slice (default 20; 8 in --sim)")
+    ap.add_argument("--bw", type=float, nargs="+", default=[62.5, 125.0], help="LoRa bandwidths, kHz")
+    ap.add_argument("--sf62", default="8-12", help="SFs for 62.5 kHz, e.g. 8-12 or 8,10")
+    ap.add_argument("--sf125", default="8-10", help="SFs for 125 kHz")
+    ap.add_argument("--sf250", default="7-10")
+    ap.add_argument("--implicit", type=int, metavar="LEN", help="implicit-header packets of LEN bytes")
+    ap.add_argument("--no-decode", action="store_true")
+    ap.add_argument("--invert-iq", action="store_true", help="conjugate IQ (if preambles look like down-chirps)")
+    ap.add_argument("--log", default="detections.jsonl")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--elements", help="orbital elements for identify (TLE text or OMM json/csv)")
+    ap.add_argument("--lat", type=float)
+    ap.add_argument("--lon", type=float)
+    ap.add_argument("--alt", type=float, default=0.0)
+    a = ap.parse_args(argv)
+
+    cfg = eng.Config()
+    cfg.usable_hz = a.usable * 1e6
+    cfg.band_lo, cfg.band_hi = a.band[0] * 1e6, a.band[1] * 1e6
+    cfg.bws = tuple(int(b * 1000) for b in a.bw)
+    cfg.sfs = {62500: parse_sf(a.sf62), 125000: parse_sf(a.sf125), 250000: parse_sf(a.sf250)}
+    cfg.log_path, cfg.workers = a.log, a.workers
+    cfg.do_decode = not a.no_decode
+    cfg.invert_iq = a.invert_iq
+    if a.implicit:
+        cfg.decode.update(implicit=True, payload_len=a.implicit, code_rate=1)
+
+    if a.sim:
+        import simsource
+        cfg.dwell_s = a.dwell or 8.0
+        cfg.decode.update(implicit=True, payload_len=16, code_rate=1)
+        source = simsource.SimSource(fs=2.5e6)
+    else:
+        import spyserver as ss
+        host, _, port = a.spy.partition(":")
+        fmt = dict(int16=ss.FMT_INT16, float=ss.FMT_FLOAT, uint8=ss.FMT_UINT8)[a.format]
+        source = ss.SpyServerSource(host, int(port or 5555), link_max_sps=a.link_sps,
+                                    decim_stage=a.decim, gain=a.gain, fmt=fmt)
+        print(f"connecting to {host}:{port or 5555} ...")
+        info = source.connect()
+        print("device info:", info)
+        source.start(cfg.band_lo + (cfg.band_hi - cfg.band_lo) / 2)
+        print(source.describe())
+        if info.get("ForcedIQFormat") not in (0, ss.FMT_INT16, ss.FMT_FLOAT):
+            print(f"WARNING: server forces IQ format {info['ForcedIQFormat']}; INT16/FLOAT preferred")
+        print("measuring stream rate for 3 s ...")
+        got = source.measure_rate(3.0)
+        print(f"measured {got/1e6:.3f} MS/s, expected {source.fs/1e6:.3f} MS/s")
+        if got and abs(got - source.fs) / source.fs > 0.15:
+            print("WARNING: stream rate differs from the expected rate. Check --decim / --link-sps.")
+        cfg.dwell_s = a.dwell or 20.0
+    cfg.fs = source.fs
+    cfg.centers = [c * 1e6 for c in a.centers] if a.centers else eng.plan_centers(
+        cfg.band_lo, cfg.band_hi, cfg.usable_hz, cfg.skip_hz)
+    print("slices (MHz):", ", ".join(f"{c/1e6:.3f}" for c in cfg.centers))
+    if cfg.do_decode and not lora_decode.HAVE_SOFTLORA:
+        print("NOTE: softlora not importable -> detection only.  pip install softlora  "
+              f"({lora_decode.SOFTLORA_ERR})")
+
+    e = eng.Engine(source, cfg)
+    ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt)
+    webui.serve(e, ident, a.host, a.port)
+    print(f"UI: http://{a.host if a.host != '0.0.0.0' else 'localhost'}:{a.port}/   log: {os.path.abspath(cfg.log_path)}")
+    e.start()
+    try:
+        while not e.stop.is_set():
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        e.close()
+    if e.stats["last_error"]:
+        print("stopped:", e.stats["last_error"])
+
+
+if __name__ == "__main__":
+    main()

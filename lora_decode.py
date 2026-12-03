@@ -1,0 +1,100 @@
+"""Decode one detected packet with softlora.
+
+The detector hands over a snippet of the slice IQ plus its SF/BW and a carrier estimate
+(good to about one FFT bin). Here the snippet is cut down to the one channel at 2x oversampling,
+centred on that estimate, and given to softlora's LoRaDecoder, which does its own 3-stage
+synchronization (CFO/STO from the preamble), demodulation, Hamming/CRC decoding and, for weak
+packets, Chase soft decoding.
+"""
+import math
+import time
+
+import numpy as np
+from scipy.fft import fft, ifft
+
+try:
+    from softlora import LoRaDecoder
+    from softlora.decoder import DecoderSettings
+    HAVE_SOFTLORA = True
+    SOFTLORA_ERR = ""
+except Exception as e:                      # pragma: no cover
+    HAVE_SOFTLORA = False
+    SOFTLORA_ERR = f"{type(e).__name__}: {e}"
+
+
+def payload_syms(length, sf, cr=4, crc=True, implicit=False, ldro=False):
+    """Number of payload symbols (Semtech formula)."""
+    de = 1 if ldro else 0
+    num = 8 * length - 4 * sf + 28 + (16 if crc else 0) - (0 if implicit else 20)
+    return 8 + max(math.ceil(num / (4 * (sf - 2 * de))) * (cr + 4), 0)
+
+
+def window_symbols(sf, bw, max_len, implicit=False, preamble=8):
+    ldro = (1 << sf) / bw > 0.016
+    return preamble + 4.25 + payload_syms(max_len, sf, 4, True, implicit, ldro) + 4
+
+
+def extract_channel(iq, fs, slice_center, f_hz, out_fs):
+    """Spectral slice of `iq` (rate fs, centred slice_center) -> baseband at out_fs centred f_hz."""
+    q = int(round(fs / out_fs))
+    L = len(iq) // q * q
+    X = np.fft.fftshift(fft(iq[:L]))
+    m = L // q
+    c = L // 2 + int(round((f_hz - slice_center) * L / fs))
+    if c - m // 2 < 0 or c + m // 2 > L:
+        raise ValueError("channel outside the slice")
+    y = ifft(np.fft.ifftshift(X[c - m // 2:c + m // 2])) * (m / L)
+    return y.astype(np.complex64)
+
+
+def attempts(opts):
+    algs = [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard"), ("gr-lora-sdr", 6, "hard"),
+            ("xhonneux", 6, "hard")]
+    if opts.get("chase", True):
+        algs.append(("xhonneux", 8, "chase"))
+    return algs
+
+
+def decode(iq, fs, slice_center, f_est, sf, bw, opts):
+    """Returns a dict; never raises."""
+    t0 = time.time()
+    out = dict(decoded=False, crc_ok=None, tried=[])
+    if not HAVE_SOFTLORA:
+        out["error"] = "softlora not installed: " + SOFTLORA_ERR
+        return out
+    try:
+        y = extract_channel(iq, fs, slice_center, f_est, 2 * bw)
+    except Exception as e:
+        out["error"] = f"channel extract: {e}"
+        return out
+    best = None
+    for alg, pre, mode in attempts(opts):
+        try:
+            settings = DecoderSettings(sync_algorithm=alg, decode_mode=mode)
+            dec = LoRaDecoder(sf=sf, bw=bw, fs=2 * bw, fc=f_est, preamble_len=pre,
+                              implicit_header=bool(opts.get("implicit")),
+                              crc_enabled=True, code_rate=int(opts.get("code_rate", 1)),
+                              payload_len=opts.get("payload_len"), settings=settings)
+            pkts = dec.decode_iq(y)
+        except Exception as e:
+            out["tried"].append(f"{alg}/{pre}/{mode}: {type(e).__name__}")
+            continue
+        ok = [p for p in pkts if getattr(p, "ok", False)]
+        out["tried"].append(f"{alg}/{pre}/{mode}: {len(ok)} pkt")
+        for p in ok:
+            if best is None or (p.crc_valid and not best[0].crc_valid):
+                best = (p, alg, pre, mode)
+        if best and best[0].crc_valid:
+            break
+    out["ms"] = int((time.time() - t0) * 1000)
+    if best is None:
+        return out
+    p, alg, pre, mode = best
+    out.update(decoded=True, crc_ok=bool(p.crc_valid), sync=alg, preamble=pre, mode=mode,
+               payload_hex=bytes(np.asarray(p.payload_bytes, dtype=np.uint8)).hex(),
+               payload_text=p.payload_text or "",
+               snr=None if p.snr_est is None else float(p.snr_est))
+    fo = p.freq_offset_hz
+    if fo is not None and abs(fo) < bw / 2:
+        out["f_hz"] = float(f_est + fo)
+    return out

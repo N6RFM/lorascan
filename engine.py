@@ -1,0 +1,465 @@
+"""Scan engine: sweep the band slice by slice, detect LoRa, decode, log, publish events.
+
+Threads
+  reader   pulls IQ from the source, never blocks on processing; drives the sweep (retunes)
+  worker   assembles 1.05 s blocks (50 % overlap), runs the detector, schedules decodes
+  decode   pool; softlora decode of one snippet per detection
+  status   1 Hz status events
+
+Time: samples are counted per slice segment; the wall time of sample 0 is the minimum over
+chunks of (arrival time - samples so far / fs), so network jitter cancels (delay only adds).
+Accuracy is therefore the host clock (keep NTP running) plus the constant link latency.
+"""
+import base64
+import collections
+import json
+import math
+import os
+import queue
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+import numpy as np
+
+import lora_decode
+from lora_detect import SliceDetector
+
+SKIP_DEFAULT = [(433.050e6, 434.790e6), (438.4375e6, 438.4625e6)]
+
+
+def plan_centers(lo_hz, hi_hz, usable_hz, skip_hz=SKIP_DEFAULT, overlap_hz=0.1e6):
+    """Slice centers that cover [lo, hi] minus the skip list, fewest windows, with some overlap."""
+    ranges, cur = [], lo_hz
+    for a, b in sorted(skip_hz):
+        if b <= lo_hz or a >= hi_hz:
+            continue
+        if a > cur:
+            ranges.append((cur, a))
+        cur = max(cur, b)
+    if cur < hi_hz:
+        ranges.append((cur, hi_hz))
+    centers = []
+    for a, b in ranges:
+        span = b - a
+        n = max(1, math.ceil((span - overlap_hz) / (usable_hz - overlap_hz)))
+        if n == 1:
+            centers.append((a + b) / 2)
+        else:
+            step = (span - usable_hz) / (n - 1)
+            centers += [a + usable_hz / 2 + i * step for i in range(n)]
+    return [round(c, -3) for c in centers]
+
+
+@dataclass
+class Config:
+    fs: float = 2.5e6
+    usable_hz: float = 2.0e6
+    centers: list = field(default_factory=list)
+    skip_hz: list = field(default_factory=lambda: list(SKIP_DEFAULT))
+    band_lo: float = 430e6
+    band_hi: float = 440e6
+    dwell_s: float = 20.0
+    hot_factor: float = 2.0
+    hold_max_s: float = 8.0
+    retune_discard_s: float = 1.0
+    bws: tuple = (62500, 125000)
+    sfs: dict = field(default_factory=lambda: {62500: [8, 9, 10, 11, 12], 125000: [8, 9, 10]})
+    spacing: float = 0.5
+    thr_off: float = 3.5
+    min_run: int = 4
+    ring_s: float = 7.0
+    queue_s: float = 4.0
+    decode: dict = field(default_factory=lambda: dict(implicit=False, payload_len=None,
+                                                      code_rate=1, max_len=48, chase=True))
+    do_decode: bool = True
+    workers: int = 2
+    log_path: str = "detections.jsonl"
+    invert_iq: bool = False
+
+
+class Bus:
+    def __init__(self):
+        self.subs, self.lock = set(), threading.Lock()
+
+    def subscribe(self):
+        q = queue.Queue(maxsize=1000)
+        with self.lock:
+            self.subs.add(q)
+        return q
+
+    def unsubscribe(self, q):
+        with self.lock:
+            self.subs.discard(q)
+
+    def publish(self, ev):
+        with self.lock:
+            subs = list(self.subs)
+        for q in subs:
+            try:
+                q.put_nowait(ev)
+            except queue.Full:
+                pass
+
+
+def iso(t):
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+class Engine:
+    def __init__(self, source, cfg, bus=None):
+        self.src, self.cfg = source, cfg
+        self.bus = bus or Bus()
+        self.fs = cfg.fs
+        self.det = SliceDetector(cfg.fs, cfg.usable_hz, cfg.bws, cfg.sfs, cfg.skip_hz,
+                                 cfg.spacing, cfg.thr_off, cfg.min_run, cfg.workers)
+        self.N = self.det.N
+        self.hop = self.N // 2
+        self.centers = list(cfg.centers)
+        self.pool = ThreadPoolExecutor(max_workers=2)
+        self.stop = threading.Event()
+        self.q = collections.deque()
+        self.qcv = threading.Condition()
+        self.q_samples = 0
+        # sweep state (reader thread)
+        self.mode = "sweep"
+        self.idx = 0
+        self.slice_id = 0
+        self.deadline = 0.0
+        self.discard_until = 0.0
+        self.force_switch = None
+        self.slice_hits = [collections.deque(maxlen=50) for _ in self.centers]
+        self.slice_obs_s = [0.0] * len(self.centers)
+        self.slice_started = time.time()
+        # worker state
+        self.seg_idx = 0
+        self.abs_n = 0
+        self.t0 = float("inf")
+        self.ring = collections.deque()
+        self.chunks, self.chunks_n, self.blk_abs0 = [], 0, 0
+        self.pending = []
+        self.pending_n = 0
+        # results
+        self.dets = collections.OrderedDict()
+        self.next_id = 1
+        self.lock = threading.RLock()
+        self.stats = dict(rx_samples=0, dropped_samples=0, blocks=0, proc_ms=0.0, n_det=0,
+                          n_dec=0, n_crc=0, retunes=0, started=time.time(), last_error="")
+        self._rx_hist = collections.deque(maxlen=12)
+        self.log_lock = threading.Lock()
+        self.threads = []
+
+    # ---------------------------------------------------------------- lifecycle
+    def start(self):
+        for fn in (self._reader, self._worker, self._status):
+            t = threading.Thread(target=fn, daemon=True, name=fn.__name__)
+            t.start()
+            self.threads.append(t)
+
+    def close(self):
+        self.stop.set()
+        with self.qcv:
+            self.qcv.notify_all()
+        try:
+            self.src.close()
+        except Exception:
+            pass
+
+    # -------------------------------------------------------------------- sweep
+    def set_mode(self, mode, idx=None):
+        if mode == "lock" and idx is not None:
+            self.mode = "lock"
+            self.force_switch = int(idx) % len(self.centers)
+        elif mode == "sweep":
+            self.mode = "sweep"
+            self.deadline = 0.0
+
+    def _dwell(self, idx, now):
+        hot = any(now - t < 900 for t in self.slice_hits[idx])
+        return self.cfg.dwell_s * (self.cfg.hot_factor if hot else 1.0)
+
+    def _switch(self, idx, now):
+        self.idx = idx
+        self.slice_id += 1
+        c = self.centers[idx]
+        self.src.retune(c)
+        self.discard_until = now + self.cfg.retune_discard_s
+        self.slice_started = now
+        self.deadline = now + self._dwell(idx, now) if self.mode == "sweep" else float("inf")
+        self.stats["retunes"] += 1
+        self._put(("slice", self.slice_id, c, idx))
+
+    def _put(self, item, n=0):
+        with self.qcv:
+            self.q.append(item)
+            self.q_samples += n
+            while self.q_samples > self.cfg.queue_s * self.fs and len(self.q) > 2:
+                old = self.q.popleft()
+                if old[0] == "data":
+                    self.q_samples -= len(old[2])
+                    self.stats["dropped_samples"] += len(old[2])
+                    if not self.q or self.q[0][0] != "gap":
+                        self.q.appendleft(("gap",))
+            self.qcv.notify()
+
+    def _reader(self):
+        try:
+            c0 = self.centers[0]
+            fs = self.src.start(c0)
+            if abs(fs - self.fs) > 1.0:
+                raise RuntimeError(f"source fs {fs} != configured fs {self.fs}")
+            self._switch(0, time.time())
+            for chunk in self.src.blocks():
+                if self.stop.is_set():
+                    break
+                now = time.time()
+                self.stats["rx_samples"] += len(chunk)
+                self._rx_hist.append((now, self.stats["rx_samples"]))
+                if self.force_switch is not None:
+                    i, self.force_switch = self.force_switch, None
+                    if i != self.idx:
+                        self._switch(i, now)
+                elif self.mode == "sweep" and now >= self.deadline and len(self.centers) > 1:
+                    holding = self.pending_n > 0 and now < self.deadline + self.cfg.hold_max_s
+                    if not holding:
+                        self._switch((self.idx + 1) % len(self.centers), now)
+                if now < self.discard_until:
+                    continue
+                if self.cfg.invert_iq:
+                    chunk = np.conj(chunk)
+                self._put(("data", self.slice_id, chunk, now), len(chunk))
+        except Exception as e:                      # noqa: BLE001
+            self.stats["last_error"] = f"reader: {type(e).__name__}: {e}"
+            self.bus.publish(dict(type="error", msg=self.stats["last_error"]))
+        finally:
+            self.stop.set()
+            with self.qcv:
+                self.qcv.notify_all()
+
+    # ------------------------------------------------------------------- worker
+    def _reset_segment(self, flush=True):
+        if flush:
+            self._flush_pending()
+        self.abs_n, self.t0 = 0, float("inf")
+        self.ring.clear()
+        self.chunks, self.chunks_n, self.blk_abs0 = [], 0, 0
+
+    def _worker(self):
+        slice_id, center = None, self.centers[0]
+        while not self.stop.is_set():
+            with self.qcv:
+                while not self.q and not self.stop.is_set():
+                    self.qcv.wait(0.5)
+                if not self.q:
+                    continue
+                item = self.q.popleft()
+                if item[0] == "data":
+                    self.q_samples -= len(item[2])
+            kind = item[0]
+            try:
+                if kind == "slice":
+                    self._reset_segment()
+                    slice_id, center, self.seg_idx = item[1], item[2], item[3]
+                    self.bus.publish(dict(type="slice", center=center, idx=self.seg_idx))
+                elif kind == "gap":
+                    self._reset_segment()
+                elif kind == "data" and item[1] == slice_id:
+                    self._on_chunk(item[2], item[3], center)
+            except Exception as e:                  # noqa: BLE001
+                self.stats["last_error"] = f"worker: {type(e).__name__}: {e}"
+                self.bus.publish(dict(type="error", msg=self.stats["last_error"]))
+
+    def t_abs(self, sample_idx):
+        return self.t0 + sample_idx / self.fs
+
+    def _on_chunk(self, chunk, arrival, center):
+        start = self.abs_n
+        self.abs_n += len(chunk)
+        self.t0 = min(self.t0, arrival - self.abs_n / self.fs)
+        self.ring.append((start, chunk))
+        ring_max = int(self.cfg.ring_s * self.fs)
+        while self.ring and self.abs_n - self.ring[0][0] > ring_max + len(self.ring[0][1]):
+            self.ring.popleft()
+        self.chunks.append(chunk)
+        self.chunks_n += len(chunk)
+        while self.chunks_n >= self.N:
+            arr = np.concatenate(self.chunks)
+            block = arr[:self.N]
+            rest = arr[self.hop:]
+            self._process_block(block, self.blk_abs0, center)
+            self.blk_abs0 += self.hop
+            self.chunks, self.chunks_n = [rest], len(rest)
+        self._service_pending()
+
+    def _process_block(self, block, abs0, center):
+        t = time.time()
+        row, hits = self.det.process(block, center)
+        ms = (time.time() - t) * 1000
+        self.stats["blocks"] += 1
+        self.stats["proc_ms"] = 0.7 * self.stats["proc_ms"] + 0.3 * ms if self.stats["blocks"] > 1 else ms
+        self.slice_obs_s[self.seg_idx] += (self.hop if abs0 else self.N) / self.fs
+        self.bus.publish(dict(type="spec", c=center, fs=self.fs, usable=self.cfg.usable_hz,
+                              row=base64.b64encode(row.tobytes()).decode()))
+        for h in hits:
+            self._on_hit(h, abs0, center)
+
+    # -------------------------------------------------------------- detections
+    def _on_hit(self, h, abs0, center):
+        bw, sf = h["bw"], h["sf"]
+        if h["t_off_s"] >= self.hop / self.fs:
+            return                       # starts in the second half: the next block owns it
+        M = 1 << sf
+        symlen = M * self.fs / bw
+        T = M / bw
+        start_abs = abs0 + int(round(h["t_off_s"] * self.fs))
+        t_start = self.t_abs(start_abs)
+        win_syms = lora_decode.window_symbols(sf, bw, self.cfg.decode.get("max_len", 48),
+                                              bool(self.cfg.decode.get("implicit")))
+        air_s = win_syms * T
+        with self.lock:
+            for d in list(self.dets.values())[-200:]:
+                if abs(d["f_hz"] - h["f_hz"]) < bw and (
+                        abs(d["t"] - t_start) < 8 * T or d["t"] - 0.2 <= t_start <= d["t"] + d["air_s"]):
+                    if h["f_src"] == "sfd" and d["f_src"] == "chan" and d["state"] == "detected":
+                        d.update(f_hz=h["f_hz"], f_src="sfd", cfo_hz=h["cfo_hz"],
+                                 ratio=round(max(d["ratio"], h["ratio"]), 1))
+                        self.bus.publish(dict(type="detection", det=self._pub(d)))
+                    return                           # same packet (or its data section)
+            did = self.next_id
+            self.next_id += 1
+            d = dict(id=did, t=t_start, iso=iso(t_start), f_hz=h["f_hz"], f_src=h["f_src"], sf=sf,
+                     bw=bw, ratio=round(h["ratio"], 1), nwin=h["nwin"], cfo_hz=h["cfo_hz"],
+                     slice_center=center, air_s=air_s, state="detected",
+                     preamble_win=h["nwin"])
+            self.dets[did] = d
+            while len(self.dets) > 1000:
+                self.dets.popitem(last=False)
+            self.stats["n_det"] += 1
+            self.slice_hits[self.seg_idx].append(t_start)
+        self.bus.publish(dict(type="detection", det=self._pub(d)))
+        job = dict(det=d, a=int(start_abs - 4 * symlen), b=int(start_abs + win_syms * symlen),
+                   center=center, born=time.time())
+        if self.cfg.do_decode:
+            self.pending.append(job)
+            self.pending_n = len(self.pending)
+        else:
+            self._finish(d, None)
+
+    def _pub(self, d):
+        return {k: v for k, v in d.items() if k not in ("payload_bytes",)}
+
+    def _snippet(self, a, b):
+        parts = []
+        for s, arr in self.ring:
+            e = s + len(arr)
+            if e <= a or s >= b:
+                continue
+            parts.append(arr[max(a, s) - s:min(b, e) - s])
+        return np.concatenate(parts) if parts else None
+
+    def _service_pending(self):
+        keep = []
+        for job in self.pending:
+            if job["b"] <= self.abs_n:
+                self._submit(job)
+            elif time.time() - job["born"] > job["det"]["air_s"] + 6.0:
+                job["b"] = self.abs_n
+                self._submit(job, truncated=True)
+            else:
+                keep.append(job)
+        self.pending = keep
+        self.pending_n = len(keep)
+
+    def _flush_pending(self):
+        for job in self.pending:
+            job["b"] = min(job["b"], self.abs_n)
+            self._submit(job, truncated=True)
+        self.pending, self.pending_n = [], 0
+
+    def _submit(self, job, truncated=False):
+        iq = self._snippet(job["a"], job["b"])
+        d = job["det"]
+        if iq is None or len(iq) < 6 * (1 << d["sf"]) * self.fs / d["bw"]:
+            d["state"] = "truncated"
+            self._finish(d, None)
+            return
+        d["state"] = "decoding"
+        self.bus.publish(dict(type="detection", det=self._pub(d)))
+        self.pool.submit(self._decode_job, d, iq.copy(), job["center"], truncated)
+
+    def _decode_job(self, d, iq, center, truncated):
+        res = lora_decode.decode(iq, self.fs, center, d["f_hz"], d["sf"], d["bw"], self.cfg.decode)
+        self._finish(d, res, truncated)
+
+    def _finish(self, d, res, truncated=False):
+        if res is not None:
+            d["tried"] = res.get("tried")
+            d["decode_ms"] = res.get("ms")
+            if res.get("error"):
+                d["error"] = res["error"]
+                d["state"] = "no_decode" if d["state"] != "truncated" else d["state"]
+            elif res["decoded"]:
+                d.update(payload_hex=res["payload_hex"], payload_text=res["payload_text"],
+                         crc_ok=res["crc_ok"], snr=res.get("snr"), sync=res.get("sync"))
+                if res.get("f_hz"):
+                    d["f_hz"], d["f_src"] = res["f_hz"], "decode"
+                d["state"] = "decoded" if res["crc_ok"] else "crc_bad"
+                self.stats["n_dec"] += 1
+                self.stats["n_crc"] += 1 if res["crc_ok"] else 0
+            else:
+                d["state"] = "no_decode"
+        if truncated and d["state"] in ("no_decode", "crc_bad"):
+            d["note"] = "snippet truncated (slice changed)"
+        self.bus.publish(dict(type="detection", det=self._pub(d)))
+        self._log(d)
+
+    def _log(self, d):
+        rec = dict(t=d["iso"], f_hz=round(d["f_hz"], 1), sf=d["sf"], bw=d["bw"], snr=d.get("snr"),
+                   crc_ok=d.get("crc_ok"), payload_hex=d.get("payload_hex"),
+                   payload_text=d.get("payload_text"), id=d["id"], f_src=d["f_src"],
+                   ratio=d["ratio"], state=d["state"], slice_center_hz=d["slice_center"])
+        try:
+            with self.log_lock, open(self.cfg.log_path, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+        except OSError as e:
+            self.stats["last_error"] = f"log: {e}"
+
+    # -------------------------------------------------------------------- status
+    def rx_rate(self):
+        h = self._rx_hist
+        if len(h) < 2:
+            return 0.0
+        (t0, n0), (t1, n1) = h[0], h[-1]
+        return (n1 - n0) / (t1 - t0) if t1 > t0 else 0.0
+
+    def status(self):
+        now = time.time()
+        hop_s = self.hop / self.fs
+        return dict(
+            type="status", mode=self.mode, idx=self.idx, center=self.centers[self.idx],
+            remaining=max(0.0, self.deadline - now) if self.deadline != float("inf") else None,
+            rx_sps=self.rx_rate(), fs=self.fs, queue_s=self.q_samples / self.fs,
+            dropped_s=self.stats["dropped_samples"] / self.fs, proc_ms=self.stats["proc_ms"],
+            load=self.stats["proc_ms"] / 1000 / hop_s, pending=self.pending_n,
+            n_det=self.stats["n_det"], n_dec=self.stats["n_dec"], n_crc=self.stats["n_crc"],
+            retunes=self.stats["retunes"], uptime=now - self.stats["started"],
+            error=self.stats["last_error"],
+            slices=[dict(center=c, obs_s=round(self.slice_obs_s[i], 1), hits=len(self.slice_hits[i]))
+                    for i, c in enumerate(self.centers)])
+
+    def _status(self):
+        while not self.stop.wait(1.0):
+            self.bus.publish(self.status())
+
+    def snapshot(self):
+        with self.lock:
+            dets = [self._pub(d) for d in list(self.dets.values())[-300:]]
+        c = self.cfg
+        return dict(type="snapshot", dets=dets, status=self.status(), softlora=lora_decode.HAVE_SOFTLORA,
+                    softlora_err=lora_decode.SOFTLORA_ERR, source=self.src.describe(),
+                    cfg=dict(band_lo=c.band_lo, band_hi=c.band_hi, usable=c.usable_hz, fs=self.fs,
+                             skip=c.skip_hz, centers=self.centers, bws=list(c.bws),
+                             sfs={str(k): v for k, v in c.sfs.items()}, dwell=c.dwell_s,
+                             log=os.path.abspath(c.log_path)))
