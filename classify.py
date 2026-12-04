@@ -31,7 +31,7 @@ KNOWN_CHANNELS = [
     # seen by this scanner and matched by Doppler fit (identify.py) on 2026-12-04; one station, a few passes:
     # leads to check, not an identification, and the same channel can carry more than one satellite
     (436.550, 62.5, "seen: Polytech Universe-3 (57191) / 2026-257H (101395)", "Doppler fit"),
-    (436.905, 62.5, "seen: 2024-199AU (61777) / 2026-257F (101393)", "Doppler fit"),
+    (436.905, 62.5, "seen: 2024-199AU (61777, tag PV5 frames) / 2026-257F (101393, CSTP frames)", "Doppler fit"),
     (436.815, 62.5, "seen: 2025-313AA (67272)", "Doppler fit"),
     (436.995, 62.5, "seen: 2025-313V (67267)", "Doppler fit"),
     (437.055, 62.5, "seen: 2024-199AS (61775)", "Doppler fit"),
