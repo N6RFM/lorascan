@@ -8,6 +8,8 @@
 2. Where that block is: its centre and width, and so the true carrier relative to the first guess.
 3. Decode attempts with the snippet re-centred at: the first guess (0), the block's centre, and +/- half a bandwidth.
 """
+import contextlib
+import io
 import json
 import os
 import sys
@@ -66,12 +68,20 @@ def main():
     for name, off in [("first guess", 0.0), ("block centre", ctr), ("-bw/2", -bw / 2), ("+bw/2", bw / 2)]:
         z = (y * np.exp(-2j * np.pi * off * t)).astype(np.complex64)
         tried = []
-        best, _ = lora_decode._try(z, sf, int(bw), f0 + off, {}, lora_decode.attempts({}), tried, None)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):   # softlora is chatty
+            best, _ = lora_decode._try(z, sf, int(bw), f0 + off, {}, lora_decode.attempts({}), tried, None)
         if best:
             pk = best[0]
-            pay = getattr(pk, "payload", b"") or b""
+            pay = bytes(np.asarray(pk.payload_bytes, dtype=np.uint8))
+            who = ""
+            try:
+                import classify
+                r = classify.proves_header(pay)
+                who = "  -> " + ("not a PROVES header" if r is None else (r[1] if r[0] == "exact" else "damaged " + str(r[1])))
+            except Exception:                              # noqa: BLE001
+                pass
             print(f"  {name:12} offset {off/1e3:+7.1f} kHz: decoded, CRC {'OK' if pk.crc_valid else 'bad'}, "
-                  f"{len(pay)} bytes, head {bytes(pay[:8]).hex()}")
+                  f"{len(pay)} bytes, head {pay[:8].hex()}{who}")
         else:
             print(f"  {name:12} offset {off/1e3:+7.1f} kHz: nothing")
 
