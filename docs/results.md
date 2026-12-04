@@ -35,7 +35,8 @@ The satellite's own frame counters and uptime (a reboot time can be read from th
 | 437.24 | 2025-155H (64883) | 12.4 (304) | strong |
 | 437.32 | 2025-155V (64895) | 99.5, 9.4 (355, 106) | strong, 2 passes |
 | 436.55 (03:33 UTC pass) | Polytech Universe-3 (57191) | 3.1 (54) | strong |
-| 436.90 and 437.48 (03:45 UTC pass) | 2024-199AU (61777), on both channels at once | 11 and 11 (117, 225) | likely (3 and 4 detections, one pass) |
+| 436.90 (03:45 UTC pass, frames tagged PV5) | 2024-199AU (61777) | 11 (117) | likely (3 detections, one pass) |
+| 437.48 (03:45 UTC pass, frames tagged P1P) | 2024-199AU (61777) | 11 (225) | likely (4 detections, one pass); the different tag says a second transmitter has the same orbit |
 | 436.99 | 2025-313V (67267) | 6.7 (160) | likely (3 detections) |
 | 436.81 | 2025-313AA (67272), not Vladivostok-1 | 6.4 (324) | strong |
 | 437.06 | 2024-199AS (61775) | 3.9 (72) | strong |
@@ -74,8 +75,8 @@ Fitting each 436.90 pass on its own (`tools/slice.py`, then `tools/ident.sh`):
 
 The 15:39 pass holds two different frame types, which is why no single object fits. The 15:46 burst is a CSTP frame (#1899,
 uptime 6.56 d) and ties to the 05:05 satellite (2026-257F) by counter: 747 frames in 38,096 s, 51.0 s per frame. The 15:39:54
-and 15:44:03 bursts carry another header (`36 04 82 0c ff ff ...` and `36 00 82 0c ff ff ...`, identical except byte 1, with
-ASCII `PV5` at bytes 13-15) and no CSTP fields. Fitted on their own they give 2024-199AU (5.4 Hz rms, 14-21 deg) at a common
+and 15:44:03 bursts carry the 130-byte tagged format described below (`36 04 82 0c ff ff ...` and `36 00 82 0c ff ff ...`, identical except
+byte 1, tag `PV5`) and no CSTP fields. Fitted on their own they give 2024-199AU (5.4 Hz rms, 14-21 deg) at a common
 frequency of 436.9052 MHz, the same channel centre as its 03:45 pass, with Starlink objects at equal rms that do not use LoRa
 on 436.9 MHz. Two bursts leave one degree of freedom, so this is a lead (weak), not an identification.
 

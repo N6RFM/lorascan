@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `classify.family` labels the 130-byte tagged frame format (`tag-XXX`); results notes: per-pass 436.90 fits, SF10/250k Doppler and horizon check, two transmitters at the 03:45 pass.
+
 ## 0.1.1 (2026-12-04)
 
 - Documentation split: the README is now a short overview and the detail lives in `docs/` (radios, usage, elements, identification, troubleshooting, how it works, results, verified, files).
