@@ -1,0 +1,41 @@
+# Keeping elements fresh
+
+[← lorascan README](../README.md) · [all pages](../README.md#documentation)
+
+Nothing in lorascan downloads elements for you. The scanner reads the `--elements` file once at startup, and
+`identify.py` reads whatever file you point it at. An old file does two kinds of damage:
+
+- **Pass predictions and Doppler hints drift.** Expect minutes of timing error after a week or two, faster for a freshly
+  deployed train that is still separating.
+- **Identification blurs.** The Doppler fit asks which orbit explains the frequency curve. With elements that are weeks off,
+  neighbouring satellites in a train become indistinguishable, and a wrong match can look like a clean fit.
+
+lorascan warns you when the elements are old (median epoch 3 days or more is a warning, 7 days or more is "stale"):
+
+- `scan.py` prints it at startup and re-checks every ten minutes while it runs; the web UI shows a banner, and the heartbeat
+  log gets `elements_age=4.2d WARN` (or `STALE`) on each line.
+- `identify.py` and the Report + identify button measure the age against the *detections*, not today, so a file from the
+  day of the pass is fine for that pass. `python3 elemage.py active.json` checks a file by hand.
+
+Refresh with a download that cannot replace a good file with a bad one, and keep a dated copy:
+
+```bash
+curl -fsSL "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json" -o active.new \
+  && python3 -c "import json;json.load(open('active.new'))" \
+  && cp active.json "active-$(date -u +%Y%m%d).json" && mv active.new active.json
+```
+
+Daily at 06:00 UTC from cron (`crontab -e`, one line):
+
+```
+0 6 * * * cd $HOME/lorascan && curl -fsSL "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json" -o active.new && python3 -c "import json;json.load(open('active.new'))" && cp active.json active-$(date -u +\%Y\%m\%d).json && mv active.new active.json
+```
+
+Rules of thumb:
+
+1. **Restart the scanner after a refresh** (when it is not in the middle of a pass you want).
+2. **Identify a pass with elements from the day of the pass**, such as `active-20261204.json`, not today's file. Elements a few
+   days either side of the detections are fine; weeks are not.
+3. **Brand-new objects.** CelesTrak's `active` group can lack objects catalogued only in the last day or two. For those you need
+   Space-Track (free account) or a later refresh.
+4. Dated copies are 7 MB each. Delete old ones when you no longer need to re-identify those passes.

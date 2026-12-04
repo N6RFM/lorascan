@@ -1,0 +1,66 @@
+# How it works
+
+[← lorascan README](../README.md) · [all pages](../README.md#documentation)
+
+```
+radio  --2.5-3 MS/s-->  reader thread  -->  queue  -->  worker thread
+(spyserver / libairspy   (sweeps slices)                1.05 s blocks, 50 % overlap
+ / SoapySDR)                                            channelize -> dechirp -> run detect
+                                                        -> SFD refine (carrier, +/- 1 bin)
+                          decode pool  <-- snippet <-- ring buffer of raw IQ
+                          softlora (sync, demod, CRC, Chase)
+                                |
+               detections.jsonl  +  web UI (SSE)  -->  identify.py (offline)
+```
+
+## Sweep
+
+Default plan for 430-440 MHz minus the ISM block and TETRA: 431.0, 432.05, 435.79, 437.438, 439.231 MHz (for 2.5 MS/s),
+20 s each; a slice that produced a detection in the last 15 minutes gets double dwell. Each frequency is therefore
+watched about 20 % of the time: fine for a pass of several minutes, marginal for a beacon every 60 s. Narrow it with
+`--centers`. The UI can lock on one slice during a pass and resume the sweep. A radio plugged into a fast computer can
+use a higher rate and watch more at once; the detector and engine do not care where the IQ comes from (a source is a
+class with `start / retune / blocks / close`, see `spyserver.py` and `radios.py`).
+
+## Detection (`lora_detect.py`)
+
+Per slice block: one FFT, one small IFFT per channel (channels bw wide, spaced bw/2, critically sampled), then
+dechirp per (BW, SF). A LoRa preamble is identical up-chirps, so every symbol-length window dechirps to the same FFT
+bin whatever the window alignment: 4+ consecutive strong windows with the same bin is a preamble. The SFD
+down-chirps give a second bin; (up + down) / 2 is the carrier offset to a fraction of a bin, with the timing offset
+cancelled. Two traps are handled:
+
+* (BW, SF), (2 BW, SF + 2), ... share one chirp slope (BW^2 / 2^SF), so one packet answers to several hypotheses.
+  Aliases are rejected by their twin-peak signature, and the wider hypothesis is tested directly even if it is not
+  in the scan list.
+* The carrier estimate is only known modulo BW/2; the channel centring that captures the whole chirp wins.
+
+Defaults scan 62.5 kHz SF8-12 and 125 kHz SF8-10 (the wide-hypothesis test covers 125 kHz SF11-12 and 250 kHz).
+
+## Decoding (`lora_decode.py`, which drives softlora)
+
+Each detection becomes a snippet cut from the raw IQ ring, reduced to that one channel at 2x oversampling and centred on
+the detected carrier, then given to `softlora.LoRaDecoder`. Attempts in order, stopping at the first valid CRC:
+xhonneux sync, gr-lora-sdr sync, gr-lora-sdr with a 6-symbol preamble, and finally Chase soft decoding. Explicit headers
+are the default; for implicit-header packets use `--implicit LEN`. The packet's frequency comes from softlora's offset
+estimate (state `decoded`), otherwise from the SFD refine (`f_src: sfd`, about 1/4 bin: roughly 50 Hz at SF8, 3 Hz at
+SF10), otherwise only the channel centre (`chan`, shown with a "≈").
+
+**Same-slope alias retry.** The detector cannot tell SF8/125k from SF10/250k or SF6/62.5k (same slope). If the decode
+at the detected SF/BW has no valid CRC, the decoder retries the same-slope pairs (two attempts each). A hit corrects the
+detection's SF/BW and adds a note "same-slope alias: detected SFx/yk, decoded SFx/yk". Disable with `decode["alias"] = False`.
+
+## Log format
+
+`detections.jsonl`, one line per packet:
+`{"t": ISO UTC, "f_hz", "sf", "bw", "snr", "crc_ok", "payload_hex", "payload_text", "state", "f_src", "note", ...}`.
+Satellites often send each frame twice about 2 s apart, so identical payloads are common.
+
+## Frame decoders (`classify.py`)
+
+The 68-byte "CSTP telemetry" frame (header `00 02 7e c0 3e`) is decoded into sat clock (Unix time, bytes 6-9), frame counter,
+resets, uptime, bus voltage and current, battery and cell voltage, battery percent and temperature. Polytech Universe
+frames share the header but use a different layout; they are flagged "layout differs". The layouts were
+**reverse-engineered** from captured packets and checked against a TinyGS decode of a CSTP-4.1 frame; they are not
+from an official specification. Short tags such as `P1P` / `Q40` that appear in some frames are **not** a reliable
+per-satellite ID.

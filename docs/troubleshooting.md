@@ -1,0 +1,23 @@
+# Troubleshooting
+
+[← lorascan README](../README.md) · [all pages](../README.md#documentation)
+
+| Symptom | Likely cause / fix |
+|---|---|
+| `connection closed by server` | another client holds the spyserver; close SDR#/SDR++ |
+| `no Airspy found` (native) | not plugged in, no udev permission (try once with `sudo`), or another program holds it |
+| `libairspy not found` | `sudo apt install libairspy0 airspy` |
+| `SoapySDR python bindings not found` | install `python3-soapysdr` and use a venv with `--system-site-packages` |
+| measured rate far from expected | wrong `--decim` / `--link-sps` (spyserver), USB trouble, or a CPU that cannot keep up |
+| red load pill, `dropped_s` growing | drop SFs/bandwidths you do not expect, close other programs, stay at 2.5-3 MS/s |
+| detections but never a CRC-valid decode | check `softlora` is installed (the UI says so); a weak signal; or a same-slope alias (retried automatically) |
+| many `header decode failed` lines in `scan.err` | normal: softlora complaining about detections that are not clean packets |
+| packets look like nonsense in the CSTP decoder | the frame may be a Polytech Universe frame with the same header and a different layout (flagged "layout differs") |
+| no detections at all | check the antenna and gain; try `python3 test/psd_check.py HOST:5555 15` (add 99.5 or 162.5 to try FM / NOAA); check the slice is not in a skip range |
+
+Tuning checks on a new setup:
+1. **Stream rate.** `scan.py` prints the device info, then measures the stream for 3 s. It should match the expected rate.
+2. **Usable width per slice.** Defaults to 80 % of the rate. Raise `--usable` (MHz) only if the passband is flat that far.
+3. **Format** (spyserver). INT16 by default; UINT8 leaves about 48 dB of range, which a strong carrier eats.
+4. **Retune settle.** The first 1.0 s after each retune is discarded (`retune_discard_s`).
+5. **Clock.** Packet times come from the host clock; keep it NTP-synced. Doppler fits care: 0.5 s of error is about 100 Hz near closest approach.

@@ -1,0 +1,60 @@
+# After a pass: reports and identification
+
+[← lorascan README](../README.md) · [all pages](../README.md#documentation)
+
+1. Click **Report + identify** and paste the result, or run the same thing offline.
+2. **Orbital elements.** Download from CelesTrak, for example all active satellites as OMM JSON:
+
+   ```bash
+   curl -o active.json "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json"
+   ```
+
+   NORAD IDs above 99999 need OMM (`.json`/`.csv`), not TLE. Elements go stale within days: see [Keeping elements fresh](elements.md#keeping-elements-fresh).
+3. **When can I see it?** `python3 passes.py --elements active.json --lat 40.0 --lon -90.0 --alt 200 --name PROVES --hours 24 --min-el 5`
+   prints rise / peak / set times in local time with the maximum elevation. `--name ""` lists everything.
+4. **Who was it?**
+
+   ```bash
+   LAT=40.0 LON=-90.0 ALT=200 tools/ident.sh active.json detections.jsonl      # compact output
+   python3 identify.py --detections detections.jsonl --elements active.json --lat 40.0 --lon -90.0 --alt 200 --crc-only
+   ```
+
+   Useful flags: `--top N`, `--crc-only` (use only CRC-valid detections), `--merge` (test whether separate groups fit one orbit),
+   `--min-el`. `identify.py` groups detections into passes, discards catalog objects that were below the horizon at any
+   detection time, fits `f(t) = A - (f/c) * range_rate(t)` with one free constant, and ranks by residual rms. It prints
+   the margin to the runner-up: **with only 1-3 detections, or satellites on near-identical orbits, the ranking means
+   nothing.** The satellite's own frame counter and uptime are better for telling individual spacecraft apart.
+5. **Are the decodes real?** `python3 tools/clockcheck.py detections.jsonl` compares each frame's own clock with the
+   time it was received. Real CSTP frames land within a few seconds (a steady offset per satellite; a few satellites
+   have clocks that are hours off, but steadily). Noise gives random values.
+
+## PROVES satellites
+
+PROVES frames are 252 bytes, LoRa SF8, 125 kHz, near 437.4 MHz. The first six bytes carry the spacecraft ID, and
+`classify.py` labels them (shown in the "Who" column and the report):
+
+| First 6 bytes | Spacecraft |
+|---|---|
+| `00 00 00 00 00 12` | Alcyone |
+| `00 00 00 00 00 22` | Atlas |
+| `00 00 00 00 00 32` | Electra |
+| `00 00 00 00 00 42` | Taygeta |
+| `00 00 00 00 00 52` | Maia |
+
+The high nibble of byte 5 is the spacecraft ID (SCID 1-5), so **each PROVES satellite is identified by one valid frame**, unlike the short tags in the CSTP-family frames, which are not IDs. An unlisted SCID is shown as `SCID<n>?`. The packet ID is the reliable identifier; public catalogues disagree about which NORAD number is which. The PROVES
+125 kHz decode path was confirmed on a real Electra pass on 2026-12-04 (one CRC-valid 252-byte frame).
+
+**Frames whose CRC failed.** Several detections in a PROVES pass usually fail their CRC even when the ESP32 board decoded
+them. lorascan gives each one the best ID it can, and says how it got it (report section "PROVES PASSES", and the live
+"Who" column):
+
+| Label | Meaning | How far to trust it |
+|---|---|---|
+| `[frame]` | CRC-valid frame, ID read from its first six bytes | certain |
+| `[header]` | CRC failed but `00 00 00 00 00 <id>2` is intact | very likely right (random errors almost never leave that pattern) |
+| `[pass]` | no usable header; the same pass has exactly one ID | probably, but wrong if two PROVES satellites are in view together; the report says "several IDs" in that case |
+| none | nothing to go on, or a damaged header | not assigned |
+
+A damaged header is deliberately *not* used: the IDs are one bit apart in places (Alcyone `0x12` and Electra `0x32`, Atlas `0x22`
+and Electra), so a single bit error silently turns one satellite into another. Passes are separated by gaps of more than
+15 minutes.
