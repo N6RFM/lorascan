@@ -173,7 +173,7 @@ PROVES frames are 252 bytes, LoRa SF8, 125 kHz, near 437.4 MHz. The first six by
 | `00 00 00 00 00 52` | Maia |
 
 The high nibble of byte 5 is the spacecraft ID (SCID 1-5), so **each PROVES satellite is identified by one valid frame**, unlike the short tags in the CSTP-family frames, which are not IDs. An unlisted SCID is shown as `SCID<n>?`. The packet ID is the reliable identifier; public catalogues disagree about which NORAD number is which. The PROVES
-125 kHz decode path has not yet been confirmed on a real recording (see [What is verified](#what-is-verified)).
+125 kHz decode path was confirmed on a real Electra pass on 2026-12-04 (one CRC-valid 252-byte frame).
 
 ## Troubleshooting
 
@@ -283,6 +283,36 @@ These match the CSTP-4.x LoRa satellites from the 2025-07-25 Soyuz rideshare lau
 
 Caveats: the mapping of each channel to a specific NORAD object is by Doppler fit only, and sister satellites on nearly the same orbit are hard to separate (groups 1 and 4 especially). Public sources disagree on which NORAD number is CSTP-4.1 to 4.4. These are not PROVES frames.
 
+### Second session: 2026-12-04 (Doppler fits, one station)
+
+Same station, 437.438 MHz slice plus the sweep, about 12 hours. Fits are `identify.py` on the whole log, counted as
+strong when the best object beats the runner-up several times over (rms in Hz) and, where possible, repeats on a second pass.
+The satellite's own frame counters and uptime (a reboot time can be read from them) separated satellites sharing a channel.
+
+| Channel (MHz) | Best fit | rms (runner-up) | Strength |
+|---|---|---|---|
+| 437.40 (SF8/125k) | **PROVES-Electra** (69795), also from the frame's spacecraft-ID bytes | 195 (209) | certain, by ID |
+| 436.73 | 2025-155J (64884) | 137 / 43 (207 / 123) | likely |
+| 437.16 | 2025-155G (64882) | 6.6, 4.9, 9.9 (163, 108, 118) | strong, 3 passes |
+| 437.24 | 2025-155H (64883) | 11.9 (297) | strong |
+| 437.32 | 2025-155V (64895) | 99.8, 9.6 (340, 111) | strong |
+| 436.55 (03:33 UTC pass) | Polytech Universe-3 (57191) | 3.1 (54) | strong |
+| 436.90 and 437.48 (03:45 UTC pass) | 2024-199AU (61777), on both channels at once | 11 and 11 (117, 225) | strong |
+| 436.99 | 2025-313V (67267) | 6.7 (160) | strong |
+| 436.81 | 2025-313AA (67272), not Vladivostok-1 | 6.4 (324) | strong |
+| 437.06 | 2024-199AS (61775) | 3.9 (72) | strong |
+| 436.90 (05:05 UTC pass) | 2026-257F (101393) | 34.7 (336) | strong |
+| 436.55 (05:05 UTC pass) | 2026-257H (101395) | 79 (215) | likely |
+| 437.58 | 2026-257G (101394) | 42 (254) | likely |
+| 437.89 | 2026-257D (101391) | 60 (170) | likely |
+
+The four 2026-257 satellites (D, F, G, H) all report an uptime that began on 2026-11-28 at about 02:15 UTC, as if they were
+switched on at deployment. The four CSTP-4.x satellites (2025-155G, H, J, V) share a reboot on 2026-11-29 at about 20:40 UTC.
+A channel can hold more than one satellite (436.55 and 436.90 each did, on different passes), so cluster by pass
+before fitting. Not settled: 437.78 (Polytech Universe-4: no object fit), 437.99 (CSTP-2.11 versus 2024-205A tie), the
+436.90 satellite at 04:49 UTC (2025-313AL versus 2026-052E, not separable), and anything with one or two detections.
+The `seen:` entries in `classify.py` carry these as hints.
+
 ## Credits
 
 **Authors:** N6RFM (author and maintainer) with Claude (Anthropic). See [AUTHORS.md](AUTHORS.md).
@@ -304,7 +334,7 @@ Licences and notices: [THIRD_PARTY.md](THIRD_PARTY.md). lorascan itself is MIT l
 
 ## What is verified
 
-**On a real Airspy R2 through a spyserver, with real satellites:** blind detection, softlora decoding of 62.5 kHz SF8
+**On a real Airspy R2 through a spyserver, with real satellites:** blind detection, a 125 kHz / 252-byte PROVES-Electra decode with a valid CRC, softlora decoding of 62.5 kHz SF8
 CSTP frames with valid CRCs, the frame layout (against a TinyGS decode), and the Doppler identification (several
 groups fit with rms under 15 Hz).
 
@@ -313,8 +343,7 @@ and retune logic; the spyserver client against a loopback fake server; the web U
 SoapySDR, tested in `test/test_radios.py` against fake libairspy / SoapySDR objects; the detector was also checked at
 3 MS/s).
 
-**Not yet verified:** the native Airspy and SoapySDR sources on real hardware; the PROVES 125 kHz / 252-byte decode
-path on a real recording; the same-slope alias retry on a real alias signal; and softlora's frequency-offset sign
+**Not yet verified:** the native Airspy and SoapySDR sources on real hardware; the same-slope alias retry on a real alias signal; and softlora's frequency-offset sign
 (`test/selftest_decode.py` is the check). `selftest_decode.py` currently fails in at least one environment (numpy 2.5.3),
 where the synthetic transmitter's packets decode to garbage, so treat the simulator's decode results with care.
 

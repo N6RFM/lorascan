@@ -25,9 +25,18 @@ KNOWN_CHANNELS = [
     (437.485, 62.5, "CSTP-2.1", "libre.space"),
     (437.785, 62.5, "Polytech Universe-4", "libre.space"),
     (437.885, 62.5, "Polytech Universe-5", "libre.space"),
-    (436.805, 62.5, "Vladivostok-1", "libre.space"),
+    (436.805, 62.5, "Vladivostok-1 (unconfirmed)", "libre.space"),
     (437.985, 62.5, "CSTP-2.11", "SatNOGS DB"),
     (437.400, 125.0, "PROVES (Atlas/Alcyone/Electra)", "TinyGS"),
+    # seen by this scanner and matched by Doppler fit (identify.py) on 2026-12-04; one station, a few passes:
+    # leads to check, not an identification, and the same channel can carry more than one satellite
+    (436.550, 62.5, "seen: Polytech Universe-3 (57191) / 2026-257H (101395)", "Doppler fit"),
+    (436.905, 62.5, "seen: 2024-199AU (61777) / 2026-257F (101393)", "Doppler fit"),
+    (436.815, 62.5, "seen: 2025-313AA (67272)", "Doppler fit"),
+    (436.995, 62.5, "seen: 2025-313V (67267)", "Doppler fit"),
+    (437.055, 62.5, "seen: 2024-199AS (61775)", "Doppler fit"),
+    (437.580, 62.5, "seen: 2026-257G (101394)", "Doppler fit"),
+    (437.890, 62.5, "seen: 2026-257D (101391)", "Doppler fit"),
 ]
 
 CSTP_HEADER = bytes.fromhex("00027ec03e")
