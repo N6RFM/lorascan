@@ -1,6 +1,6 @@
 numpy>=1.24
 scipy>=1.10
-softlora>=0.5.3        # LoRa decoder (needed for decoding; detection works without it)
+softlora>=0.5.3        # third-party LoRa decoder by LibreCube / Hamza Hassan, MIT (needed for decoding; detection works without it)
 # only for the Identify step (identify.py / the Identify button):
 skyfield>=1.46
 sgp4>=2.22

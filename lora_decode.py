@@ -1,4 +1,6 @@
-"""Decode one detected packet with softlora.
+"""Decode one detected packet with softlora (https://pypi.org/project/softlora/, by LibreCube and
+Hamza Hassan, MIT licence). All LoRa decoding here is done by that library; this module only cuts
+out the channel and drives it.
 
 The detector hands over a snippet of the slice IQ plus its SF/BW and a carrier estimate
 (good to about one FFT bin). Here the snippet is cut down to the one channel at 2x oversampling,

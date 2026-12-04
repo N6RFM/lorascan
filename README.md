@@ -1,7 +1,7 @@
 # lorascan: blind LoRa scanner for 430-440 MHz
 
-Sweeps an Airspy R2 (through a spyserver) across the band, finds LoRa packets without knowing
-where they are, decodes them with `softlora`, logs them, and shows it all in a browser. Satellite
+Sweeps an Airspy R2 or Mini (through a spyserver, directly, or through SoapySDR) across the band, finds LoRa packets without knowing
+where they are, decodes them with the third-party [`softlora`](https://pypi.org/project/softlora/) library (see Credits), logs them, and shows it all in a browser. Satellite
 identification is a separate, offline step (`identify.py`) that uses the log plus TLE/OMM elements.
 
 ```
@@ -20,6 +20,22 @@ spyserver  --2.5 MS/s INT16-->  reader thread  -->  queue  -->  worker thread
 The Detections toolbar has Copy report, Report + identify, Copy CRC-ok hex, Copy table, CSV and log download,
 Clear view and Reset log (archives the log first). The same data is at `/api/report`, `/api/export.csv` and
 `POST /api/clear`.
+
+## Credits: what is and is not ours
+
+**The LoRa decoding is not ours.** Packet synchronisation, demodulation, Hamming/CRC decoding and Chase soft decoding
+are done by **[softlora](https://pypi.org/project/softlora/)** (version 0.5.3 when this was written), "LoRa
+satellite receiver - sync, demodulate, and decode", by **LibreCube and Hamza Hassan** (MIT licence; project page
+https://gitlab.com/librecube/prototypes/gsoc-lora-sat-receiver). lorascan installs it unmodified from PyPI
+(`pip install softlora`) and calls its `LoRaDecoder`. softlora's synchronisation options are named `xhonneux` and
+`gr-lora-sdr`; see softlora's own documentation for where those come from. If softlora is missing, lorascan still detects
+packets but cannot decode them.
+
+**What lorascan adds:** the blind wideband detector (`lora_detect.py`: channelizer, dechirp, run detection, SFD carrier
+refinement), the sweep and retune engine, the spyserver / native Airspy / SoapySDR sources, the web UI, logging, the
+same-slope alias retry, the CSTP / PROVES frame decoders in `classify.py`, and the offline Doppler identification
+(`identify.py`, using skyfield and sgp4). Frame layouts in `classify.py` were reverse-engineered from captured and
+TinyGS-decoded packets and are not from an official specification. See `THIRD_PARTY.md` for licences.
 
 ## Install and run
 
