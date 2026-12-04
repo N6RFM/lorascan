@@ -15,6 +15,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 - [Quick start](#quick-start)
 - [Choosing the radio](#choosing-the-radio)
 - [Everyday commands](#everyday-commands)
+- [Keeping elements fresh](#keeping-elements-fresh)
 - [The web UI](#the-web-ui)
 - [After a pass: reports and identification](#after-a-pass-reports-and-identification)
 - [Troubleshooting](#troubleshooting)
@@ -41,7 +42,7 @@ python3 scan.py --radio mini --gain 15                                  # Airspy
 ```
 
 Add `--elements active.json --lat 40.0 --lon -90.0 --alt 200` (your own position, metres) to enable the
-Identify button and the "who" hints. Get elements from CelesTrak (see below).
+Identify button and the "who" hints. Get elements from CelesTrak and keep them fresh (see [Keeping elements fresh](#keeping-elements-fresh)).
 
 ## Choosing the radio
 
@@ -114,6 +115,39 @@ grep -c "same-slope alias" detections.jsonl
 `load` should stay below about 0.8 and `dropped_s` should not keep growing. Do not run `identify.py` during a
 pass: it competes for CPU and the scanner will drop samples.
 
+## Keeping elements fresh
+
+Nothing in lorascan downloads elements for you. The scanner reads the `--elements` file once at startup, and
+`identify.py` reads whatever file you point it at. An old file does two kinds of damage:
+
+- **Pass predictions and Doppler hints drift.** Expect minutes of timing error after a week or two, faster for a freshly
+  deployed train that is still separating.
+- **Identification blurs.** The Doppler fit asks which orbit explains the frequency curve. With elements that are weeks off,
+  neighbouring satellites in a train become indistinguishable, and a wrong match can look like a clean fit.
+
+Refresh with a download that cannot replace a good file with a bad one, and keep a dated copy:
+
+```bash
+curl -fsSL "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json" -o active.new \
+  && python3 -c "import json;json.load(open('active.new'))" \
+  && cp active.json "active-$(date -u +%Y%m%d).json" && mv active.new active.json
+```
+
+Daily at 06:00 UTC from cron (`crontab -e`, one line):
+
+```
+0 6 * * * cd $HOME/lorascan && curl -fsSL "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json" -o active.new && python3 -c "import json;json.load(open('active.new'))" && cp active.json active-$(date -u +\%Y\%m\%d).json && mv active.new active.json
+```
+
+Rules of thumb:
+
+1. **Restart the scanner after a refresh** (when it is not in the middle of a pass you want).
+2. **Identify a pass with elements from the day of the pass**, such as `active-20261204.json`, not today's file. Elements a few
+   days either side of the detections are fine; weeks are not.
+3. **Brand-new objects.** CelesTrak's `active` group can lack objects catalogued only in the last day or two. For those you need
+   Space-Track (free account) or a later refresh.
+4. Dated copies are 7 MB each. Delete old ones when you no longer need to re-identify those passes.
+
 ## The web UI
 
 Waterfall of the current slice, a table of detections (time, frequency, SF/BW, SNR, decode state, payload, a "who"
@@ -140,7 +174,7 @@ The same data is at `/api/report[?identify=1]`, `/api/export.csv`, `/api/log` an
    curl -o active.json "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json"
    ```
 
-   NORAD IDs above 99999 need OMM (`.json`/`.csv`), not TLE. Elements go stale within days; refresh before relying on them.
+   NORAD IDs above 99999 need OMM (`.json`/`.csv`), not TLE. Elements go stale within days: see [Keeping elements fresh](#keeping-elements-fresh).
 3. **When can I see it?** `python3 passes.py --elements active.json --lat 40.0 --lon -90.0 --alt 200 --name PROVES --hours 24 --min-el 5`
    prints rise / peak / set times in local time with the maximum elevation. `--name ""` lists everything.
 4. **Who was it?**
