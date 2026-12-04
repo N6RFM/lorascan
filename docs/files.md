@@ -17,6 +17,7 @@
 | `passes.py` | rise/peak/set times of catalog objects for your location |
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
 | `tools/ident.sh`, `tools/clockcheck.py` | compact identification output; decode reality check |
+| `version.py` | the single version number (`scan.py --version`, web page title, report header) |
 | `tools/slice.py` | cut a detection log by frequency and time (one pass of one channel) before fitting |
 | `tools/dopcheck.py` | per-burst Doppler error against chosen satellites |
 | `tools/iqlook.py`, `tools/iqedge.py`, `tools/iqalias.py` | look at saved IQ snippets: spectrum and decode offsets; band-edge power; retry at same-slope SF/BW pairs |

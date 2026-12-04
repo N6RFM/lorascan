@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """classify.py decode check against a real TinyGS-decoded CSTP-4.1 frame, plus the web endpoints."""
 import json, os, sys, tempfile, time, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))

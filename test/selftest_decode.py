@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Decode self-test. Run this on the machine where softlora is installed:
 
     python3 test/selftest_decode.py

@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """How old are the orbital elements?  Used to warn when a catalog has gone stale.
 
 Reads only the epoch of each object (Celestrak OMM .json/.csv, or 3-line/2-line TLE text), not the full

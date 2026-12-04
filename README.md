@@ -26,6 +26,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Example result](docs/results.md) | what the scanner found in two real sessions |
 | [What is verified](docs/verified.md) | what was tested on real hardware, and what was not |
 | [Files](docs/files.md) | what each source file does |
+| [Releasing](docs/releasing.md) | version numbers, how to cut a release, author headers |
 | [Credits](#credits) · [CHANGELOG](CHANGELOG.md) · [THIRD_PARTY](THIRD_PARTY.md) | softlora and other attributions |
 
 ## Quick start

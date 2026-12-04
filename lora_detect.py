@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Blind LoRa detection inside one SDR slice.
 
 A slice is a block of complex baseband at fs (2.5 MS/s from the spyserver link).

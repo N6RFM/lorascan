@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Simulated IQ source (and a fake spyserver around it) for trying the UI without hardware.
 
 SimSource has the same interface as SpyServerSource. It holds a few LoRa transmitters at

@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Decode one detected packet with softlora (https://pypi.org/project/softlora/, by LibreCube and
 Hamza Hassan, MIT licence). All LoRa decoding here is done by that library; this module only cuts
 out the channel and drives it.

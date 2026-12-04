@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Synthetic LoRa transmitter, used ONLY by the simulator and self-tests.
 
 `encode_symbols` / `modulate` are adapted from softlora 0.5.3 tests/tx_helpers.py

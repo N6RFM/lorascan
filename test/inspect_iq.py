@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Look inside saved snippets (scan.py --save-iq DIR): is there a real LoRa packet in there?
 
     python3 test/inspect_iq.py iq/det_*.npy

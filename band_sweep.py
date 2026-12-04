@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Blind band-sweep tuner for a 6 MS/s Airspy Mini covering 430-440 MHz.
 
 No satellite knowledge is used here. The tuner just alternates between centers

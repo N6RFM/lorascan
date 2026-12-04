@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Reality check for decoded CSTP frames: the satellite's own clock versus the time we received the frame.
 Real frames come out within a few seconds, a steady number per satellite (some satellites have clocks that are
 hours off, but steadily so). Noise gives random values.

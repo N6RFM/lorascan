@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Minimal SpyServer (Airspy) IQ client, INT16 / FLOAT / UINT8.
 
 Constants are from the published spyserver_protocol.h. Message framing:

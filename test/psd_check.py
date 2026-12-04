@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Is the radio hearing anything?  Reads each sweep slice for a couple of seconds and prints the noise
 floor, the strongest carriers and whether the ADC is clipping.
 

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Look closely at one saved detection snippet: where is the energy, and what decodes at which offset?
 
     python3 tools/iqlook.py iq/det_0008_20261204T152003_SF8_BW125000.npy

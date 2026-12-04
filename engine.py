@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Scan engine: sweep the band slice by slice, detect LoRa, decode, log, publish events.
 
 Threads
@@ -26,6 +28,7 @@ import numpy as np
 
 import classify
 import lora_decode
+from version import __version__
 from lora_detect import SliceDetector
 
 SKIP_DEFAULT = [(433.050e6, 434.790e6), (438.4375e6, 438.4625e6)]
@@ -532,7 +535,7 @@ class Engine:
         c = self.cfg
         return dict(type="snapshot", dets=dets, status=self.status(), softlora=lora_decode.HAVE_SOFTLORA,
                     softlora_err=lora_decode.SOFTLORA_ERR, source=self.src.describe(),
-                    cfg=dict(band_lo=c.band_lo, band_hi=c.band_hi, usable=c.usable_hz, fs=self.fs,
+                    cfg=dict(version=__version__, band_lo=c.band_lo, band_hi=c.band_hi, usable=c.usable_hz, fs=self.fs,
                              skip=c.skip_hz, centers=self.centers, bws=list(c.bws),
                              sfs={str(k): v for k, v in c.sfs.items()}, dwell=c.dwell_s,
                              log=os.path.abspath(c.log_path)))
