@@ -32,6 +32,17 @@ KNOWN_CHANNELS = [
 
 CSTP_HEADER = bytes.fromhex("00027ec03e")
 
+# PROVES frames start 00 00 00 00 00 <id>2 ; the high nibble of byte 5 is the spacecraft ID (from the
+# PROVES team: 12 Alcyone, 22 Atlas, 32 Electra, 42 Taygeta, 52 Maia).  Frames are 252 bytes.
+PROVES_SCID = {1: "Alcyone", 2: "Atlas", 3: "Electra", 4: "Taygeta", 5: "Maia"}
+
+
+def proves_name(payload):
+    """'Electra' etc. if the payload starts like a PROVES frame, else None."""
+    if payload and len(payload) >= 6 and payload[:5] == b"\x00" * 5 and payload[5] & 0x0F == 2:
+        return PROVES_SCID.get(payload[5] >> 4)
+    return None
+
 
 def channel_hints(f_hz, bw_hz=None):
     """Known channels within Doppler reach of f_hz (and matching bandwidth if given)."""
@@ -48,6 +59,9 @@ def family(payload):
     """Short fingerprint of a payload: which frame format it looks like."""
     if not payload:
         return "-"
+    pn = proves_name(payload)
+    if pn:
+        return "PROVES-" + pn
     if payload[:5] == CSTP_HEADER:
         return "cstp-tlm"
     m = re.search(rb"P1[A-Z]", payload)
@@ -185,6 +199,8 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
         d = decode_cstp(p) if p else None
         if d:
             L.append("      " + cstp_line(d))
+        elif p and proves_name(p):
+            L.append(f"      PROVES-{proves_name(p)} frame, {len(p)} bytes, sequence byte 0x{p[6]:02x}")
     if not ok:
         L.append("  (none)")
     bad = [r for r in rows if r.get("state") in ("crc_bad", "no_decode", "truncated")]

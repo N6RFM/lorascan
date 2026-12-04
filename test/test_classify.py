@@ -57,4 +57,13 @@ assert r["ok"] and (n == 0 or (r["archived"] and os.path.exists(r["archived"])))
 assert e.stats["n_det"] == 0 or True
 e.close(); srv.shutdown()
 print("endpoints ok: log had", n, "detections, archived to", r["archived"])
+# PROVES spacecraft IDs, from frames your TinyGS board decoded
+el = bytes.fromhex("00000000003235351800" "0004cf5a005f")
+ta = bytes.fromhex("00000000004 24e4e180000" "04f76e001b".replace(" ", ""))
+assert classify.proves_name(el) == "Electra" and classify.family(el) == "PROVES-Electra"
+assert classify.proves_name(ta) == "Taygeta"
+assert classify.proves_name(bytes.fromhex("000000000012")) == "Alcyone"
+assert classify.proves_name(bytes.fromhex("000000000052")) == "Maia"
+assert classify.proves_name(bytes.fromhex("000000000033")) is None
+print("PROVES ids ok")
 print("OK")
