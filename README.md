@@ -15,6 +15,12 @@ spyserver  --2.5 MS/s INT16-->  reader thread  -->  queue  -->  worker thread
                        detections.jsonl  +  web UI (SSE)  -->  identify.py (offline)
 ```
 
+## Web UI extras
+
+The Detections toolbar has Copy report, Report + identify, Copy CRC-ok hex, Copy table, CSV and log download,
+Clear view and Reset log (archives the log first). The same data is at `/api/report`, `/api/export.csv` and
+`POST /api/clear`.
+
 ## Install and run
 
 ```bash
@@ -103,6 +109,13 @@ and finally Chase soft decoding. Explicit headers are the default; for implicit-
 the SFD refine (`f_src: sfd`, about 1/4 bin: roughly 50 Hz at SF8, 3 Hz at SF10), otherwise it is only the
 channel centre (`chan`, shown with a "≈").
 
+## Same-slope alias retry
+
+A chirp's slope is BW^2 / 2^SF, so SF8/125k, SF10/250k and SF6/62.5k look identical to the dechirp
+detector. If the decode at the detected SF/BW has no valid CRC, `lora_decode.decode` retries the
+same-slope pairs (two attempts each). A hit updates the detection's SF/BW and adds the note
+"same-slope alias: detected SFx/yk, decoded SFx/yk". Turn it off with `decode["alias"] = False`.
+
 ## Log and identification
 
 `detections.jsonl`, one line per packet:
@@ -115,7 +128,7 @@ need OMM (`.json`/`.csv`), not TLE.
 
 ## Example result: what the scanner found
 
-One real session (Southlake, TX, Airspy R2 via spyserver, 437.438 MHz slice, 2026-12-03 22:04-22:11 UTC) decoded 23 CRC-valid LoRa frames, all SF8, BW 62.5 kHz, sync word 0x12, 6-symbol preamble, in four frequency groups.
+One real session (a mid-latitude US site, Airspy R2 via spyserver, 437.438 MHz slice, 2026-12-03 22:04-22:11 UTC) decoded 23 CRC-valid LoRa frames, all SF8, BW 62.5 kHz, sync word 0x12, 6-symbol preamble, in four frequency groups.
 
 | Group | Frames | Approx. frequency | Best Doppler fit (rms) |
 |---|---|---|---|
@@ -145,10 +158,12 @@ Caveats: the mapping of each channel to a specific NORAD object is by Doppler fi
 | `simsource.py` | simulator + fake spyserver (`python3 simsource.py 5555`) |
 | `lora_tx.py` | synthetic modulator, adapted from softlora's test helpers |
 | `webui.py`, `static/index.html` | web UI, standard library only |
+| `classify.py` | frame decoders (CSTP telemetry, PROVES spacecraft IDs), channel hints, report/CSV builders |
+| `passes.py` | rise/peak/set times of catalog objects for your location |
 | `identify.py` | offline identification (needs `retune_scheduler.py` for its element loader) |
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
 | `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |
-| `test/` | detector, pipeline and protocol tests; `selftest_decode.py` needs softlora |
+| `test/` | detector, pipeline, classifier and protocol tests; `selftest_decode.py` needs softlora (run each file directly: `python3 test/test_classify.py`) |
 
 ## Not verified here
 
@@ -156,11 +171,4 @@ Developed and tested without the radio and without softlora in the build sandbox
 and false alarms, timing against ground truth, sweep and retune logic, the spyserver client against a
 loopback fake server, the web UI. Not verified: the spyserver client against a real server (the protocol
 constants come from the published header, the decimation-stage meaning and server retune latency are assumptions),
-and every call into softlora (`test/selftest_decode.py` is the check).
-
-## Same-slope alias retry
-
-A chirp's slope is BW^2 / 2^SF, so SF8/125k, SF10/250k and SF6/62.5k look identical to the dechirp
-detector. If the decode at the detected SF/BW has no valid CRC, `lora_decode.decode` retries the
-same-slope pairs (two attempts each). A hit updates the detection's SF/BW and adds the note
-"same-slope alias: detected SFx/yk, decoded SFx/yk". Turn it off with `decode["alias"] = False`.
+and every call into softlora (`test/selftest_decode.py` is the check; it currently fails in at least one environment with numpy 2.5.3, where the synthetic transmitter's packets decode to garbage, so treat the simulator's decode results with care). The same-slope alias retry has not been exercised on a real alias signal.

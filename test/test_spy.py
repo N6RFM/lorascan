@@ -1,5 +1,5 @@
-import sys, time, collections
-sys.path.insert(0, '/home/claude/lorascan')
+import os, sys, time, collections
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import engine as eng, simsource, spyserver as ss
 
 srv = simsource.FakeSpyServer(port=5599)

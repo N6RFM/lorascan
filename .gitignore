@@ -9,3 +9,6 @@ detections*.jsonl
 /*.csv
 # test fixtures stay
 !test/*.tle
+iq/
+*.npy
+scan.err

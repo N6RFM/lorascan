@@ -1,5 +1,5 @@
-import sys, time
-sys.path.insert(0, '/home/claude/lorascan')
+import os, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import numpy as np
 from scipy.signal import resample_poly
 from lora_detect import SliceDetector

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """When can I hear it?  List upcoming passes of satellites whose name contains a word.
 
-    python3 passes.py --elements active.json --lat 32.94 --lon -97.13 --alt 210 --name PROVES
+    python3 passes.py --elements active.json --lat 40.0 --lon -90.0 --alt 200 --name PROVES
 
 Times are printed in this computer's local time zone.  Elements older than a few days drift by minutes,
 so re-download the catalog first (celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json).
