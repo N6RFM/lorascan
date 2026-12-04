@@ -16,6 +16,7 @@ At the end it lists the timing that worked for each rescued snippet (a transmitt
 should agree) and, with three or more rescued frames, the byte-by-byte consensus of their payloads.
 """
 import argparse
+import concurrent.futures
 import contextlib
 import functools
 import glob
@@ -34,7 +35,8 @@ import lora_decode  # noqa: E402
 
 print = functools.partial(print, flush=True)
 
-ALGS = [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")]
+ALGS = [("xhonneux", 8, "hard")]
+ALGS_BOTH = ALGS + [("gr-lora-sdr", 8, "hard")]
 PPM_QUICK = [0, 10, -10, 20, -20, 40, -40, 80, -80, 120, -120]
 BINS = [0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0]
 
@@ -61,7 +63,7 @@ def decode_once(z, sf, bw, f0, algs):
     return best
 
 
-def rescue(path, quick, algs):
+def rescue(path, quick, algs, verbose=False):
     meta = json.load(open(path[:-4] + ".json"))
     y = np.load(path).astype(np.complex64)
     fs, bw, sf, f0 = float(meta["fs"]), int(meta["bw"]), int(meta["sf"]), float(meta["f_est_hz"])
@@ -73,6 +75,8 @@ def rescue(path, quick, algs):
     for ppm, off in plan:
         z = shift(retime(y, ppm), off, fs)
         best = decode_once(z, sf, bw, f0, algs)
+        if verbose:
+            print(f"    {os.path.basename(path)} {ppm:+d} ppm {off:+.0f} Hz: {'CRC bad' if best else 'nothing'}")
         if best is None:
             continue
         pk = best[0]
@@ -89,12 +93,15 @@ def main():
     ap.add_argument("paths", nargs="+", help="snippet .npy files or folders of them")
     ap.add_argument("--mhz", type=float, nargs=2, metavar=("LO", "HI"), help="only snippets whose carrier is in this range")
     ap.add_argument("--quick", action="store_true", help="timing grid only (11 tries per snippet); default also tries fractions of a bin")
+    ap.add_argument("--both", action="store_true", help="try a second sync algorithm too (twice as slow)")
+    ap.add_argument("--jobs", type=int, default=3, help="snippets decoded in parallel (default 3)")
+    ap.add_argument("--verbose", action="store_true", help="print every attempt")
     ap.add_argument("--chase", action="store_true", help="also try soft (chase) decoding: slower, finds weaker frames")
     ap.add_argument("--out", help="write the rescued frames to this .jsonl file")
     a = ap.parse_args()
     if not lora_decode.HAVE_SOFTLORA:
         sys.exit("softlora not importable: run with .venv/bin/python")
-    algs = ALGS + ([("xhonneux", 8, "chase")] if a.chase else [])
+    algs = (ALGS_BOTH if a.both else ALGS) + ([("xhonneux", 8, "chase")] if a.chase else [])
     files = []
     for p in a.paths:
         files += sorted(glob.glob(os.path.join(p, "*.npy"))) if os.path.isdir(p) else [p]
@@ -110,14 +117,16 @@ def main():
     print(f"{len(keep)} snippets; {'timing grid only' if a.quick else 'timing grid + fractions of a bin'}"
           f"{' + chase' if a.chase else ''}")
     t0, got, ppms = time.time(), [], []
-    for i, p in enumerate(keep, 1):
-        r = rescue(p, a.quick, algs)
-        if r["ppm"] is None:
-            print(f"[{i}/{len(keep)}] {r['file']}: not rescued ({r['tried']} tries, {r['crc_bad_candidates']} decoded with bad CRC)")
-            continue
-        got.append(r); ppms.append(r["ppm"])
-        print(f"[{i}/{len(keep)}] {r['file']}: CRC OK at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, {len(r['payload_hex'])//2} bytes  "
-              f"{r['payload_hex'][:40]}")
+    with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        futs = {ex.submit(rescue, p, a.quick, algs, a.verbose): p for p in keep}
+        for i, fu in enumerate(concurrent.futures.as_completed(futs), 1):
+            r = fu.result()
+            if r["ppm"] is None:
+                print(f"[{i}/{len(keep)}] {r['file']}: not rescued ({r['tried']} tries, {r['crc_bad_candidates']} decoded with bad CRC)")
+                continue
+            got.append(r); ppms.append(r["ppm"])
+            print(f"[{i}/{len(keep)}] {r['file']}: CRC OK at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, "
+                  f"{len(r['payload_hex'])//2} bytes  {r['payload_hex'][:40]}")
     print(f"\nrescued {len(got)} of {len(keep)} in {time.time()-t0:.0f} s")
     if got:
         c = Counter(ppms)
