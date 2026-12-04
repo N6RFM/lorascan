@@ -67,6 +67,13 @@
   pre { margin:0; padding:10px 14px; white-space:pre-wrap; word-break:break-word; font-size:12px;
         max-height:320px; overflow:auto; color:#cbd5e1; }
   .pad { padding:10px 14px; }
+  .tools { display:flex; gap:6px; flex-wrap:wrap; align-items:center; text-transform:none; letter-spacing:0; }
+  .tools button { font-size:12px; padding:3px 9px; }
+  button.danger { border-color:#7a2b2b; color:#f5b1b1; }
+  button.danger.armed { background:#5a1d1d; color:#fff; }
+  #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#144a44; color:#d9fffa;
+           border:1px solid #1f6b63; padding:8px 16px; border-radius:8px; display:none; z-index:20; }
+  #toast.err { background:#4a1c1c; border-color:#7a2b2b; color:#ffd5d5; }
 </style>
 </head>
 <body>
@@ -102,10 +109,20 @@
     </section>
 
     <section>
-      <h2><span>Detections</span><span class="dim" id="dcount"></span></h2>
+      <h2><span>Detections <span class="dim" id="dcount"></span></span>
+        <span class="tools">
+          <button id="b-report" class="primary" title="Clusters, decoded frames and field decode as one text block to paste">Copy report</button>
+          <button id="b-report-id" title="Same, plus the Doppler identification (slower)">Report + identify</button>
+          <button id="b-hex" title="CRC-ok payloads, one per line">Copy CRC-ok hex</button>
+          <button id="b-tsv" title="The table as tab-separated text">Copy table</button>
+          <a href="/api/export.csv" download="lorascan.csv"><button>CSV ↓</button></a>
+          <a href="/api/log" download="detections.jsonl"><button>Log ↓</button></a>
+          <button id="b-clearview" title="Empty the table on screen only; nothing is deleted">Clear view</button>
+          <button id="b-clear" class="danger" title="Archive the log to a new file and reset counters">Reset log…</button>
+        </span></h2>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>UTC</th><th>Frequency</th><th>SF / BW</th><th>Strength</th><th>State</th><th>Payload</th></tr></thead>
+          <thead><tr><th>UTC</th><th>Frequency</th><th>SF / BW</th><th>Strength</th><th>State</th><th>Who (hint)</th><th>Payload</th></tr></thead>
           <tbody id="dets"></tbody>
         </table>
       </div>
@@ -124,7 +141,7 @@
       <div class="pad dim" id="sweepnote"></div>
     </section>
     <section>
-      <h2><span>Identify</span><a href="/api/log" class="dim" style="text-decoration:none">log ↓</a></h2>
+      <h2><span>Identify</span><span class="tools"><button id="id-copy">Copy</button><button id="id-clear">Clear</button></span></h2>
       <div class="pad dim" style="padding-bottom:6px">Fits every catalog object's Doppler curve to the logged
         detections and drops objects that were below the horizon.</div>
       <div class="pad" style="padding-top:0"><button id="ident" class="primary">Run identification</button></div>
@@ -133,6 +150,7 @@
   </div>
 </main>
 
+<div id="toast"></div>
 <script>
 const $ = s => document.querySelector(s);
 let cfg = null, st = null;
@@ -233,6 +251,7 @@ function rowHtml(d) {
     <td><span style="color:${SFCOL[d.sf]}">SF${d.sf}</span> <span class="dim">${d.bw / 1000} k</span></td>
     <td class="dim">${strength}</td>
     <td><span class="badge st-${d.state}">${STATE[d.state] || d.state}</span></td>
+    <td class="dim" style="white-space:nowrap">${(d.who || '').replace(/</g, '&lt;')}</td>
     <td class="mono payload">${pay ? pay.replace(/</g, '&lt;') : '<span class="dim">—</span>'}</td>`;
 }
 let selected = null;
@@ -301,6 +320,62 @@ $('#ident').onclick = async () => {
   const o = $('#identout'); o.style.display = ''; o.textContent = 'running…';
   const r = await post('/api/identify'); o.textContent = r.text;
 };
+
+// ---- copy / export / clear
+let toastT = null;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600);
+}
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {                                  // plain-http page on a LAN address has no clipboard API
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = 0;
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+    ta.remove();
+    if (!ok) { toast('Copy blocked by the browser; use the CSV / Log buttons', true); return; }
+  }
+  toast('Copied ' + what + ' (' + text.length + ' chars)');
+}
+async function copyFrom(url, what, btn) {
+  const old = btn.textContent; btn.textContent = '…'; btn.disabled = true;
+  try { const r = await fetch(url); await copyText(await r.text(), what); }
+  catch (e) { toast('Failed: ' + e, true); }
+  btn.textContent = old; btn.disabled = false;
+}
+$('#b-report').onclick = e => copyFrom('/api/report', 'report', e.target);
+$('#b-report-id').onclick = e => copyFrom('/api/report?identify=1', 'report with identification', e.target);
+$('#b-hex').onclick = async e => {
+  const r = await (await fetch('/api/log')).text();
+  const seen = new Set(), out = [];
+  r.split('\n').forEach(l => { if (!l.trim()) return; try { const d = JSON.parse(l);
+    if (d.crc_ok && d.payload_hex && !seen.has(d.payload_hex)) { seen.add(d.payload_hex);
+      out.push(d.t.slice(11, 23) + ' ' + (d.f_hz / 1e6).toFixed(4) + ' ' + d.payload_hex); } } catch (x) {} });
+  out.length ? copyText(out.join('\n'), out.length + ' CRC-ok payloads') : toast('No CRC-ok payloads yet', true);
+};
+$('#b-tsv').onclick = () => {
+  const rows = [...dets.values()].sort((a, b) => a.id - b.id).map(d => [d.iso, d.f_hz, 'SF' + d.sf, d.bw,
+    d.snr != null ? d.snr.toFixed(1) : '', d.state, d.who || '', d.payload_hex || ''].join('\t'));
+  copyText(['utc\tf_hz\tsf\tbw\tsnr\tstate\twho\tpayload_hex'].concat(rows).join('\n'), rows.length + ' rows');
+};
+$('#b-clearview').onclick = () => {
+  dets.clear(); $('#dets').innerHTML = ''; $('#dcount').textContent = ''; $('#detail-sec').style.display = 'none';
+  ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, W, H); toast('View cleared (log untouched)');
+};
+let armT = null;
+$('#b-clear').onclick = async e => {
+  const b = e.target;
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed'); b.textContent = 'Click again to archive + reset';
+    armT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset log…'; }, 4000); return;
+  }
+  clearTimeout(armT); b.classList.remove('armed'); b.textContent = 'Reset log…';
+  const r = await post('/api/clear', {archive: true});
+  toast(r.archived ? 'Log archived to ' + r.archived.split('/').pop() : 'Counters reset');
+};
+$('#id-copy').onclick = () => copyText($('#identout').textContent, 'identification output');
+$('#id-clear').onclick = () => { $('#identout').textContent = ''; $('#identout').style.display = 'none'; };
 
 // ---- event stream
 function snapshot(ev) {

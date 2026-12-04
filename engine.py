@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
+import classify
 import lora_decode
 from lora_detect import SliceDetector
 
@@ -351,7 +352,33 @@ class Engine:
             self._finish(d, None)
 
     def _pub(self, d):
-        return {k: v for k, v in d.items() if k not in ("payload_bytes",)}
+        out = {k: v for k, v in d.items() if k not in ("payload_bytes",)}
+        try:
+            out["who"] = classify.quick_label(d)
+        except Exception:                                   # noqa: BLE001
+            out["who"] = ""
+        return out
+
+    def clear(self, archive=True):
+        """Forget the displayed detections and counters.  The log is renamed (never deleted) so nothing
+        is lost; a fresh log starts.  Returns the archive path or None."""
+        arch = None
+        with self.log_lock:
+            p = self.cfg.log_path
+            if archive and os.path.exists(p) and os.path.getsize(p):
+                base, ext = os.path.splitext(p)
+                arch = "%s-%s%s" % (base, datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"), ext)
+                try:
+                    os.replace(p, arch)
+                except OSError as ex:
+                    self.stats["last_error"] = "clear: %s" % ex
+                    arch = None
+        with self.lock:
+            self.dets.clear()
+            for k in ("n_det", "n_dec", "n_crc"):
+                self.stats[k] = 0
+        self.bus.publish(self.snapshot())
+        return arch
 
     def _snippet(self, a, b):
         parts = []

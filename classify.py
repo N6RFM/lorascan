@@ -1,0 +1,201 @@
+"""Work out what the logged detections are, without needing any catalog.
+
+* cluster detections by frequency (one cluster is usually one transmitter, Doppler spans ~+-10 kHz)
+* fingerprint each payload (frame family) and decode the known "CSTP" telemetry layout
+* compare cluster frequencies with channels other people have reported (hints, not proof)
+* build one plain-text report that is easy to copy and paste for further analysis
+
+The channel table is community-reported (SatNOGS DB, libre.space forum, TinyGS).  A match is a lead to
+check, never an identification.  identify.py (Doppler fit against orbital elements) is the evidence.
+"""
+import json
+import os
+import re
+import struct
+from datetime import datetime, timezone
+
+DOPPLER_TOL_HZ = 12000.0        # +-10 kHz Doppler at 437 MHz plus receiver error
+
+# (nominal MHz, bandwidth kHz, label, where it was reported)
+KNOWN_CHANNELS = [
+    (436.734, 62.5, "CSTP-4.1", "TinyGS / libre.space"),
+    (437.162, 62.5, "CSTP-4.x", "libre.space / SatNOGS DB"),
+    (437.246, 62.5, "CSTP-4.x", "libre.space"),
+    (437.326, 62.5, "CSTP-4.4", "libre.space"),
+    (437.485, 62.5, "CSTP-2.1", "libre.space"),
+    (437.785, 62.5, "Polytech Universe-4", "libre.space"),
+    (437.885, 62.5, "Polytech Universe-5", "libre.space"),
+    (436.805, 62.5, "Vladivostok-1", "libre.space"),
+    (437.985, 62.5, "CSTP-2.11", "SatNOGS DB"),
+    (437.400, 125.0, "PROVES (Atlas/Alcyone/Electra)", "TinyGS"),
+]
+
+CSTP_HEADER = bytes.fromhex("00027ec03e")
+
+
+def channel_hints(f_hz, bw_hz=None):
+    """Known channels within Doppler reach of f_hz (and matching bandwidth if given)."""
+    out = []
+    for nom, bw, name, src in KNOWN_CHANNELS:
+        if bw_hz is not None and abs(bw * 1000 - bw_hz) > 1:
+            continue
+        if abs(f_hz - nom * 1e6) <= DOPPLER_TOL_HZ:
+            out.append((abs(f_hz - nom * 1e6), name, nom, src))
+    return [o[1:] for o in sorted(out)]
+
+
+def family(payload):
+    """Short fingerprint of a payload: which frame format it looks like."""
+    if not payload:
+        return "-"
+    if payload[:5] == CSTP_HEADER:
+        return "cstp-tlm"
+    m = re.search(rb"P1[A-Z]", payload)
+    if m:
+        return "ascii-" + m.group(0).decode()
+    return "hdr-" + payload[:2].hex()
+
+
+def decode_cstp(p):
+    """Decode the 68-byte CSTP telemetry frame.  Offsets were read from frames and checked against a
+    TinyGS-decoded CSTP-4.1 packet (Vbus, Ibus, uptime, resets, cell voltage, battery %).
+    Fields beyond the common prefix exist only in one of the two frame types."""
+    if len(p) < 68 or p[:5] != CSTP_HEADER:
+        return None
+    u16 = lambda o: struct.unpack_from("<H", p, o)[0]          # noqa: E731
+    u32 = lambda o: struct.unpack_from("<I", p, o)[0]          # noqa: E731
+    d = dict(unix=u32(6), frame=u16(10), resets=p[12], uptime_s=u32(24), vbus_mv=u16(28), ibus_ma=u16(30))
+    try:
+        d["utc"] = datetime.fromtimestamp(d["unix"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    except (OverflowError, OSError, ValueError):
+        d["utc"] = "?"
+    batt, cell = u16(61), u16(65)
+    if 5000 <= batt <= 9500 and 2500 <= cell <= 4500 and p[67] <= 100:      # telemetry-type frame
+        d.update(batt_mv=batt, cell_mv=cell, batt_pct=p[67], temp_c=p[43])
+    return d
+
+
+def cstp_line(d):
+    s = (f"sat clock {d['utc']}Z  frame#{d['frame']}  resets {d['resets']}  up {d['uptime_s'] / 86400:.2f} d  "
+         f"Vbus {d['vbus_mv']} mV  Ibus {d['ibus_ma']} mA")
+    if "batt_mv" in d:
+        s += f"  batt {d['batt_mv']} mV  cell {d['cell_mv']} mV  {d['batt_pct']}%  {d['temp_c']} C"
+    return s
+
+
+def quick_label(d):
+    """Short label for the live table.  d is an engine detection dict."""
+    pb = d.get("payload_bytes")
+    if pb is None and d.get("payload_hex"):
+        try:
+            pb = bytes.fromhex(d["payload_hex"])
+        except ValueError:
+            pb = None
+    fam = family(pb) if (pb and d.get("crc_ok")) else None
+    hints = channel_hints(d["f_hz"], d.get("bw"))
+    names = "/".join(dict.fromkeys(h[0] for h in hints[:2]))
+    if fam and fam != "-":
+        return (names + " " if names else "") + fam
+    return names
+
+
+def load_log(path):
+    rows = []
+    if not os.path.exists(path):
+        return rows
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass
+    return rows
+
+
+def cluster(rows, gap_hz=12000.0):
+    """Group detections of the same SF/BW whose frequencies chain together within gap_hz."""
+    out = []
+    for key in sorted({(r["sf"], r["bw"]) for r in rows}):
+        rs = sorted((r for r in rows if (r["sf"], r["bw"]) == key), key=lambda r: r["f_hz"])
+        cur = []
+        for r in rs:
+            if cur and r["f_hz"] - cur[-1]["f_hz"] > gap_hz:
+                out.append(cur)
+                cur = []
+            cur.append(r)
+        if cur:
+            out.append(cur)
+    out.sort(key=lambda c: c[0]["f_hz"])
+    return out
+
+
+def _pb(r):
+    try:
+        return bytes.fromhex(r["payload_hex"]) if r.get("payload_hex") else None
+    except ValueError:
+        return None
+
+
+def build_report(rows, status=None, identify_text=None, max_frames=80):
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    L = [f"LORASCAN REPORT  {now}"]
+    if status:
+        L.append(f"scanner: {status.get('source', '')}  detections {status.get('n_det')}  decoded "
+                 f"{status.get('n_dec')}  CRC ok {status.get('n_crc')}")
+    ok = [r for r in rows if r.get("crc_ok")]
+    L.append(f"log: {len(rows)} detections, {len(ok)} CRC-ok, "
+             f"{len({r.get('payload_hex') for r in ok})} unique payloads")
+    if rows:
+        L.append(f"span: {rows[0]['t']} .. {rows[-1]['t']}")
+    L += ["", "CLUSTERS  (one cluster is usually one transmitter; hints are community-reported channels, "
+              "not proof)",
+          f"{'#':>2} {'MHz range':<17} {'SF/BW':<8} {'n':>3} {'crc':>3}  {'family':<10} "
+          f"{'first..last UTC':<19} hints"]
+    cl = cluster(rows)
+    for i, c in enumerate(cl, 1):
+        fs = [r["f_hz"] for r in c]
+        fams = {}
+        for r in c:
+            if r.get("crc_ok"):
+                p = _pb(r)
+                fams[family(p)] = fams.get(family(p), 0) + 1
+        fam = max(fams, key=fams.get) if fams else "-"
+        mid = (min(fs) + max(fs)) / 2
+        hints = channel_hints(mid, c[0]["bw"])
+        h = "; ".join(f"{n} {nom:.3f}" for n, nom, _ in hints[:3]) or "none known"
+        L.append(f"{i:>2} {min(fs) / 1e6:8.4f}-{max(fs) / 1e6:8.4f} SF{c[0]['sf']}/{c[0]['bw'] / 1000:g}k "
+                 f"{len(c):>3} {sum(1 for r in c if r.get('crc_ok')):>3}  {fam:<10} "
+                 f"{min(r['t'] for r in c)[11:19]}..{max(r['t'] for r in c)[11:19]}  {h}")
+    L += ["", f"CRC-OK FRAMES  (newest {max_frames}; [cluster] time MHz SNR hex, then decode)"]
+    idx = {id(r): i for i, c in enumerate(cl, 1) for r in c}
+    for r in ok[-max_frames:]:
+        p = _pb(r)
+        snr = "" if r.get("snr") is None else "%.1fdB" % r["snr"]
+        L.append(f"[{idx.get(id(r), '?')}] {r['t'][11:23]} {r['f_hz'] / 1e6:.4f} {snr} {r.get('payload_hex')}")
+        d = decode_cstp(p) if p else None
+        if d:
+            L.append("      " + cstp_line(d))
+    if not ok:
+        L.append("  (none)")
+    bad = [r for r in rows if r.get("state") in ("crc_bad", "no_decode", "truncated")]
+    L += ["", f"NOT DECODED: {len(bad)} detections (CRC bad / no decode); strongest 10 by ratio:"]
+    for r in sorted(bad, key=lambda r: -(r.get("ratio") or 0))[:10]:
+        L.append(f"  {r['t'][11:23]} {r['f_hz'] / 1e6:.4f} SF{r['sf']}/{r['bw'] / 1000:g}k {r['state']} "
+                 f"ratio {r.get('ratio') or 0:.1f}")
+    if identify_text:
+        L += ["", "IDENTIFY (Doppler fit against orbital elements)", identify_text.rstrip()]
+    return "\n".join(L) + "\n"
+
+
+def build_csv(rows):
+    cols = ["t", "f_hz", "sf", "bw", "snr", "crc_ok", "state", "family", "payload_hex"]
+    out = [",".join(cols)]
+    for r in rows:
+        p = _pb(r)
+        vals = [r.get("t"), r.get("f_hz"), r.get("sf"), r.get("bw"), r.get("snr"), r.get("crc_ok"),
+                r.get("state"), family(p) if p else "", r.get("payload_hex") or ""]
+        out.append(",".join("" if v is None else str(v) for v in vals))
+    return "\n".join(out) + "\n"

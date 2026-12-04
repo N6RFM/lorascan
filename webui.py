@@ -5,6 +5,7 @@ import json
 import os
 import queue
 import threading
+import classify
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +48,12 @@ def make_handler(engine, ident):
                 p = engine.cfg.log_path
                 data = open(p, "rb").read() if os.path.exists(p) else b""
                 return self._send(200, data, "application/x-ndjson")
+            if path == "/api/report":
+                text = make_report(engine, ident, with_identify="identify=1" in self.path)
+                return self._send(200, text, "text/plain; charset=utf-8")
+            if path == "/api/export.csv":
+                rows = classify.load_log(engine.cfg.log_path)
+                return self._send(200, classify.build_csv(rows), "text/csv; charset=utf-8")
             if path == "/favicon.ico":
                 return self._send(204, b"", "image/x-icon")
             if path == "/events":
@@ -84,11 +91,24 @@ def make_handler(engine, ident):
                 else:
                     engine.set_mode("sweep")
                 return self._send(200, json.dumps({"ok": True, "mode": engine.mode}))
+            if path == "/api/clear":
+                arch = engine.clear(archive=body.get("archive", True))
+                return self._send(200, json.dumps({"ok": True, "archived": arch}))
             if path == "/api/identify":
                 return self._send(200, json.dumps(run_identify(engine, ident)))
             self._send(404, json.dumps({"error": "not found"}))
 
     return Handler
+
+
+def make_report(engine, ident, with_identify=False):
+    rows = classify.load_log(engine.cfg.log_path)
+    ident_text = None
+    if with_identify:
+        r = run_identify(engine, ident)
+        ident_text = r["text"]
+    return classify.build_report(rows, status=dict(engine.status(), source=engine.src.describe()),
+                                 identify_text=ident_text)
 
 
 def run_identify(engine, ident):
