@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `tools/iqrescue.py`: retries CRC-bad snippets with a timing (ppm) and fractional-bin grid to rescue frames from transmitters with a clock error; prints the timing that worked and a payload consensus.
+
 ## 0.1.2 (2026-12-04)
 
 - Version control: `version.py` is the single version number; `scan.py --version`, the web page, the report header and the status feed show it. `docs/releasing.md` describes the release steps; `test/test_version.py` checks the version against the changelog.

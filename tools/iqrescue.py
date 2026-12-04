@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""Try to rescue CRC-bad snippets: retry the decode with small timing and frequency corrections.
+
+    .venv/bin/python tools/iqrescue.py iq/*SF10*.npy            # chosen snippets
+    .venv/bin/python tools/iqrescue.py iq/ --mhz 400.2 400.32     # every snippet in a folder, by carrier
+    .venv/bin/python tools/iqrescue.py iq/ --quick --out rescued.jsonl
+
+Long LoRa packets (SF10 and up) are sensitive to a transmitter whose crystal is a little off: its symbol clock drifts
+against ours during the packet and the last symbols come out wrong (a CRC-bad frame whose first bytes look right, and
+which fails even at good SNR).  This tool stretches the snippet in time by a small ppm grid, optionally shifts it by a
+fraction of an FFT bin, and decodes again.  A candidate counts only when the CRC is valid.
+
+At the end it lists the timing that worked for each rescued snippet (a transmitter has one clock error, so the values
+should agree) and, with three or more rescued frames, the byte-by-byte consensus of their payloads.
+"""
+import argparse
+import contextlib
+import functools
+import glob
+import io
+import json
+import os
+import sys
+import time
+from collections import Counter
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import lora_decode  # noqa: E402
+
+print = functools.partial(print, flush=True)
+
+ALGS = [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")]
+PPM_QUICK = [0, 10, -10, 20, -20, 40, -40, 80, -80, 120, -120]
+BINS = [0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0]
+
+
+def retime(y, ppm):
+    """Resample the snippet so its time axis is stretched by ppm parts per million."""
+    if not ppm:
+        return y
+    n = np.arange(len(y))
+    t = np.clip(n * (1.0 + ppm * 1e-6), 0, n[-1])
+    return CubicSpline(n, y)(t).astype(np.complex64)
+
+
+def shift(y, hz, fs):
+    if not hz:
+        return y
+    return (y * np.exp(2j * np.pi * hz * np.arange(len(y)) / fs)).astype(np.complex64)
+
+
+def decode_once(z, sf, bw, f0, algs):
+    tried = []
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        best, _ = lora_decode._try(z, sf, bw, f0, {}, algs, tried, None)
+    return best
+
+
+def rescue(path, quick, algs):
+    meta = json.load(open(path[:-4] + ".json"))
+    y = np.load(path).astype(np.complex64)
+    fs, bw, sf, f0 = float(meta["fs"]), int(meta["bw"]), int(meta["sf"]), float(meta["f_est_hz"])
+    binhz = bw / 2 ** sf
+    plan = [(p, 0.0) for p in PPM_QUICK]
+    if not quick:
+        plan += [(p, b * binhz) for b in BINS[1:] for p in (0, 20, -20, 40, -40)]
+    nbad = 0
+    for ppm, off in plan:
+        z = shift(retime(y, ppm), off, fs)
+        best = decode_once(z, sf, bw, f0, algs)
+        if best is None:
+            continue
+        pk = best[0]
+        if pk.crc_valid:
+            return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=ppm, off_hz=off,
+                        payload_hex=bytes(np.asarray(pk.payload_bytes, dtype=np.uint8)).hex(),
+                        alg="%s/%s" % (best[1], best[3]))
+        nbad += 1
+    return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=None, tried=len(plan), crc_bad_candidates=nbad)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("paths", nargs="+", help="snippet .npy files or folders of them")
+    ap.add_argument("--mhz", type=float, nargs=2, metavar=("LO", "HI"), help="only snippets whose carrier is in this range")
+    ap.add_argument("--quick", action="store_true", help="timing grid only (11 tries per snippet); default also tries fractions of a bin")
+    ap.add_argument("--chase", action="store_true", help="also try soft (chase) decoding: slower, finds weaker frames")
+    ap.add_argument("--out", help="write the rescued frames to this .jsonl file")
+    a = ap.parse_args()
+    if not lora_decode.HAVE_SOFTLORA:
+        sys.exit("softlora not importable: run with .venv/bin/python")
+    algs = ALGS + ([("xhonneux", 8, "chase")] if a.chase else [])
+    files = []
+    for p in a.paths:
+        files += sorted(glob.glob(os.path.join(p, "*.npy"))) if os.path.isdir(p) else [p]
+    keep = []
+    for p in files:
+        try:
+            f0 = float(json.load(open(p[:-4] + ".json"))["f_est_hz"])
+        except Exception:                                  # noqa: BLE001
+            continue
+        if a.mhz and not (a.mhz[0] * 1e6 <= f0 <= a.mhz[1] * 1e6):
+            continue
+        keep.append(p)
+    print(f"{len(keep)} snippets; {'timing grid only' if a.quick else 'timing grid + fractions of a bin'}"
+          f"{' + chase' if a.chase else ''}")
+    t0, got, ppms = time.time(), [], []
+    for i, p in enumerate(keep, 1):
+        r = rescue(p, a.quick, algs)
+        if r["ppm"] is None:
+            print(f"[{i}/{len(keep)}] {r['file']}: not rescued ({r['tried']} tries, {r['crc_bad_candidates']} decoded with bad CRC)")
+            continue
+        got.append(r); ppms.append(r["ppm"])
+        print(f"[{i}/{len(keep)}] {r['file']}: CRC OK at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, {len(r['payload_hex'])//2} bytes  "
+              f"{r['payload_hex'][:40]}")
+    print(f"\nrescued {len(got)} of {len(keep)} in {time.time()-t0:.0f} s")
+    if got:
+        c = Counter(ppms)
+        print("timing that worked (ppm: count):", ", ".join(f"{k:+d}: {v}" for k, v in sorted(c.items())))
+    if len(got) >= 3:
+        pays = [bytes.fromhex(g["payload_hex"]) for g in got]
+        n = min(len(x) for x in pays)
+        cons, agree = bytearray(), []
+        for i in range(n):
+            m, k = Counter(x[i] for x in pays).most_common(1)[0]
+            cons.append(m); agree.append(k)
+        print(f"consensus of {len(pays)} payloads, first {min(n, 64)} bytes (count agreeing in brackets where < all):")
+        print("  " + cons[:64].hex())
+        var = [f"{i}[{agree[i]}]" for i in range(min(n, 64)) if agree[i] < len(pays)]
+        print("  varying bytes:", " ".join(var) if var else "none")
+    if a.out and got:
+        with open(a.out, "w") as f:
+            for g in got:
+                f.write(json.dumps(g) + "\n")
+        print("wrote", a.out)
+
+
+if __name__ == "__main__":
+    main()
