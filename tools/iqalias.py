@@ -55,8 +55,9 @@ def try_one(path):
             except Exception:                              # noqa: BLE001
                 continue
             tried = []
+            algs = lora_decode.attempts({}) if n == 0 else lora_decode.ALIAS_ATTEMPTS   # as the live decoder does
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                best, _ = lora_decode._try(z, sf2, bw2, f0 + off, {}, lora_decode.ALIAS_ATTEMPTS, tried, None)
+                best, _ = lora_decode._try(z, sf2, bw2, f0 + off, {}, algs, tried, None)
             if best:
                 pk = best[0]
                 pay = bytes(np.asarray(pk.payload_bytes, dtype=np.uint8))

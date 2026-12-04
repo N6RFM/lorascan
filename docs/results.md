@@ -79,6 +79,14 @@ ASCII `PV5` at bytes 13-15) and no CSTP fields. Fitted on their own they give 20
 frequency of 436.9052 MHz, the same channel centre as its 03:45 pass, with Starlink objects at equal rms that do not use LoRa
 on 436.9 MHz. Two bursts leave one degree of freedom, so this is a lead (weak), not an identification.
 
+### Undecoded SF10/250k signals at 436.49 and 436.69
+
+Saved snippets from 01:28 (436.694 MHz) and 03:15-03:19 (436.499, 436.489, 436.488 MHz) decode to 143 bytes with a bad CRC, and the
+four outputs start with nearly the same bytes (`8e ff fc fb b7 6e 29`, `8e ef bc fb f7 ee 29`, ...), differing by a few bits.
+Noise would not repeat, so a real, repeating signal is being demodulated with errors; the alias settings (SF8/125k, SF6/62.5k)
+give unrelated garbage. The header does not look like any known frame, and 143 is an odd length for a decoder-chosen payload,
+so it may be misaligned or not a normal packet. Not identified.
+
 ### PROVES-Electra: the sequence byte
 
 Frames start `00 00 00 00 00 32`, then a sequence byte (sent twice), then `18`. Passes on 2026-12-04:

@@ -54,7 +54,7 @@ Identify button and the "who" hints. Get elements from CelesTrak and keep them f
 
 Tested on a real Airspy R2 through a spyserver with real satellites: blind detection, a PROVES-Electra decode (125 kHz,
 252 bytes, valid CRC), CSTP decodes, and Doppler identification. **Not yet verified:** the native Airspy and SoapySDR
-sources on real hardware, and the same-slope alias retry on a real signal. Details: [docs/verified.md](docs/verified.md).
+sources on real hardware, and the same-slope alias retry inside the running scanner (the decode itself was confirmed offline on a saved snippet). Details: [docs/verified.md](docs/verified.md).
 Reports of what happens on your hardware are the most useful contribution.
 
 ## Credits
