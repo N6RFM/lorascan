@@ -53,6 +53,8 @@ def main(argv=None):
     ap.add_argument("--f0", type=float, default=437.4e6, help="nominal transmit frequency, Hz (PROVES 437.4e6)")
     ap.add_argument("--norad", type=int, nargs="+", default=[69795, 69796, 69797, 69798, 69799])
     ap.add_argument("--bw", type=int, help="only detections with this bandwidth, Hz")
+    ap.add_argument("--span-khz", type=float, default=150.0,
+                    help="only detections within this many kHz of --f0 (default 150; 0 = all)")
     a = ap.parse_args(argv)
 
     ts = load.timescale()
@@ -72,7 +74,8 @@ def main(argv=None):
             if not ln:
                 continue
             d = json.loads(ln); d["_t"] = parse_t(d["t"])
-            if t0 <= d["_t"] <= t1 and (a.bw is None or d.get("bw") == a.bw):
+            if (t0 <= d["_t"] <= t1 and (a.bw is None or d.get("bw") == a.bw)
+                    and (not a.span_khz or abs((d.get("f_hz") or 0) - a.f0) <= a.span_khz * 1e3)):
                 dets.append(d)
     dets.sort(key=lambda d: d["_t"])
     if not dets:
@@ -98,8 +101,8 @@ def main(argv=None):
                 h = "-" if r is None else (r[1] if r[0] == "exact" else "dmg:" + "/".join(r[1]))
             except Exception:                          # noqa: BLE001
                 h = "?"
-        line = f"{d['_t']:%H:%M:%S} {d['f_hz']/1e6:11.5f} {str(d.get('sf'))+'/'+str(int(d.get('bw',0)/1000))+'k':>8} " \
-               f"{d.get('snr', 0):5.1f} {'Y' if d.get('crc_ok') else 'n':>3} {h[:14]:>14}"
+        line = f"{d['_t']:%H:%M:%S} {d['f_hz']/1e6:11.5f} {str(d.get('sf'))+'/'+str(int((d.get('bw') or 0)/1000))+'k':>8} " \
+               f"{(d.get('snr') if d.get('snr') is not None else float('nan')):5.1f} {'Y' if d.get('crc_ok') else 'n':>3} {h[:14]:>14}"
         row = {}
         for n, s in cands.items():
             el, fx = doppler_hz(s, me, ts, d["_t"], a.f0)
