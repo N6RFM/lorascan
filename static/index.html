@@ -51,6 +51,8 @@
   .st-crc_bad  { background:#4a2c12; color:#ffb067; }
   .st-no_decode, .st-truncated { background:#232b38; color:var(--dim); }
   @keyframes pulse { 50% { opacity:.55; } }
+  .hidebad tr.bad { display:none; }
+  #b-hidebad.on { background:#1f6f43; color:#fff; }
   .payload { max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .dim { color:var(--dim); }
   .side { display:flex; flex-direction:column; gap:14px; }
@@ -118,6 +120,7 @@
           <button id="b-tsv" title="The table as tab-separated text">Copy table</button>
           <a href="/api/export.csv" download="lorascan.csv"><button>CSV ↓</button></a>
           <a href="/api/log" download="detections.jsonl"><button>Log ↓</button></a>
+          <button id="b-hidebad" title="Hide rows that did not decode with a good CRC (CRC bad, no decode, truncated); on screen only">Hide CRC bad</button>
           <button id="b-clearview" title="Empty the table on screen only; nothing is deleted">Clear view</button>
           <button id="b-clear" class="danger" title="Archive the log to a new file and reset counters">Reset log…</button>
         </span></h2>
@@ -255,6 +258,16 @@ function rowHtml(d) {
     <td class="dim" style="white-space:nowrap">${(d.who || '').replace(/</g, '&lt;')}</td>
     <td class="mono payload">${pay ? pay.replace(/</g, '&lt;') : '<span class="dim">—</span>'}</td>`;
 }
+const BADSTATES = ['crc_bad', 'no_decode', 'truncated'];
+let hideBad = false;
+try { hideBad = localStorage.getItem('hideBad') === '1'; } catch (e) {}
+function applyHideBad() {
+  $('#dets').parentElement.classList.toggle('hidebad', hideBad);
+  $('#b-hidebad').classList.toggle('on', hideBad);
+  $('#b-hidebad').textContent = hideBad ? 'Show CRC bad' : 'Hide CRC bad';
+  try { localStorage.setItem('hideBad', hideBad ? '1' : '0'); } catch (e) {}
+  updCount();
+}
 let selected = null;
 const marked = new Set();
 let loadingSnapshot = false;
@@ -270,13 +283,18 @@ function upsert(d) {
     while (tb.children.length > 150) tb.lastChild.remove();
   }
   tr.innerHTML = rowHtml(d);
+  tr.classList.toggle('bad', BADSTATES.includes(d.state));
   // Paint the band-map dot once the detection is final: its first frequency is only the coarse channel estimate,
   // and a dot cannot be moved after it is drawn. (A rough first estimate used to leave a stray dot up to a bin away.)
   if (cfg && !marked.has(d.id) && !['detected', 'decoding'].includes(d.state)) {
     marked.add(d.id); if (!loadingSnapshot) mark(d);       // history loaded on a page refresh has no row to sit in
   }
   if (selected === d.id) showDetail(d);
-  $('#dcount').textContent = `${dets.size} shown`;
+  updCount();
+}
+function updCount() {
+  const nbad = [...dets.values()].filter(x => BADSTATES.includes(x.state)).length;
+  $('#dcount').textContent = hideBad ? `${dets.size - nbad} shown, ${nbad} hidden` : `${dets.size} shown`;
 }
 function select(id) {
   selected = id;
@@ -369,6 +387,8 @@ $('#b-tsv').onclick = () => {
     d.snr != null ? d.snr.toFixed(1) : '', d.state, d.who || '', d.payload_hex || ''].join('\t'));
   copyText(['utc\tf_hz\tsf\tbw\tsnr\tstate\twho\tpayload_hex'].concat(rows).join('\n'), rows.length + ' rows');
 };
+$('#b-hidebad').onclick = () => { hideBad = !hideBad; applyHideBad(); };
+applyHideBad();
 $('#b-clearview').onclick = () => {
   dets.clear(); $('#dets').innerHTML = ''; $('#dcount').textContent = ''; $('#detail-sec').style.display = 'none';
   ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, W, H); toast('View cleared (log untouched)');
