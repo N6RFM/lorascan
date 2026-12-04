@@ -73,7 +73,13 @@ What to know:
 - **Gain.** `--gain` is applied as the device's *overall* gain with automatic gain off. The scale differs between drivers,
   so take the range from `--probe` rather than copying the Airspy numbers (0-21 is the native Airspy scale). If the band
   looks flat or the load is very high, change the gain first.
-- **Bias-T.** `--bias-t` sends the `biastee` setting; only for an LNA that needs power from the radio, otherwise leave it off.
+- **Bias-T.** For an LNA that needs power from the radio; otherwise leave it off. `--bias-t` adds `biastee=true` to the device
+  string and also tries the `biastee` setting. You can set it yourself, e.g. `--soapy-args "driver=airspy,biastee=true"`.
+  If the driver has no such setting, the start-up line says so, and bias-T may not be on. Check it with a meter or by watching
+  the LNA's effect. With stock SoapyAirspy the bias tee is applied when the device is created and can be lost before
+  streaming; the fork [N6RFM/SoapyAirspy_n6rfm](https://github.com/N6RFM/SoapyAirspy_n6rfm) re-applies it as streaming starts
+  and reads `biastee`, `gains` (linearity / sensitivity / manual), `bitpack` and `bufsize` from the device string, so with
+  it, put them in `--soapy-args`.
 - **Everything else is the same** as with the other radios: `--centers`, `--usable`, `--elements`, `--lat`, `--lon`, `--alt`
   and the web UI work unchanged.
 - **One program at a time** can hold the radio, so close SDR++, GQRX or `rtl_*` tools first.

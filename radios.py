@@ -221,7 +221,10 @@ class SoapySource(_StreamSource):
 
     def __init__(self, args="driver=airspy", fs=None, gain=None, bias_t=False, module=None):
         super().__init__()
-        self.args, self.req_fs, self.gain, self.bias_t = args, fs, gain, bias_t
+        self.bias_t, self.bias_note = bias_t, ""
+        if bias_t and "biastee" not in args:
+            args = args + ",biastee=true"     # forks such as N6RFM/SoapyAirspy_n6rfm read it from the device string
+        self.args, self.req_fs, self.gain = args, fs, gain
         if module is None:
             try:
                 import SoapySDR as module
@@ -260,10 +263,12 @@ class SoapySource(_StreamSource):
             self.dev.setGainMode(S.SOAPY_SDR_RX, 0, False)
             self.dev.setGain(S.SOAPY_SDR_RX, 0, float(self.gain))
         if self.bias_t:
+            # The device string already carries biastee=true (see __init__); also try the setting, which some drivers
+            # use instead. A driver without it is not an error as long as the device string was honoured.
             try:
                 self.dev.writeSetting("biastee", "true")
-            except Exception as e:
-                raise RadioError("this Soapy driver has no 'biastee' setting: %s" % e)
+            except Exception as e:                 # noqa: BLE001
+                self.bias_note = "writeSetting('biastee') failed (%s)" % e
         self.fs = fs
         self.stream = self.dev.setupStream(S.SOAPY_SDR_RX, S.SOAPY_SDR_CF32)
         self.dev.activateStream(self.stream)
@@ -297,9 +302,10 @@ class SoapySource(_StreamSource):
             raise RadioError(self.error)
 
     def describe(self):
-        return ("SoapySDR '%s' (%s)  %s MS/s  gain %s  dropped by driver %d"
+        return ("SoapySDR '%s' (%s)  %s MS/s  gain %s  dropped by driver %d%s"
                 % (self.args, self.label or "?", "%g" % (self.fs / 1e6) if self.fs else "?",
-                   "default" if self.gain is None else self.gain, self.dropped_samples))
+                   "default" if self.gain is None else self.gain, self.dropped_samples,
+                   ("  bias-T: " + self.bias_note) if self.bias_note else ""))
 
     def close(self):
         self._closed = True
