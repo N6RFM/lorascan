@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""LoRa band scanner: sweep 430-440 MHz through a spyserver, detect, decode, show in a browser.
+"""LoRa band scanner: sweep 430-440 MHz, detect, decode, show in a browser.
 
-    python3 scan.py --spy HOST:5555 --gain 10             # real radio
+    python3 scan.py --spy HOST:5555 --gain 10             # Airspy R2 behind a spyserver
+    python3 scan.py --radio r2 --gain 15                  # Airspy R2 plugged into this computer
+    python3 scan.py --radio mini --gain 15                # Airspy Mini plugged into this computer
+    python3 scan.py --radio soapy --soapy-args driver=airspy --gain 15   # through SoapySDR
     python3 scan.py --sim                                       # no hardware, synthetic signals
     python3 scan.py --spy HOST --elements cubesats.json --lat 40.0 --lon -90.0
 
@@ -30,13 +33,23 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--spy", metavar="HOST[:PORT]", help="spyserver address (default port 5555)")
+    src.add_argument("--radio", choices=["airspy", "r2", "mini", "soapy"],
+                     help="radio plugged into this computer: r2 / mini / airspy (either, auto-detected) "
+                          "through libairspy, or soapy through SoapySDR")
     src.add_argument("--sim", action="store_true", help="built-in simulator")
+    ap.add_argument("--fs", type=float, metavar="MSPS",
+                    help="native radio sample rate in MS/s (default: R2 2.5, Mini 3). fs/bw must be an integer")
+    ap.add_argument("--gain-mode", choices=["sensitivity", "linearity"], default="sensitivity",
+                    help="native Airspy gain table for --gain 0-21 (default sensitivity)")
+    ap.add_argument("--serial", help="native Airspy serial number (hex), if you have several")
+    ap.add_argument("--bias-t", action="store_true", help="power an external LNA from the antenna port (OFF by default)")
+    ap.add_argument("--soapy-args", default="driver=airspy", help="SoapySDR device string (default driver=airspy)")
     ap.add_argument("--link-sps", type=float, default=2.5e6, help="max IQ rate your link carries")
     ap.add_argument("--decim", type=int, help="spyserver decimation stage (default: from --link-sps)")
     ap.add_argument("--gain", type=int, help="spyserver gain index")
     ap.add_argument("--format", choices=["int16", "float", "uint8"], default="int16")
     ap.add_argument("--band", type=float, nargs=2, default=[430.0, 440.0], metavar=("LO", "HI"), help="MHz")
-    ap.add_argument("--usable", type=float, default=2.0, help="usable MHz per slice (default 2.0 of 2.5)")
+    ap.add_argument("--usable", type=float, default=None, help="usable MHz per slice (default 80%% of the sample rate: 2.0 of 2.5)")
     ap.add_argument("--centers", type=float, nargs="+", help="explicit slice centers in MHz (override plan)")
     ap.add_argument("--dwell", type=float, help="seconds per slice (default 20; 8 in --sim)")
     ap.add_argument("--bw", type=float, nargs="+", default=[62.5, 125.0], help="LoRa bandwidths, kHz")
@@ -61,7 +74,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
 
     cfg = eng.Config()
-    cfg.usable_hz = a.usable * 1e6
+    cfg.usable_hz = (a.usable or 2.0) * 1e6
     cfg.band_lo, cfg.band_hi = a.band[0] * 1e6, a.band[1] * 1e6
     cfg.bws = tuple(int(b * 1000) for b in a.bw)
     cfg.sfs = {62500: parse_sf(a.sf62), 125000: parse_sf(a.sf125), 250000: parse_sf(a.sf250)}
@@ -77,6 +90,33 @@ def main(argv=None):
         cfg.dwell_s = a.dwell or 8.0
         cfg.decode.update(implicit=True, payload_len=16, code_rate=1, max_len=16)
         source = simsource.SimSource(fs=2.5e6)
+    elif a.radio:
+        import radios
+        fs = a.fs * 1e6 if a.fs else None
+        try:
+            if a.radio == "soapy":
+                source = radios.SoapySource(a.soapy_args, fs=fs, gain=a.gain, bias_t=a.bias_t)
+            else:
+                source = radios.AirspyNative(a.radio if a.radio != "airspy" else "auto", fs=fs, gain=a.gain,
+                                             gain_mode=a.gain_mode, serial=a.serial, bias_t=a.bias_t)
+            print("opening radio ...")
+            print("device info:", source.connect())
+            source.start(cfg.band_lo + (cfg.band_hi - cfg.band_lo) / 2)
+        except radios.RadioError as e:
+            sys.exit("radio: %s" % e)
+        print(source.describe())
+        if source.fs > 4e6:
+            print("WARNING: %.1f MS/s is a lot of work for the detector; expect high CPU load and dropped samples. "
+                  "Use 2.5 (R2) or 3 (Mini) MS/s unless you have a reason." % (source.fs / 1e6))
+        bad = [bw for bw in (62500, 125000, 250000) if abs(source.fs / bw - round(source.fs / bw)) > 1e-9]
+        if bad:
+            sys.exit("sample rate %g MS/s is not an integer multiple of LoRa bandwidth %s Hz" % (source.fs / 1e6, bad))
+        print("measuring stream rate for 3 s ...")
+        got = source.measure_rate(3.0)
+        print(f"measured {got/1e6:.3f} MS/s, expected {source.fs/1e6:.3f} MS/s")
+        if got and abs(got - source.fs) / source.fs > 0.15:
+            print("WARNING: stream rate differs from the expected rate (USB problem or a busy CPU?).")
+        cfg.dwell_s = a.dwell or 20.0
     else:
         import spyserver as ss
         host, _, port = a.spy.partition(":")
@@ -97,6 +137,8 @@ def main(argv=None):
             print("WARNING: stream rate differs from the expected rate. Check --decim / --link-sps.")
         cfg.dwell_s = a.dwell or 20.0
     cfg.fs = source.fs
+    if a.usable is None:
+        cfg.usable_hz = 2.0e6 if abs(source.fs - 2.5e6) < 1 else int(0.8 * source.fs / 1e5) * 1e5
     cfg.centers = [c * 1e6 for c in a.centers] if a.centers else eng.plan_centers(
         cfg.band_lo, cfg.band_hi, cfg.usable_hz, cfg.skip_hz)
     print("slices (MHz):", ", ".join(f"{c/1e6:.3f}" for c in cfg.centers))

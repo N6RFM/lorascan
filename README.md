@@ -35,6 +35,30 @@ python3 scan.py --spy HOST:5555 --gain 15
 
 A spyserver usually accepts one client at a time: disconnect SDR# / SDR++ before starting.
 
+### Choosing the radio
+
+| You have | Command | Default rate |
+|---|---|---|
+| Airspy R2 behind a spyserver | `python3 scan.py --spy HOST:5555 --gain 21` | 2.5 MS/s (set by the server) |
+| Airspy R2 on this computer | `python3 scan.py --radio r2 --gain 15` | 2.5 MS/s |
+| Airspy Mini on this computer | `python3 scan.py --radio mini --gain 15` | 3 MS/s |
+| Either Airspy, auto-detected | `python3 scan.py --radio airspy` | 2.5 / 3 MS/s |
+| Anything SoapySDR drives | `python3 scan.py --radio soapy --soapy-args driver=airspy --gain 15` | 3 MS/s if offered, else 2.5 |
+
+`--radio r2|mini|airspy` talks to libairspy directly (`sudo apt install libairspy0 airspy`; no Python package
+needed). It refuses to start if you ask for `mini` and an R2 is plugged in. Options: `--fs MSPS` (the radio must
+offer it, and fs divided by every LoRa bandwidth must be an integer), `--gain 0-21` with
+`--gain-mode sensitivity|linearity` (the two Airspy gain tables), `--serial HEX` if you have several, and
+`--bias-t` to power an external LNA (off by default: leave it off unless your LNA needs it).
+
+`--radio soapy` needs the SoapySDR Python bindings and a module for your radio
+(`sudo apt install python3-soapysdr soapysdr-module-airspy`; make the venv with `--system-site-packages`).
+`--gain` is passed to SoapySDR as the overall gain. Other Soapy radios work in principle but have not been tried.
+
+Keep to 2.5-3 MS/s: the usable width per slice is 80 % of the rate (2.0 MHz at 2.5, 2.4 MHz at 3), and 6 or 10 MS/s
+makes the detector several times more expensive. If you see `dropped_s` growing, the CPU cannot keep up.
+Only one program can hold a native radio at a time (close SDR++ / SDR# first).
+
 Open `http://<host running scan.py>:8080/`. With a catalog, the Identify button works:
 
 ```bash
@@ -155,6 +179,7 @@ Caveats: the mapping of each channel to a specific NORAD object is by Doppler fi
 | `lora_detect.py` | channelizer, dechirp detector, SFD refine, alias handling |
 | `lora_decode.py` | snippet to softlora |
 | `spyserver.py` | spyserver client (INT16 / FLOAT / UINT8) |
+| `radios.py` | direct radio sources: native Airspy R2/Mini (libairspy via ctypes) and SoapySDR |
 | `simsource.py` | simulator + fake spyserver (`python3 simsource.py 5555`) |
 | `lora_tx.py` | synthetic modulator, adapted from softlora's test helpers |
 | `webui.py`, `static/index.html` | web UI, standard library only |
@@ -169,6 +194,6 @@ Caveats: the mapping of each channel to a specific NORAD object is by Doppler fi
 
 Developed and tested without the radio and without softlora in the build sandbox. Verified: detector accuracy
 and false alarms, timing against ground truth, sweep and retune logic, the spyserver client against a
-loopback fake server, the web UI. Not verified: the spyserver client against a real server (the protocol
+loopback fake server, the web UI. Not verified: the native Airspy and SoapySDR sources (`radios.py`) against real hardware (`test/test_radios.py` only exercises them against fake libairspy / SoapySDR objects; the detector was checked at 3 MS/s with the simulator); the spyserver client against a real server (the protocol
 constants come from the published header, the decimation-stage meaning and server retune latency are assumptions),
 and every call into softlora (`test/selftest_decode.py` is the check; it currently fails in at least one environment with numpy 2.5.3, where the synthetic transmitter's packets decode to garbage, so treat the simulator's decode results with care). The same-slope alias retry has not been exercised on a real alias signal.
