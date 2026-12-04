@@ -161,6 +161,10 @@ def family(payload):
     m = re.search(rb"P1[A-Z]", payload)
     if m:
         return "ascii-" + m.group(0).decode()
+    if len(payload) >= 16 and payload[3:8] == bytes.fromhex("0cffff0000"):
+        tag = payload[13:16]                # 130-byte frames: short header, 3-letter ASCII tag, zero padding
+        if all(65 <= c <= 90 or 48 <= c <= 57 for c in tag):
+            return "tag-" + tag.decode()
     return "hdr-" + payload[:2].hex()
 
 
