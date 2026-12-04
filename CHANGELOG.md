@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-04)
 
 - Web UI: the locked slice's button turns amber and reads "locked"; clicking it again resumes the sweep.
 - Web UI: the band map shows only the ranges being scanned (union of the slice windows) with a break between them, so `--band 400 402 --band 430 440` is not drawn as 40 MHz of mostly nothing.
