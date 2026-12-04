@@ -43,7 +43,7 @@ def main():
         d = 10 * np.log10(v) - floor
         print(f"  {lo:+4d}..{lo+10:+4d}  {d:5.1f} dB  " + "#" * max(0, int(d * 1.5)))
     # the widest contiguous run of bins well above the floor is the signal (isolated edge bumps are ignored)
-    idx = np.where(ps > floor + 8)[0]
+    idx = np.where(ps > floor + 3)[0]
     runs = np.split(idx, np.where(np.diff(idx) > 1)[0] + 1) if len(idx) else []
     runs = [r for r in runs if len(r) > 10]
     if runs:
