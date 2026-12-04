@@ -87,6 +87,12 @@ Noise would not repeat, so a real, repeating signal is being demodulated with er
 give unrelated garbage. The header does not look like any known frame, and 143 is an odd length for a decoder-chosen payload,
 so it may be misaligned or not a normal packet. Not identified.
 
+Doppler check (`tools/ident.sh`, `tools/dopcheck.py`): the three 03:15-03:19 bursts fit 2023-091P (57179) at 150 Hz rms
+(9-62 deg, channel 436.4978 MHz), but only as a weak lead: three detections, undecoded 250 kHz estimates, and Starlink objects
+within 1.3x, which do not transmit LoRa. The same object is 25 and 63 degrees below the horizon at the 01:28 and 04:16
+detections, so it cannot be the source of those, and since the 143-byte outputs look alike on all five, they may reflect the
+waveform and not a message. Several transmitters, or something that is not a LoRa frame, remain possible.
+
 ### PROVES-Electra: the sequence byte
 
 Frames start `00 00 00 00 00 32`, then a sequence byte (sent twice), then `18`. Passes on 2026-12-04:
