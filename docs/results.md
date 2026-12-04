@@ -43,7 +43,7 @@ answer on two passes). **Likely** is a fit that points to one object but has one
 | Likely | 436.90 (05:05, 15:46) | 2026-257F (101393) | SF8 / 62.5 kHz | CSTP, 68 B |
 | Likely | 436.55 (05:05) | 2026-257H (101395) | SF8 / 62.5 kHz | CSTP, 68 B |
 | Likely | 437.58 | 2026-257G (101394) | SF8 / 62.5 kHz | CSTP, 68 B |
-| Likely | 436.99 | 2025-313V (67267) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 436.99 | 2025-313V (67267) | SF8 / 62.5 kHz | tagged format, 130 B (one snippet, CRC bad) |
 
 Every identification is a Doppler fit of one station's detections against public orbital elements; only PROVES-Electra is also
 named by its own frame. The CSTP-4.x names are our fit order, and public sources disagree on which NORAD number is which.
