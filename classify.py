@@ -36,7 +36,7 @@ KNOWN_CHANNELS = [
     (436.995, 62.5, "seen: 2025-313V (67267)", "Doppler fit"),
     (437.055, 62.5, "seen: 2024-199AS (61775)", "Doppler fit"),
     (437.580, 62.5, "seen: 2026-257G (101394)", "Doppler fit"),
-    (437.890, 62.5, "seen: 2026-257D (101391)", "Doppler fit"),
+    (437.890, 62.5, "seen: 2026-257D (101391) / Polytech Universe-5 (61745), two satellites on one channel", "Doppler fit"),
 ]
 
 CSTP_HEADER = bytes.fromhex("00027ec03e")
