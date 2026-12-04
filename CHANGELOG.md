@@ -7,6 +7,7 @@
 - Orbital-element age warnings (3 d warn, 7 d stale) at start, in the UI, in the heartbeat and in `identify.py`.
 - UI: a detection is marked on the waterfall only once its frequency is refined, and a page reload no longer replays old dots.
 - Tools: `slice.py` (cut a log by channel and pass), `dopcheck.py`, `iqlook.py`, `iqedge.py`, `iqalias.py` (offline same-slope retry of saved snippets).
+- `iqalias.py` confirmed the alias decode on a real signal (SF10/125k detection that is an SF8/62.5k frame).
 - Results: per-pass fits of 436.90, 437.89 split into two satellites, PROVES-Electra sequence byte.
 
 ## 0.1.0 (2026-12-04)

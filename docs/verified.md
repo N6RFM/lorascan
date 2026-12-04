@@ -11,7 +11,9 @@ and retune logic; the spyserver client against a loopback fake server; the web U
 SoapySDR, tested in `test/test_radios.py` against fake libairspy / SoapySDR objects; the detector was also checked at
 3 MS/s).
 
-**Not yet verified:** the native Airspy and SoapySDR sources on real hardware; the same-slope alias retry on a real alias signal; and softlora's frequency-offset sign
+**Alias decode verified offline:** the SF10/125k detection at 437.4757 MHz (04:52 UTC, 2026-12-04) decoded with a good CRC as SF8/62.5k, a 130-byte frame with the same header as the frames on 437.48 that were detected at SF8/62.5k, at the first guess and at +/-31.2 kHz. That ran `tools/iqalias.py` on the saved snippet, which uses the same decode call as the live retry; the live retry itself has not yet fired on a real signal.
+
+**Not yet verified:** the native Airspy and SoapySDR sources on real hardware; the same-slope alias retry inside the running scanner (see below); and softlora's frequency-offset sign
 (`test/selftest_decode.py` is the check). `selftest_decode.py` currently fails in at least one environment (numpy 2.5.3),
 where the synthetic transmitter's packets decode to garbage, so treat the simulator's decode results with care.
 
