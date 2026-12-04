@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `tools/iqrescue.py`: retries CRC-bad snippets with a timing (ppm) and fractional-bin grid to rescue frames from transmitters with a clock error; prints the timing that worked and a payload consensus.
+- `tools/iqrescue.py` (one sync algorithm by default, `--jobs`, `--verbose`): retries CRC-bad snippets with a timing (ppm) and fractional-bin grid to rescue frames from transmitters with a clock error; prints the timing that worked and a payload consensus.
 
 ## 0.1.2 (2026-12-04)
 
