@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Doppler check of detections against named candidate objects: which satellite explains which burst?
 
 For every detection in a time window it prints, for each candidate NORAD object, the elevation and the

@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-04)
 
+- Version control: `version.py` is the single version number; `scan.py --version`, the web page, the report header and the status feed show it. `docs/releasing.md` describes the release steps; `test/test_version.py` checks the version against the changelog.
+- Every source file now carries an author and licence header (checked by `test/test_version.py`).
 - Web UI: the locked slice's button turns amber and reads "locked"; clicking it again resumes the sweep.
 - Web UI: the band map shows only the ranges being scanned (union of the slice windows) with a break between them, so `--band 400 402 --band 430 440` is not drawn as 40 MHz of mostly nothing.
 - `scan.py --band` can be repeated (`--band 400 402 --band 430 440`); each range is planned separately and the band map spans the lot.

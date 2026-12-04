@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+     Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -82,7 +84,7 @@
 </head>
 <body>
 <header>
-  <h1>LoRa band scanner</h1>
+  <h1>LoRa band scanner <small id="ver" class="dim" style="font-size:11px;font-weight:400"></small></h1>
   <span id="conn" title="event stream"></span>
   <span class="pill" id="p-mode"><b>—</b><span>sweep</span></span>
   <span class="pill" id="p-rate"><b>—</b><span>stream</span></span>
@@ -450,7 +452,7 @@ $('#id-clear').onclick = () => { $('#identout').textContent = ''; $('#identout')
 
 // ---- event stream
 function snapshot(ev) {
-  cfg = ev.cfg; $('#src').textContent = ev.source;
+  cfg = ev.cfg; $('#ver').textContent = cfg.version ? 'v' + cfg.version : ''; $('#src').textContent = ev.source;
   if (!ev.softlora) {
     const b = $('#b-soft'); b.style.display = 'block';
     b.textContent = 'softlora is not importable here, so detections are not decoded. Install it with: pip install softlora  (' + ev.softlora_err + ')';

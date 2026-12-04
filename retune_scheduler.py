@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Pass-driven retune scheduler for a single-SDR (Airspy Mini) LoRa scanner.
 
 The SDR parks on a default center (436.0 MHz). When a watched object that lies

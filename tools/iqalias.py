@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Retry saved detection snippets at the same-slope alias settings (offline version of the live alias retry).
 
     .venv/bin/python tools/iqalias.py iq/det_0021_*.npy [more.npy ...]

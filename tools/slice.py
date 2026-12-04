@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Cut a detections log down to one channel and one time window, so one pass (one satellite) can be fitted alone.
 
     python3 tools/slice.py detections.jsonl --mhz 436.87 436.93 --from 2026-12-04T04:49 --to 2026-12-04T04:56 > pass-A.jsonl

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """When can I hear it?  List upcoming passes of satellites whose name contains a word.
 
     python3 passes.py --elements active.json --lat 40.0 --lon -90.0 --alt 200 --name PROVES

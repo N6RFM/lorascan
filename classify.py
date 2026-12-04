@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Work out what the logged detections are, without needing any catalog.
 
 * cluster detections by frequency (one cluster is usually one transmitter, Doppler spans ~+-10 kHz)
@@ -13,6 +15,7 @@ import os
 import re
 import struct
 from datetime import datetime, timezone
+from version import __version__
 
 DOPPLER_TOL_HZ = 12000.0        # +-10 kHz Doppler at 437 MHz plus receiver error
 
@@ -271,7 +274,7 @@ def _pb(r):
 
 def build_report(rows, status=None, identify_text=None, max_frames=80):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-    L = [f"LORASCAN REPORT  {now}"]
+    L = [f"LORASCAN REPORT  {now}  (lorascan {__version__})"]
     if status:
         L.append(f"scanner: {status.get('source', '')}  detections {status.get('n_det')}  decoded "
                  f"{status.get('n_dec')}  CRC ok {status.get('n_crc')}")

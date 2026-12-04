@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """LoRa band scanner: sweep 430-440 MHz, detect, decode, show in a browser.
 
     python3 scan.py --spy HOST:5555 --gain 10             # Airspy R2 behind a spyserver
@@ -17,6 +19,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from version import __version__  # noqa: E402
 import engine as eng           # noqa: E402
 import lora_decode             # noqa: E402
 import webui                   # noqa: E402
@@ -72,7 +75,9 @@ def main(argv=None):
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--alt", type=float, default=0.0)
+    ap.add_argument("--version", action="version", version="lorascan " + __version__)
     a = ap.parse_args(argv)
+    print("lorascan", __version__)
 
     cfg = eng.Config()
     cfg.usable_hz = (a.usable or 2.0) * 1e6

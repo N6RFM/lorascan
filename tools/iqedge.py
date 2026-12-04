@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Is there a second signal beside the one we decoded?  Looks at the saved IQ snippets of detections.
 
 Each snippet in iq/ is the detection's channel, 2x the LoRa bandwidth wide (250 kHz for a 125 kHz signal), centred on

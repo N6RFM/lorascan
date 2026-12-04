@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Direct radio sources: Airspy R2 / Airspy Mini through libairspy, or anything through SoapySDR.
 
 Same interface as spyserver.SpyServerSource and simsource.SimSource, which is what the engine uses:
