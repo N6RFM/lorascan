@@ -48,7 +48,8 @@ def main(argv=None):
     ap.add_argument("--decim", type=int, help="spyserver decimation stage (default: from --link-sps)")
     ap.add_argument("--gain", type=int, help="spyserver gain index")
     ap.add_argument("--format", choices=["int16", "float", "uint8"], default="int16")
-    ap.add_argument("--band", type=float, nargs=2, default=[430.0, 440.0], metavar=("LO", "HI"), help="MHz")
+    ap.add_argument("--band", type=float, nargs=2, action="append", metavar=("LO", "HI"),
+                    help="MHz; repeat for separate ranges, e.g. --band 400 402 --band 430 440 (default 430 440)")
     ap.add_argument("--usable", type=float, default=None, help="usable MHz per slice (default 80%% of the sample rate: 2.0 of 2.5)")
     ap.add_argument("--centers", type=float, nargs="+", help="explicit slice centers in MHz (override plan)")
     ap.add_argument("--dwell", type=float, help="seconds per slice (default 20; 8 in --sim)")
@@ -75,7 +76,10 @@ def main(argv=None):
 
     cfg = eng.Config()
     cfg.usable_hz = (a.usable or 2.0) * 1e6
-    cfg.band_lo, cfg.band_hi = a.band[0] * 1e6, a.band[1] * 1e6
+    bands = a.band or [[430.0, 440.0]]
+    if any(lo >= hi for lo, hi in bands):
+        ap.error("--band LO must be below HI")
+    cfg.band_lo, cfg.band_hi = min(b[0] for b in bands) * 1e6, max(b[1] for b in bands) * 1e6
     cfg.bws = tuple(int(b * 1000) for b in a.bw)
     cfg.sfs = {62500: parse_sf(a.sf62), 125000: parse_sf(a.sf125), 250000: parse_sf(a.sf250)}
     cfg.log_path, cfg.workers = a.log or ("detections-sim.jsonl" if a.sim else "detections.jsonl"), a.workers
@@ -139,8 +143,14 @@ def main(argv=None):
     cfg.fs = source.fs
     if a.usable is None:
         cfg.usable_hz = 2.0e6 if abs(source.fs - 2.5e6) < 1 else int(0.8 * source.fs / 1e5) * 1e5
-    cfg.centers = [c * 1e6 for c in a.centers] if a.centers else eng.plan_centers(
-        cfg.band_lo, cfg.band_hi, cfg.usable_hz, cfg.skip_hz)
+    if a.centers:
+        cfg.centers = [c * 1e6 for c in a.centers]
+    else:
+        cfg.centers = []
+        for lo, hi in sorted(bands):
+            for c in eng.plan_centers(lo * 1e6, hi * 1e6, cfg.usable_hz, cfg.skip_hz):
+                if c not in cfg.centers:
+                    cfg.centers.append(c)
     print("slices (MHz):", ", ".join(f"{c/1e6:.3f}" for c in cfg.centers))
     if cfg.do_decode and not lora_decode.HAVE_SOFTLORA:
         print("NOTE: softlora not importable -> detection only.  pip install softlora  "

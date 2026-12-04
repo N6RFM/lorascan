@@ -25,7 +25,7 @@ A wider band: `--band 400 440` plans 21 slices instead of 5, so a full sweep tak
 |---|---|
 | `--centers MHz [MHz ...]` | slice centres instead of the automatic plan |
 | `--dwell S` | seconds per slice (default 20) |
-| `--band LO HI` | band to cover in MHz (default 430 440) |
+| `--band LO HI` | band to cover in MHz (default 430 440); repeat for separate ranges, e.g. `--band 400 402 --band 430 440` (6 slices) |
 | `--bw 62.5 125` / `--sf62 8-12` / `--sf125 8-10` | LoRa bandwidths (kHz) and spreading factors to look for |
 | `--max-len 255` | longest packet to wait for, bytes (PROVES frames are 252; do not set this low) |
 | `--implicit LEN` | implicit-header packets of LEN bytes |
