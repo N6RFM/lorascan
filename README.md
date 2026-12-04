@@ -285,6 +285,8 @@ Caveats: the mapping of each channel to a specific NORAD object is by Doppler fi
 
 ## Credits
 
+**Authors:** N6RFM (author and maintainer) with Claude (Anthropic). See [AUTHORS.md](AUTHORS.md).
+
 **The LoRa decoding is not ours.** Packet synchronisation, demodulation, Hamming/CRC decoding and Chase soft decoding are
 done by **[softlora](https://pypi.org/project/softlora/)** ("LoRa satellite receiver - sync, demodulate, and decode",
 version 0.5.3 when this was written) by **LibreCube and Hamza Hassan**, MIT licence, project page
@@ -298,7 +300,7 @@ from softlora's test helpers.
 SoapySDR sources, the web UI, logging, the same-slope alias retry, the frame decoders in `classify.py`, and the offline
 Doppler identification (`identify.py`, using skyfield and sgp4). Orbital elements come from CelesTrak or similar and
 are not included. Channel hints come from amateur-radio community reports (TinyGS, SatNOGS, project documentation).
-Licences and notices: [THIRD_PARTY.md](THIRD_PARTY.md). lorascan itself is MIT licensed ([LICENSE](LICENSE)).
+Licences and notices: [THIRD_PARTY.md](THIRD_PARTY.md). lorascan itself is MIT licensed, copyright N6RFM and contributors ([LICENSE](LICENSE)).
 
 ## What is verified
 
