@@ -69,3 +69,43 @@ assert classify.proves_name(bytes.fromhex("000000000062")+b"x") == "SCID6?"
 assert classify.proves_name(b"\x01\x00\x00\x00\x00\x32") is None
 print("PROVES ids ok")
 print("OK")
+
+# ---- PROVES passes: IDs for frames with a failed CRC
+def _row(t, f, state, hexs=None, crc=None, sf=8, bw=125000):
+    return dict(t=t, f_hz=f, sf=sf, bw=bw, state=state, crc_ok=crc, payload_hex=hexs, ratio=10.0, snr=-9.0)
+
+EL = "000000000032" + "79" * 3 + "44" * 240          # 252 bytes
+TAY = "000000000042" + "10" * 3 + "44" * 240
+rows = [
+    _row("2026-12-04T13:41:21.000Z", 437.4030e6, "no_decode"),
+    _row("2026-12-04T13:42:10.000Z", 437.4010e6, "crc_bad", "000000800032" + "55" * 246, False),   # damaged header (1 bit)
+    _row("2026-12-04T13:42:57.000Z", 437.3995e6, "decoded", EL, True),
+    _row("2026-12-04T13:43:40.000Z", 437.3980e6, "crc_bad", EL.replace("79", "7a", 1), False),     # header intact
+    _row("2026-12-04T14:30:00.000Z", 437.4000e6, "crc_bad", "ab" * 252, False),                   # second pass: no ID
+    _row("2026-12-04T15:30:00.000Z", 437.4000e6, "decoded", EL, True),                            # third pass: two IDs
+    _row("2026-12-04T15:31:00.000Z", 437.4000e6, "decoded", TAY, True),
+    _row("2026-12-04T15:32:00.000Z", 437.4000e6, "no_decode"),
+    _row("2026-12-04T13:44:00.000Z", 436.9000e6, "decoded", "00" * 20, True, bw=62500),             # other channel: ignored
+]
+pp = classify.proves_passes(rows)
+assert len(pp) == 3, [p["t0"] for p in pp]
+p1, p2, p3 = pp
+assert p1["verdict"] == "Electra" and len(p1["rows"]) == 4
+how = [h for h, _, _ in p1["res"]]
+assert how == ["pass", "pass", "frame", "header"], how
+assert p2["verdict"] is None and p2["res"][0][0] == "none"
+assert p3["verdict"].startswith("several IDs") and p3["res"][2][1] is None
+assert classify.proves_header(bytes.fromhex("000000800042") + b"x")[0] == "damaged"
+assert classify.proves_header(bytes.fromhex("ffee0102030405")) is None
+rep = classify.build_report(rows)
+assert "PROVES PASSES" in rep and "Electra" in rep and "[pass]" in rep
+classify._last_proves[:] = [0.0, None]
+lab = lambda d: classify.quick_label(d)
+base = dict(f_hz=437.4e6, sf=8, bw=125000)
+assert lab(dict(base, t=1000.0)) == "PROVES? (no ID yet)"
+assert lab(dict(base, t=1001.0, crc_ok=True, payload_hex=EL)) == "PROVES-Electra"
+assert lab(dict(base, t=1030.0)) == "PROVES-Electra? (this pass)"
+assert lab(dict(base, t=1031.0, crc_ok=False, payload_hex=TAY)) == "PROVES-Taygeta (CRC bad)"
+assert lab(dict(base, t=9000.0)) == "PROVES? (no ID yet)"
+print("PROVES pass assignment ok")
+print("OK")

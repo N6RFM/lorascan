@@ -67,6 +67,88 @@ def channel_hints(f_hz, bw_hz=None):
     return [o[1:] for o in sorted(out)]
 
 
+# ---- PROVES passes: IDs for frames whose CRC failed -------------------------------------------------
+PROVES_MHZ, PROVES_BW, PROVES_SF, PROVES_TOL_HZ = 437.400, 125000, 8, 15000.0
+PROVES_PASS_GAP_S = 900.0
+_PROVES_HDR = {n: bytes([0, 0, 0, 0, 0, (k << 4) | 2]) for k, n in PROVES_SCID.items()}
+_last_proves = [0.0, None]          # (epoch time, name) of the latest frame with a valid CRC, for the live table
+
+
+def on_proves_channel(f_hz, sf, bw):
+    return sf == PROVES_SF and bw == PROVES_BW and abs(f_hz - PROVES_MHZ * 1e6) <= PROVES_TOL_HZ
+
+
+def proves_header(payload, max_bits=8):
+    """Look at the first six bytes of a payload that may have a failed CRC.
+
+    Returns None (not PROVES-like), ("exact", name) when 00 00 00 00 00 <id>2 is intact, or
+    ("damaged", [names], bits) when the header is within max_bits bit errors of a known one. A damaged header
+    is NOT an identification: several IDs differ by a single bit (Alcyone 0x12 and Electra 0x32, say)."""
+    if not payload or len(payload) < 6:
+        return None
+    pn = proves_name(payload)
+    if pn:
+        return ("exact", pn)
+    head = int.from_bytes(payload[:6], "big")
+    best, names = 99, []
+    for n, h in _PROVES_HDR.items():
+        d = bin(head ^ int.from_bytes(h, "big")).count("1")
+        if d < best:
+            best, names = d, [n]
+        elif d == best:
+            names.append(n)
+    return ("damaged", names, best) if best <= max_bits else None
+
+
+def proves_passes(rows, gap_s=PROVES_PASS_GAP_S):
+    """Group the SF8/125k detections near 437.4 MHz into passes and give every detection the best ID we have.
+
+    Each row gets (how, name_or_None, note), where how is
+      frame   : CRC-ok frame, ID read from its first six bytes (certain)
+      header  : CRC failed but the 00 00 00 00 00 <id>2 header is intact (very likely right)
+      pass    : no usable header; same pass as exactly one ID, so presumably the same satellite
+      none    : nothing to go on, or several IDs in one pass (satellites close together)
+    """
+    cand = [r for r in rows if on_proves_channel(r["f_hz"], r.get("sf"), r.get("bw"))]
+
+    def tsec(r):
+        return datetime.strptime(r["t"], "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc).timestamp()
+
+    cand.sort(key=tsec)
+    passes, cur, last = [], [], None
+    for r in cand:
+        t = tsec(r)
+        if cur and t - last > gap_s:
+            passes.append(cur)
+            cur = []
+        cur.append(r)
+        last = t
+    if cur:
+        passes.append(cur)
+    out = []
+    for p in passes:
+        res = []
+        for r in p:
+            pb = _pb(r)
+            h = proves_header(pb)
+            if r.get("crc_ok") and h and h[0] == "exact":
+                res.append(("frame", h[1], "ID in a frame with valid CRC"))
+            elif h and h[0] == "exact":
+                res.append(("header", h[1], "CRC failed, ID bytes intact"))
+            elif h:
+                res.append(("none", None, "header damaged (%d bit errors), nearest %s: not trusted"
+                            % (h[2], "/".join(h[1]))))
+            else:
+                res.append(("none", None, "no payload" if not pb else "payload does not look like PROVES"))
+        names = sorted({nm for how, nm, _ in res if nm})
+        if len(names) == 1:
+            res = [(how, nm, note) if nm else ("pass", names[0], "no ID of its own; same pass") for how, nm, note in res]
+        verdict = names[0] if len(names) == 1 else ("several IDs: " + ", ".join(names) if names else None)
+        out.append(dict(rows=p, res=res, ids=names, verdict=verdict,
+                        t0=p[0]["t"], t1=p[-1]["t"], n_ok=sum(1 for r in p if r.get("crc_ok"))))
+    return out
+
+
 def family(payload):
     """Short fingerprint of a payload: which frame format it looks like."""
     if not payload:
@@ -125,6 +207,17 @@ def quick_label(d):
         except ValueError:
             pb = None
     fam = family(pb) if (pb and d.get("crc_ok")) else None
+    if on_proves_channel(d["f_hz"], d.get("sf"), d.get("bw")):
+        h = proves_header(pb)
+        t = d.get("t") or 0.0
+        if d.get("crc_ok") and h and h[0] == "exact":
+            _last_proves[:] = [t, h[1]]
+            return "PROVES-" + h[1]
+        if h and h[0] == "exact":
+            return "PROVES-%s (CRC bad)" % h[1]
+        if _last_proves[1] and 0 <= t - _last_proves[0] <= PROVES_PASS_GAP_S:
+            return "PROVES-%s? (this pass)" % _last_proves[1]
+        return "PROVES? (no ID yet)"
     hints = channel_hints(d["f_hz"], d.get("bw"))
     names = "/".join(dict.fromkeys(h[0] for h in hints[:2]))
     if fam and fam != "-":
@@ -202,6 +295,17 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
         L.append(f"{i:>2} {min(fs) / 1e6:8.4f}-{max(fs) / 1e6:8.4f} SF{c[0]['sf']}/{c[0]['bw'] / 1000:g}k "
                  f"{len(c):>3} {sum(1 for r in c if r.get('crc_ok')):>3}  {fam:<10} "
                  f"{min(r['t'] for r in c)[11:19]}..{max(r['t'] for r in c)[11:19]}  {h}")
+    pps = proves_passes(rows)
+    if pps:
+        L += ["", "PROVES PASSES  (SF8/125k near 437.4 MHz; the ID is the first six bytes of a frame)"]
+        for p in pps:
+            L.append(f"  pass {p['t0'][11:19]}..{p['t1'][11:19]} UTC  {len(p['rows'])} detections, "
+                     f"{p['n_ok']} CRC-ok  ->  {p['verdict'] or 'no ID decoded in this pass'}")
+            for r, (how, nm, note) in zip(p["rows"], p["res"]):
+                L.append(f"     {r['t'][11:22]} {r['f_hz'] / 1e6:.4f} {r.get('state', ''):<9} "
+                         f"{('PROVES-' + nm) if nm else '-':<16} [{how}] {note}")
+        L.append("  [frame] and [header] are read from the packet; [pass] is inferred (one ID in the pass) and "
+                 "fails if two PROVES satellites are in view together.")
     L += ["", f"CRC-OK FRAMES  (newest {max_frames}; [cluster] time MHz SNR hex, then decode)"]
     idx = {id(r): i for i, c in enumerate(cl, 1) for r in c}
     for r in ok[-max_frames:]:

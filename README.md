@@ -175,6 +175,21 @@ PROVES frames are 252 bytes, LoRa SF8, 125 kHz, near 437.4 MHz. The first six by
 The high nibble of byte 5 is the spacecraft ID (SCID 1-5), so **each PROVES satellite is identified by one valid frame**, unlike the short tags in the CSTP-family frames, which are not IDs. An unlisted SCID is shown as `SCID<n>?`. The packet ID is the reliable identifier; public catalogues disagree about which NORAD number is which. The PROVES
 125 kHz decode path was confirmed on a real Electra pass on 2026-12-04 (one CRC-valid 252-byte frame).
 
+**Frames whose CRC failed.** Several detections in a PROVES pass usually fail their CRC even when the ESP32 board decoded
+them. lorascan gives each one the best ID it can, and says how it got it (report section "PROVES PASSES", and the live
+"Who" column):
+
+| Label | Meaning | How far to trust it |
+|---|---|---|
+| `[frame]` | CRC-valid frame, ID read from its first six bytes | certain |
+| `[header]` | CRC failed but `00 00 00 00 00 <id>2` is intact | very likely right (random errors almost never leave that pattern) |
+| `[pass]` | no usable header; the same pass has exactly one ID | probably, but wrong if two PROVES satellites are in view together; the report says "several IDs" in that case |
+| none | nothing to go on, or a damaged header | not assigned |
+
+A damaged header is deliberately *not* used: the IDs are one bit apart in places (Alcyone `0x12` and Electra `0x32`, Atlas `0x22`
+and Electra), so a single bit error silently turns one satellite into another. Passes are separated by gaps of more than
+15 minutes.
+
 ## Troubleshooting
 
 | Symptom | Likely cause / fix |
