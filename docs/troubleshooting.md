@@ -13,6 +13,9 @@
 | detections but never a CRC-valid decode | check `softlora` is installed (the UI says so); a weak signal; or a same-slope alias (retried automatically) |
 | many `header decode failed` lines in `scan.err` | normal: softlora complaining about detections that are not clean packets |
 | packets look like nonsense in the CSTP decoder | the frame may be a Polytech Universe frame with the same header and a different layout (flagged "layout differs") |
+| `stopped: reader: TimeoutError: timed out` after a good run | the spyserver stream stalled. On the server check `pgrep -af spyserver`, `lsusb \| grep -i airspy` and the network; then start `scan.py` again |
+| `scan.out` shows nothing new after starting with `nohup` | Python buffers output sent to a file; start with `python -u`, or check `*-heartbeat.log` and `pgrep -af scan.py` |
+| a small grey mark on the band axis | a skip range: the ISM block (433.05-434.79 MHz) and the TETRA slot (438.4375-438.4625 MHz) are not scanned (`SKIP_DEFAULT` in `engine.py`) |
 | no detections at all | check the antenna and gain; try `python3 test/psd_check.py HOST:5555 15` (add 99.5 or 162.5 to try FM / NOAA); check the slice is not in a skip range |
 
 Tuning checks on a new setup:

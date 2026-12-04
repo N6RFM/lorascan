@@ -17,7 +17,9 @@ python3 scan.py --spy HOST:5555 --gain 21 --centers 437.438 \
     --elements active.json --lat 40.0 --lon -90.0 --alt 200 --save-iq iq
 ```
 
-A few slices only: `--centers 435.79 437.438 --dwell 15`. Other useful flags:
+A few slices only: `--centers 435.79 437.438 --dwell 15`.
+
+A wider band: `--band 400 440` plans 21 slices instead of 5, so a full sweep takes about 7 minutes at the default 20 s dwell (about 100 s for 430-440 MHz) and each channel is heard less often. Short passes and 16-51 s beacons are easier to miss, and 400-430 MHz carries non-LoRa services. Other useful flags:
 
 | Flag | Meaning |
 |---|---|
