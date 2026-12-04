@@ -106,4 +106,14 @@ ss.retune(436e6)
 assert ("freq", 436e6) in FakeSoapy.Device.log and ("gain", 12.0) in FakeSoapy.Device.log
 ss.close()
 print("soapy ok:", ss.describe())
+# bias-T: goes into the device string (works with forks that read it there) and a missing writeSetting is not fatal
+FakeSoapy.Device.log.clear()
+sb = radios.SoapySource("driver=airspy", gain=12, bias_t=True, module=FakeSoapy)
+assert sb.args == "driver=airspy,biastee=true", sb.args
+sb2 = radios.SoapySource("driver=airspy,biastee=true", bias_t=True, module=FakeSoapy)
+assert sb2.args.count("biastee") == 1
+sb.start(436e6)                       # the fake device has no writeSetting: must not be fatal
+assert "writeSetting" in sb.bias_note and "bias-T" in sb.describe(), sb.bias_note
+sb.close()
+print("soapy bias-T args ok")
 print("OK")
