@@ -21,6 +21,34 @@ These match the CSTP-4.x LoRa satellites from the 2025-07-25 Soyuz rideshare lau
 
 Caveats: the mapping of each channel to a specific NORAD object is by Doppler fit only, and sister satellites on nearly the same orbit are hard to separate (groups 1 and 4 especially). Public sources disagree on which NORAD number is CSTP-4.1 to 4.4. These are not PROVES frames.
 
+## Summary: identified objects, 2026-12-04
+
+One station (Southlake, TX), about 12 hours. **Confirmed** is certain or strong (at least 5 detections and a 10x margin, or the same
+answer on two passes). **Likely** is a fit that points to one object but has one pass, a thin margin or no database name.
+
+| Tier | MHz | Object | SF / BW | Frame |
+|---|---|---|---|---|
+| Confirmed | 437.40 | PROVES-Electra (69795) | SF8 / 125 kHz | PROVES, 252 B |
+| Confirmed | 436.55 | Polytech Universe-3 (57191) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Confirmed | 437.06 | 2024-199AS, CSTP-2.2 (61775) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Confirmed | 437.16 | 2025-155G (64882) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Confirmed | 437.24 | 2025-155H (64883) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Confirmed | 437.32 | 2025-155V (64895) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Confirmed | 436.81 | 2025-313AA (67272), no name known | SF8 / 62.5 kHz | tagged "Q34", 130 B |
+| Likely | 436.73 | 2025-155J, CSTP-4.4 (64884) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 437.48 | 2024-199AU, CSTP-2.1 (61777) | SF8 / 62.5 kHz | tagged "P1P", 130 B |
+| Likely | 437.78 | Polytech Universe-4 (61747) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 437.89 (04:45) | Polytech Universe-5 (61745) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 437.89 (05:14) | 2026-257D (101391) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 436.90 (05:05, 15:46) | 2026-257F (101393) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 436.55 (05:05) | 2026-257H (101395) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 437.58 | 2026-257G (101394) | SF8 / 62.5 kHz | CSTP, 68 B |
+| Likely | 436.99 | 2025-313V (67267) | SF8 / 62.5 kHz | CSTP, 68 B |
+
+Every identification is a Doppler fit of one station's detections against public orbital elements; only PROVES-Electra is also
+named by its own frame. The CSTP-4.x names are our fit order, and public sources disagree on which NORAD number is which.
+The 2026-257 objects have no database entry.
+
 ## Second session: 2026-12-04 (Doppler fits, one station)
 
 Same station, 437.438 MHz slice plus the sweep, about 12 hours. Fits are `identify.py` on the whole log, counted as
@@ -55,13 +83,11 @@ has a satellite with a set clock and 0.21 d of uptime (frame #25), the 05:14 pas
 #1119-1124), and uptime cannot go from 0.21 to 6.12 d in 28 minutes, so they are two satellites. The first fits Polytech
 Universe-5, the second 2026-257D, which shares the batch reboot of the other 2026-257 satellites. The four CSTP-4.x satellites (2025-155G, H, J, V) share a reboot on 2026-11-29 at about 20:40 UTC.
 A channel can hold more than one satellite (436.55 and 436.90 each did, on different passes), so cluster by pass
-before fitting. Not settled: 437.99 (CSTP-2.11 versus 2024-205A tie), the
-436.90 satellite at 04:49 UTC (2025-313AL versus 2026-052E, not separable), and anything with one or two detections.
-The `seen:` entries in `classify.py` carry these as hints.
+before fitting. The `seen:` entries in `classify.py` carry these as hints.
 
 **One satellite across passes, by frame counter.** The 436.90 frames at 05:05-05:11 UTC (#1145-1152, uptime 6.12 d) and a frame
 at 15:46:47 UTC (#1899, uptime 6.56 d) differ by 747 frames in 38,096 s, 51.0 s per frame, with matching uptimes: one satellite.
-At 04:49-04:54 the same channel carried a different one (#497-502, uptime 4.61 d), so a fit across both is meaningless.
+At 04:49-04:54 the same channel carried a different satellite (#497-502, uptime 4.61 d), so a fit across both is meaningless.
 Cut a log by pass with `tools/slice.py` before fitting.
 
 Fitting each 436.90 pass on its own (`tools/slice.py`, then `tools/ident.sh`):
@@ -69,7 +95,6 @@ Fitting each 436.90 pass on its own (`tools/slice.py`, then `tools/ident.sh`):
 | UTC pass | detections | best fit (rms Hz) | runner-up (rms Hz) | result |
 |---|---|---|---|---|
 | 03:45-03:49 | 3 | 2024-199AU (9.4) | Starlink (155) | likely |
-| 04:49-04:54 | 12 | 2025-313AL (71.7) | 2026-052E (94.3) | not separable |
 | 05:05-05:11 | 7 | 2026-257F (35.6) | Starlink (336) | likely |
 | 15:39-15:46 | 3 | nothing (3,700) | | no fit; two different frame types, see below |
 
@@ -88,20 +113,6 @@ then zero padding. Byte 1 counts up. The tag differs per transmitter: `PV5` (436
 fit of 2024-199AU "on both channels" is probably two transmitters, either two satellites with near-identical orbits or two
 radios on one, since the tags differ. What the tags mean is not known. `classify.family` labels such frames `tag-XXX`. CSTP
 frames, by contrast, are on 437.06 (61775), matching its CSTP-2.2 name.
-
-### Undecoded SF10/250k signals at 436.49 and 436.69
-
-Saved snippets from 01:28 (436.694 MHz), 03:15-03:19 (436.499, 436.489, 436.488 MHz) and 04:16 (436.679 MHz) decode to 143 bytes with a bad CRC, and the
-four outputs start with nearly the same bytes (`8e ff fc fb b7 6e 29`, `8e ef bc fb f7 ee 29`, ...), differing by a few bits.
-Noise would not repeat, so a real, repeating signal is being demodulated with errors; the alias settings (SF8/125k, SF6/62.5k)
-give unrelated garbage. The header does not look like any known frame, and 143 is an odd length for a decoder-chosen payload,
-so it may be misaligned or not a normal packet. Not identified.
-
-Doppler check (`tools/ident.sh`, `tools/dopcheck.py`): the three 03:15-03:19 bursts fit 2023-091P (57179) at 150 Hz rms
-(9-62 deg, channel 436.4978 MHz), but only as a weak lead: three detections, undecoded 250 kHz estimates, and Starlink objects
-within 1.3x, which do not transmit LoRa. The same object is 25 and 63 degrees below the horizon at the 01:28 and 04:16
-detections, so it cannot be the source of those, and since the 143-byte outputs look alike on all five, they may reflect the
-waveform and not a message. Several transmitters, or something that is not a LoRa frame, remain possible.
 
 ### PROVES-Electra: the sequence byte
 
@@ -129,7 +140,6 @@ to be one of these frames (id #8, 0xe5): its detector estimate was a half-bandwi
 | 64884 (155J) | CSTP-4.4 | not seen | 436.73 |
 | 61777 (2024-199AU) | CSTP-2.1 | 437.485 (TinyGS list) | 437.48: agrees |
 | 61775 (2024-199AS) | CSTP-2.2 | 437.050 (TinyGS list) | 437.06: agrees |
-| 61744 (2024-199K) | CSTP-2.11 | 437.9845 (TinyGS list) | 437.99: agrees (fit alone was a tie) |
 | 57191 (2023-091AB) | Polytech Universe-3 | 436.550 | 436.55: agrees |
 | 67267 (2025-313V) | AIST-ST (alt name 2025-313V, awaiting review) | LoRa, frequency not read | 436.99 |
 | 67272 (2025-313AA) | no entry found (keeptrack alt name SITRO-AIS-59) | none | 436.81 |
