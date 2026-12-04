@@ -256,6 +256,7 @@ function rowHtml(d) {
     <td class="mono payload">${pay ? pay.replace(/</g, '&lt;') : '<span class="dim">—</span>'}</td>`;
 }
 let selected = null;
+const marked = new Set();
 function upsert(d) {
   const isNew = !dets.has(d.id);
   dets.set(d.id, d);
@@ -268,7 +269,9 @@ function upsert(d) {
     while (tb.children.length > 150) tb.lastChild.remove();
   }
   tr.innerHTML = rowHtml(d);
-  if (isNew && cfg) mark(d);
+  // Paint the band-map dot once the detection is final: its first frequency is only the coarse channel estimate,
+  // and a dot cannot be moved after it is drawn. (A rough first estimate used to leave a stray dot up to a bin away.)
+  if (cfg && !marked.has(d.id) && !['detected', 'decoding'].includes(d.state)) { marked.add(d.id); mark(d); }
   if (selected === d.id) showDetail(d);
   $('#dcount').textContent = `${dets.size} shown`;
 }
