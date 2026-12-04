@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Web UI: the band map shows only the ranges being scanned (union of the slice windows) with a break between them, so `--band 400 402 --band 430 440` is not drawn as 40 MHz of mostly nothing.
+- `scan.py --band` can be repeated (`--band 400 402 --band 430 440`); each range is planned separately and the band map spans the lot.
 - Web UI: "Hide CRC bad" toggle hides CRC-bad / no-decode / truncated rows on screen (remembered in the browser; log and CSV unchanged).
 - Docs: troubleshooting rows for spyserver stalls, buffered `scan.out` and the grey skip mark; `--band` tradeoffs in usage.
 - `classify.family` labels the 130-byte tagged frame format (`tag-XXX`); results notes: per-pass 436.90 fits, SF10/250k Doppler and horizon check, two transmitters at the 03:45 pass.
