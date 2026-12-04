@@ -70,11 +70,14 @@ Fitting each 436.90 pass on its own (`tools/slice.py`, then `tools/ident.sh`):
 | 03:45-03:49 | 3 | 2024-199AU (9.4) | Starlink (155) | likely |
 | 04:49-04:54 | 12 | 2025-313AL (71.7) | 2026-052E (94.3) | not separable |
 | 05:05-05:11 | 7 | 2026-257F (35.6) | Starlink (336) | likely |
-| 15:39-15:46 | 3 | nothing (3,700) | | no fit |
+| 15:39-15:46 | 3 | nothing (3,700) | | no fit; two different frame types, see below |
 
-The 15:39 pass does not confirm 2026-257F by Doppler: the three detections span 436.886-436.915 MHz, wider than one
-signal can, so at least one first-frequency estimate is off by a half bandwidth, and no object fits. The counter tie above
-(#1899 continues #1145-1152 at 51.0 s per frame) stands on its own and does not rely on the fit.
+The 15:39 pass holds two different frame types, which is why no single object fits. The 15:46 burst is a CSTP frame (#1899,
+uptime 6.56 d) and ties to the 05:05 satellite (2026-257F) by counter: 747 frames in 38,096 s, 51.0 s per frame. The 15:39:54
+and 15:44:03 bursts carry another header (`36 04 82 0c ff ff ...` and `36 00 82 0c ff ff ...`, identical except byte 1, with
+ASCII `PV5` at bytes 13-15) and no CSTP fields. Fitted on their own they give 2024-199AU (5.4 Hz rms, 14-21 deg) at a common
+frequency of 436.9052 MHz, the same channel centre as its 03:45 pass, with Starlink objects at equal rms that do not use LoRa
+on 436.9 MHz. Two bursts leave one degree of freedom, so this is a lead (weak), not an identification.
 
 ### PROVES-Electra: the sequence byte
 
