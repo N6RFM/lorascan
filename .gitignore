@@ -12,3 +12,6 @@ detections*.jsonl
 iq/
 *.npy
 scan.err
+ident-now.txt
+identify-*.txt
+split-*.jsonl
