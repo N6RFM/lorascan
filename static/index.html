@@ -71,6 +71,8 @@
   .pad { padding:10px 14px; }
   .tools { display:flex; gap:6px; flex-wrap:wrap; align-items:center; text-transform:none; letter-spacing:0; }
   .tools button { font-size:12px; padding:3px 9px; }
+  button.locked { background:#6b4a0f; border-color:#d9a21b; color:#ffe9b0; font-weight:600; }
+  button.locked:hover { background:#7d5712; }
   button.danger { border-color:#7a2b2b; color:#f5b1b1; }
   button.danger.armed { background:#5a1d1d; color:#fff; }
   #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#144a44; color:#d9fffa;
@@ -370,8 +372,9 @@ function onStatus(s) {
       <div><span class="mono">${i + 1} · ${(x.center / 1e6).toFixed(3)} MHz</span>
         <small>${x.obs_s.toFixed(0)} s watched · ${x.hits} hit${x.hits === 1 ? '' : 's'}</small>
         <div class="bar"><i style="width:${Math.round(100 * x.obs_s / total)}%"></i></div></div>
-      <span></span><button data-i="${i}">lock</button></div>`).join('');
-  box.querySelectorAll('button').forEach(b => b.onclick = () => post('/api/control', {mode: 'lock', idx: +b.dataset.i}));
+      <span></span><button data-i="${i}" class="${s.mode === 'lock' && i === s.idx ? 'locked' : ''}">${s.mode === 'lock' && i === s.idx ? 'locked' : 'lock'}</button></div>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () =>
+    post('/api/control', b.classList.contains('locked') ? {mode: 'sweep'} : {mode: 'lock', idx: +b.dataset.i}));
   $('#resume').style.display = s.mode === 'lock' ? '' : 'none';
   $('#sweepnote').textContent = s.pending ? `${s.pending} packet(s) still being captured` : '';
   drawAxis();
