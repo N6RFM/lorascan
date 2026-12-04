@@ -301,7 +301,7 @@ Caveats: the mapping of each channel to a specific NORAD object is by Doppler fi
 ### Second session: 2026-12-04 (Doppler fits, one station)
 
 Same station, 437.438 MHz slice plus the sweep, about 12 hours. Fits are `identify.py` on the whole log, counted as
-strong when the best object beats the runner-up several times over (rms in Hz) and, where possible, repeats on a second pass.
+strong only with at least 5 detections and a margin of 10x or more over the runner-up (rms in Hz), or the same answer on two passes; otherwise likely.
 The satellite's own frame counters and uptime (a reboot time can be read from them) separated satellites sharing a channel.
 
 | Channel (MHz) | Best fit | rms (runner-up) | Strength |
@@ -312,11 +312,11 @@ The satellite's own frame counters and uptime (a reboot time can be read from th
 | 437.24 | 2025-155H (64883) | 11.9 (297) | strong |
 | 437.32 | 2025-155V (64895) | 99.8, 9.6 (340, 111) | strong |
 | 436.55 (03:33 UTC pass) | Polytech Universe-3 (57191) | 3.1 (54) | strong |
-| 436.90 and 437.48 (03:45 UTC pass) | 2024-199AU (61777), on both channels at once | 11 and 11 (117, 225) | strong |
-| 436.99 | 2025-313V (67267) | 6.7 (160) | strong |
+| 436.90 and 437.48 (03:45 UTC pass) | 2024-199AU (61777), on both channels at once | 11 and 11 (117, 225) | likely (3 and 4 detections, one pass) |
+| 436.99 | 2025-313V (67267) | 6.7 (160) | likely (3 detections) |
 | 436.81 | 2025-313AA (67272), not Vladivostok-1 | 6.4 (324) | strong |
 | 437.06 | 2024-199AS (61775) | 3.9 (72) | strong |
-| 436.90 (05:05 UTC pass) | 2026-257F (101393) | 34.7 (336) | strong |
+| 436.90 (05:05 UTC pass) | 2026-257F (101393) | 34.7 (336) | likely (one pass; 7 detections, 9.7x margin) |
 | 436.55 (05:05 UTC pass) | 2026-257H (101395) | 79 (215) | likely |
 | 437.58 | 2026-257G (101394) | 42 (254) | likely |
 | 437.89 | 2026-257D (101391) | 60 (170) | likely |
