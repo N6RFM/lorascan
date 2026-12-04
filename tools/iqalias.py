@@ -2,14 +2,16 @@
 """Retry saved detection snippets at the same-slope alias settings (offline version of the live alias retry).
 
     .venv/bin/python tools/iqalias.py iq/det_0021_*.npy [more.npy ...]
-    .venv/bin/python tools/iqalias.py iq/                # every snippet in the folder that is not decoded yet
+    .venv/bin/python tools/iqalias.py iq/                # every snippet in the folder
 
 The detector cannot tell SF8/62.5k from SF10/125k or SF8/125k from SF10/250k (same chirp slope bw^2/2^sf).  A snippet is
 only 2*bw wide, so the alias must have the same or a narrower bandwidth: the snippet is cropped in frequency to 2*bw2 and
 decoded at SF2/bw2, with the carrier at the first guess, the first guess +/- bw2/2 (the detector's guess is only known
-modulo half a bandwidth).  Prints one line per attempt that decodes anything.
+modulo half a bandwidth).  Prints one line per attempt that decodes anything; a snippet that already decodes with a good CRC at its own
+settings is skipped.
 """
 import contextlib
+import functools
 import glob
 import io
 import json
@@ -20,6 +22,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import lora_decode  # noqa: E402
+
+print = functools.partial(print, flush=True)       # show progress even when redirected to a file
 
 
 def alias_settings(sf, bw):
@@ -42,7 +46,7 @@ def try_one(path):
     fs, bw, sf, f0 = float(meta["fs"]), int(meta["bw"]), int(meta["sf"]), float(meta["f_est_hz"])
     print(f"{os.path.basename(path)}  first guess {f0/1e6:.5f} MHz  detected SF{sf}/{bw/1e3:g}k")
     hits = 0
-    for sf2, bw2 in alias_settings(sf, bw):
+    for n, (sf2, bw2) in enumerate(alias_settings(sf, bw)):
         for off in (0.0, -bw2 / 2, bw2 / 2):
             if abs(off) + bw2 / 2 > fs / 2:
                 continue
@@ -59,6 +63,9 @@ def try_one(path):
                 hits += 1
                 print(f"  SF{sf2}/{bw2/1e3:g}k offset {off/1e3:+6.1f} kHz: CRC {'OK' if pk.crc_valid else 'bad'}, "
                       f"{len(pay)} bytes, head {pay[:12].hex()}")
+                if n == 0 and pk.crc_valid:                # decodes at its own settings: no alias needed
+                    print("  decodes at the detected settings, no alias needed")
+                    return
     if not hits:
         print("  nothing decodes at the same-slope settings")
 
