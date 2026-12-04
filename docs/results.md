@@ -79,6 +79,15 @@ ASCII `PV5` at bytes 13-15) and no CSTP fields. Fitted on their own they give 20
 frequency of 436.9052 MHz, the same channel centre as its 03:45 pass, with Starlink objects at equal rms that do not use LoRa
 on 436.9 MHz. Two bursts leave one degree of freedom, so this is a lead (weak), not an identification.
 
+### A second frame format: 130 bytes with a three-letter tag
+
+Several channels send 130-byte frames that are not CSTP: `XX nn 8m 0c ff ff 00 00 YY 00 ...`, then an ASCII tag at bytes 13-15,
+then zero padding. Byte 1 counts up. The tag differs per transmitter: `PV5` (436.90, 03:45 and 15:39-15:44 UTC passes), `Q34`
+(436.81, 04:12-04:18 UTC, the Doppler match for 67272) and `P1P` (437.48, 03:45 and 04:49 passes). So the 03:45 pass
+fit of 2024-199AU "on both channels" is probably two transmitters, either two satellites with near-identical orbits or two
+radios on one, since the tags differ. What the tags mean is not known. `classify.family` labels such frames `tag-XXX`. CSTP
+frames, by contrast, are on 437.06 (61775), matching its CSTP-2.2 name.
+
 ### Undecoded SF10/250k signals at 436.49 and 436.69
 
 Saved snippets from 01:28 (436.694 MHz), 03:15-03:19 (436.499, 436.489, 436.488 MHz) and 04:16 (436.679 MHz) decode to 143 bytes with a bad CRC, and the
