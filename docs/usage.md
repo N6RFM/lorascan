@@ -1,0 +1,63 @@
+# Using the scanner
+
+[← lorascan README](../README.md) · [all pages](../README.md#documentation)
+
+## Everyday commands
+
+Sweep the default plan (about five slices, 20 s each) and watch the UI:
+
+```bash
+python3 scan.py --spy HOST:5555 --gain 21 --elements active.json --lat 40.0 --lon -90.0 --alt 200
+```
+
+Sit on one slice so it gets all the airtime during a pass (a beacon every minute is easy to miss when sweeping):
+
+```bash
+python3 scan.py --spy HOST:5555 --gain 21 --centers 437.438 \
+    --elements active.json --lat 40.0 --lon -90.0 --alt 200 --save-iq iq
+```
+
+A few slices only: `--centers 435.79 437.438 --dwell 15`. Other useful flags:
+
+| Flag | Meaning |
+|---|---|
+| `--centers MHz [MHz ...]` | slice centres instead of the automatic plan |
+| `--dwell S` | seconds per slice (default 20) |
+| `--band LO HI` | band to cover in MHz (default 430 440) |
+| `--bw 62.5 125` / `--sf62 8-12` / `--sf125 8-10` | LoRa bandwidths (kHz) and spreading factors to look for |
+| `--max-len 255` | longest packet to wait for, bytes (PROVES frames are 252; do not set this low) |
+| `--implicit LEN` | implicit-header packets of LEN bytes |
+| `--save-iq DIR` | keep the IQ snippet of every detection for offline decoding experiments |
+| `--no-decode` | detect only |
+| `--invert-iq` | conjugate the IQ, if preambles look like down-chirps |
+| `--log FILE` | detection log (default `detections.jsonl`) |
+| `--port N` / `--host ADDR` | web UI address (default `0.0.0.0:8080`) |
+
+**Leaving it running overnight.** Stop the computer suspending, and use the heartbeat to prove it stayed up. Once a
+minute the scanner appends a line to `<log>-heartbeat.log` (`time center load rx_msps dropped_s det crc`):
+
+```bash
+tail -1 detections-heartbeat.log          # timestamp should be less than a minute old
+tail -5 scan.err                          # run with   2>scan.err   to keep softlora's chatter out of the terminal
+grep -c "same-slope alias" detections.jsonl
+```
+
+`load` should stay below about 0.8 and `dropped_s` should not keep growing. Do not run `identify.py` during a
+pass: it competes for CPU and the scanner will drop samples.
+
+## The web UI
+
+Waterfall of the current slice, a table of detections (time, frequency, SF/BW, SNR, decode state, payload, a "who"
+hint), slice status, and the load pill. The Detections toolbar:
+
+| Button | What it does |
+|---|---|
+| Copy report | a text report of clusters, CRC-ok frames and their decoded fields, ready to paste |
+| Report + identify | the same plus the Doppler identification (needs `--elements`, `--lat`, `--lon`) |
+| Copy CRC-ok hex | only the validated payloads |
+| Copy table / CSV | what is on screen / a spreadsheet file |
+| Log | download the raw `detections.jsonl` |
+| Clear view | empty the screen, keep the log |
+| Reset log... | archive the log to `<log>-<UTC time>.jsonl` and start a new one (asks twice) |
+
+The same data is at `/api/report[?identify=1]`, `/api/export.csv`, `/api/log` and `POST /api/clear`.

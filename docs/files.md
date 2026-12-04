@@ -1,0 +1,22 @@
+# Files
+
+[← lorascan README](../README.md) · [all pages](../README.md#documentation)
+
+| file | role |
+|---|---|
+| `scan.py` | entry point, CLI |
+| `engine.py` | reader/worker threads, sweep, dedupe, decode scheduling, log, heartbeat, events |
+| `lora_detect.py` | channelizer, dechirp detector, SFD refine, alias handling |
+| `lora_decode.py` | snippet to softlora, with the same-slope alias retry |
+| `spyserver.py` | spyserver client (INT16 / FLOAT / UINT8) |
+| `radios.py` | direct radio sources: native Airspy R2/Mini (libairspy via ctypes) and SoapySDR |
+| `simsource.py` | simulator + fake spyserver (`python3 simsource.py 5555`) |
+| `lora_tx.py` | synthetic modulator, adapted from softlora's test helpers |
+| `webui.py`, `static/index.html` | web UI, standard library only |
+| `classify.py` | frame decoders (CSTP telemetry, PROVES spacecraft IDs), channel hints, report/CSV builders |
+| `passes.py` | rise/peak/set times of catalog objects for your location |
+| `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
+| `tools/ident.sh`, `tools/clockcheck.py` | compact identification output; decode reality check |
+| `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
+| `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |
+| `test/` | detector, pipeline, classifier, radio and protocol tests; run each file directly, e.g. `python3 test/test_classify.py` (`selftest_decode.py` needs softlora) |

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Documentation split: the README is now a short overview and the detail lives in `docs/` (radios, usage, elements, identification, troubleshooting, how it works, results, verified, files).
+
 ## 0.1.0 (2026-12-04)
 
 First public release. Blind LoRa band scanner for 430-440 MHz, with offline satellite identification.
