@@ -200,6 +200,14 @@ def main(argv=None):
         dets = [d for d in dets if d.get("crc_ok")]
     elements = load_elements(a.elements, ts)
     print(f"{len(dets)} detections, {len(elements)} catalog objects", file=sys.stderr)
+    try:
+        import elemage
+        _ts = [d["_t"].timestamp() for d in dets]
+        _r = elemage.assess(a.elements, ref_times=_ts or None)
+        if _r["level"] != "ok":
+            print("WARNING: " + _r["text"], file=sys.stderr)
+    except Exception as e:                        # noqa: BLE001
+        print(f"(could not check element age: {e})", file=sys.stderr)
 
     for gi, g in enumerate(group_detections(dets), 1):
         t0, t1 = g[0]["_t"], g[-1]["_t"]
