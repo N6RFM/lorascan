@@ -69,6 +69,11 @@ def decode_cstp(p):
         d["utc"] = datetime.fromtimestamp(d["unix"], timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     except (OverflowError, OSError, ValueError):
         d["utc"] = "?"
+    d["clock_ok"] = 1.70e9 <= d["unix"] <= 2.0e9            # 2023-11 .. 2033; a frozen/unset clock is flagged
+    if not 5000 <= d["vbus_mv"] <= 16000 or d["uptime_s"] > 4000 * 86400:
+        # same header, different layout (e.g. Polytech Universe-3): offsets above do not apply
+        d.update(layout_differs=True)
+        return d
     batt, cell = u16(61), u16(65)
     if 5000 <= batt <= 9500 and 2500 <= cell <= 4500 and p[67] <= 100:      # telemetry-type frame
         d.update(batt_mv=batt, cell_mv=cell, batt_pct=p[67], temp_c=p[43])
@@ -76,7 +81,9 @@ def decode_cstp(p):
 
 
 def cstp_line(d):
-    s = (f"sat clock {d['utc']}Z  frame#{d['frame']}  resets {d['resets']}  up {d['uptime_s'] / 86400:.2f} d  "
+    if d.get("layout_differs"):
+        return f"CSTP-style header, frame#{d['frame']}; field layout differs from the CSTP-2/4 telemetry, not decoded"
+    s = (f"sat clock {d['utc']}Z{'' if d.get('clock_ok', True) else ' (clock not set)'}  frame#{d['frame']}  resets {d['resets']}  up {d['uptime_s'] / 86400:.2f} d  "
          f"Vbus {d['vbus_mv']} mV  Ibus {d['ibus_ma']} mA")
     if "batt_mv" in d:
         s += f"  batt {d['batt_mv']} mV  cell {d['cell_mv']} mV  {d['batt_pct']}%  {d['temp_c']} C"
