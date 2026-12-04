@@ -65,5 +65,7 @@ assert classify.proves_name(ta) == "Taygeta"
 assert classify.proves_name(bytes.fromhex("000000000012")) == "Alcyone"
 assert classify.proves_name(bytes.fromhex("000000000052")) == "Maia"
 assert classify.proves_name(bytes.fromhex("000000000033")) is None
+assert classify.proves_name(bytes.fromhex("000000000062")+b"x") == "SCID6?"
+assert classify.proves_name(b"\x01\x00\x00\x00\x00\x32") is None
 print("PROVES ids ok")
 print("OK")

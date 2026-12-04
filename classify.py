@@ -38,9 +38,12 @@ PROVES_SCID = {1: "Alcyone", 2: "Atlas", 3: "Electra", 4: "Taygeta", 5: "Maia"}
 
 
 def proves_name(payload):
-    """'Electra' etc. if the payload starts like a PROVES frame, else None."""
+    """'Electra' etc. if the payload starts like a PROVES frame, else None.
+    The first six bytes are 00 00 00 00 00 <SCID><2>: the high nibble of byte 5 is the spacecraft ID, so every
+    PROVES satellite is identifiable from one valid frame. A new SCID not in the table is reported as 'SCID<n>?'."""
     if payload and len(payload) >= 6 and payload[:5] == b"\x00" * 5 and payload[5] & 0x0F == 2:
-        return PROVES_SCID.get(payload[5] >> 4)
+        scid = payload[5] >> 4
+        return PROVES_SCID.get(scid) or ("SCID%d?" % scid)
     return None
 
 

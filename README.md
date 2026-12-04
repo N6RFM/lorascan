@@ -172,7 +172,7 @@ PROVES frames are 252 bytes, LoRa SF8, 125 kHz, near 437.4 MHz. The first six by
 | `00 00 00 00 00 42` | Taygeta |
 | `00 00 00 00 00 52` | Maia |
 
-The packet ID is the reliable identifier; public catalogues disagree about which NORAD number is which. The PROVES
+The high nibble of byte 5 is the spacecraft ID (SCID 1-5), so **each PROVES satellite is identified by one valid frame**, unlike the short tags in the CSTP-family frames, which are not IDs. An unlisted SCID is shown as `SCID<n>?`. The packet ID is the reliable identifier; public catalogues disagree about which NORAD number is which. The PROVES
 125 kHz decode path has not yet been confirmed on a real recording (see [What is verified](#what-is-verified)).
 
 ## Troubleshooting
