@@ -55,6 +55,43 @@ def attempts(opts):
     return algs
 
 
+ALIAS_ATTEMPTS = [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")]
+
+
+def alias_pairs(sf, bw):
+    """(sf, bw) pairs with the same chirp slope as the detected one (bw^2 / 2^sf), nearest first."""
+    out = []
+    for k in (-2, 2, -4, 4):
+        sf2, bw2 = sf + k, bw * (2.0 ** (k / 2))
+        if 5 <= sf2 <= 12 and 31250 <= bw2 <= 500000:
+            out.append((sf2, int(bw2)))
+    return out
+
+
+def _try(y, sf, bw, f_est, opts, algs, tried, label):
+    best = None
+    for alg, pre, mode in algs:
+        pfx = ("%s " % label) if label else ""
+        try:
+            settings = DecoderSettings(sync_algorithm=alg, decode_mode=mode)
+            dec = LoRaDecoder(sf=sf, bw=bw, fs=2 * bw, fc=f_est, preamble_len=pre,
+                              implicit_header=bool(opts.get("implicit")),
+                              crc_enabled=True, code_rate=int(opts.get("code_rate", 1)),
+                              payload_len=opts.get("payload_len"), settings=settings)
+            pkts = dec.decode_iq(y)
+        except Exception as e:
+            tried.append(f"{pfx}{alg}/{pre}/{mode}: {type(e).__name__}")
+            continue
+        ok = [p for p in pkts if getattr(p, "ok", False)]
+        tried.append(f"{pfx}{alg}/{pre}/{mode}: {len(ok)} pkt")
+        for p in ok:
+            if best is None or (p.crc_valid and not best[0].crc_valid):
+                best = (p, alg, pre, mode, sf, bw)
+        if best and best[0].crc_valid:
+            break
+    return best, ((best[4], best[5]) if best else None)
+
+
 def decode(iq, fs, slice_center, f_est, sf, bw, opts):
     """Returns a dict; never raises."""
     t0 = time.time()
@@ -79,30 +116,28 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
                                dtype="complex64", note="baseband centred on f_est, fs = 2*bw"), f)
         except Exception as e:              # noqa: BLE001
             out["save_error"] = str(e)
-    best = None
-    for alg, pre, mode in attempts(opts):
-        try:
-            settings = DecoderSettings(sync_algorithm=alg, decode_mode=mode)
-            dec = LoRaDecoder(sf=sf, bw=bw, fs=2 * bw, fc=f_est, preamble_len=pre,
-                              implicit_header=bool(opts.get("implicit")),
-                              crc_enabled=True, code_rate=int(opts.get("code_rate", 1)),
-                              payload_len=opts.get("payload_len"), settings=settings)
-            pkts = dec.decode_iq(y)
-        except Exception as e:
-            out["tried"].append(f"{alg}/{pre}/{mode}: {type(e).__name__}")
-            continue
-        ok = [p for p in pkts if getattr(p, "ok", False)]
-        out["tried"].append(f"{alg}/{pre}/{mode}: {len(ok)} pkt")
-        for p in ok:
-            if best is None or (p.crc_valid and not best[0].crc_valid):
-                best = (p, alg, pre, mode)
-        if best and best[0].crc_valid:
-            break
+    best, used = _try(y, sf, bw, f_est, opts, attempts(opts), out["tried"], None)
+    if used is None:
+        used = (sf, bw)
+    if (best is None or not best[0].crc_valid) and opts.get("alias", True):
+        # chirp slope is bw^2/2^sf: SF8/62.5k = SF10/125k = SF6/31k, SF8/125k = SF10/250k ...
+        # the detector cannot tell them apart, so retry the same-slope pairs
+        for sf2, bw2 in alias_pairs(sf, bw):
+            try:
+                y2 = extract_channel(iq, fs, slice_center, f_est, 2 * bw2)
+            except Exception:
+                continue
+            b2, u2 = _try(y2, sf2, bw2, f_est, opts, ALIAS_ATTEMPTS, out["tried"], "SF%d/%dk" % (sf2, bw2 // 1000))
+            if b2 is not None and (best is None or (b2[0].crc_valid and not best[0].crc_valid)):
+                best, used = b2, u2
+            if best is not None and best[0].crc_valid:
+                break
+    bw = used[1]
     out["ms"] = int((time.time() - t0) * 1000)
     if best is None:
         return out
-    p, alg, pre, mode = best
-    out.update(decoded=True, crc_ok=bool(p.crc_valid), sync=alg, preamble=pre, mode=mode,
+    p, alg, pre, mode, sf_u, bw_u = best
+    out.update(sf=sf_u, bw=bw_u, decoded=True, crc_ok=bool(p.crc_valid), sync=alg, preamble=pre, mode=mode,
                payload_hex=bytes(np.asarray(p.payload_bytes, dtype=np.uint8)).hex(),
                payload_text=p.payload_text or "",
                snr=None if p.snr_est is None else float(p.snr_est))

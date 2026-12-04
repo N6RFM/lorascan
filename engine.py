@@ -436,6 +436,10 @@ class Engine:
                          crc_ok=res["crc_ok"], snr=res.get("snr"), sync=res.get("sync"))
                 if res.get("f_hz"):
                     d["f_hz"], d["f_src"] = res["f_hz"], "decode"
+                if (res.get("sf"), res.get("bw")) not in ((None, None), (d["sf"], d["bw"])):
+                    d["note"] = "same-slope alias: detected SF%d/%dk, decoded SF%d/%dk" % (
+                        d["sf"], d["bw"] // 1000, res["sf"], res["bw"] // 1000)
+                    d["sf"], d["bw"] = res["sf"], res["bw"]
                 d["state"] = "decoded" if res["crc_ok"] else "crc_bad"
                 self.stats["n_dec"] += 1
                 self.stats["n_crc"] += 1 if res["crc_ok"] else 0

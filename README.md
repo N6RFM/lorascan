@@ -157,3 +157,10 @@ and false alarms, timing against ground truth, sweep and retune logic, the spyse
 loopback fake server, the web UI. Not verified: the spyserver client against a real server (the protocol
 constants come from the published header, the decimation-stage meaning and server retune latency are assumptions),
 and every call into softlora (`test/selftest_decode.py` is the check).
+
+## Same-slope alias retry
+
+A chirp's slope is BW^2 / 2^SF, so SF8/125k, SF10/250k and SF6/62.5k look identical to the dechirp
+detector. If the decode at the detected SF/BW has no valid CRC, `lora_decode.decode` retries the
+same-slope pairs (two attempts each). A hit updates the detection's SF/BW and adds the note
+"same-slope alias: detected SFx/yk, decoded SFx/yk". Turn it off with `decode["alias"] = False`.
