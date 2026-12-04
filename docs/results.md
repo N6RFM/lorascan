@@ -39,7 +39,7 @@ The satellite's own frame counters and uptime (a reboot time can be read from th
 | 436.99 | 2025-313V (67267) | 6.7 (160) | likely (3 detections) |
 | 436.81 | 2025-313AA (67272), not Vladivostok-1 | 6.4 (324) | strong |
 | 437.06 | 2024-199AS (61775) | 3.9 (72) | strong |
-| 436.90 (05:05 UTC pass) | 2026-257F (101393) | 34.7 (336) | likely (one pass; 7 detections, 9.7x margin) |
+| 436.90 (05:05 UTC pass) | 2026-257F (101393) | 35.6 (336) | likely (one pass; 7 detections, 9.4x margin, refit on that pass alone) |
 | 436.55 (05:05 UTC pass) | 2026-257H (101395) | 74 (216) | likely |
 | 437.58 | 2026-257G (101394), unconfirmed | 42 (254) | likely |
 | 437.89 (04:45 UTC pass) | Polytech Universe-5 (61745); clock set, rebooted 2026-12-03 23:51 | 26 (217) | likely (3 detections, 8x) |
@@ -62,6 +62,19 @@ The `seen:` entries in `classify.py` carry these as hints.
 at 15:46:47 UTC (#1899, uptime 6.56 d) differ by 747 frames in 38,096 s, 51.0 s per frame, with matching uptimes: one satellite.
 At 04:49-04:54 the same channel carried a different one (#497-502, uptime 4.61 d), so a fit across both is meaningless.
 Cut a log by pass with `tools/slice.py` before fitting.
+
+Fitting each 436.90 pass on its own (`tools/slice.py`, then `tools/ident.sh`):
+
+| UTC pass | detections | best fit (rms Hz) | runner-up (rms Hz) | result |
+|---|---|---|---|---|
+| 03:45-03:49 | 3 | 2024-199AU (9.4) | Starlink (155) | likely |
+| 04:49-04:54 | 12 | 2025-313AL (71.7) | 2026-052E (94.3) | not separable |
+| 05:05-05:11 | 7 | 2026-257F (35.6) | Starlink (336) | likely |
+| 15:39-15:46 | 3 | nothing (3,700) | | no fit |
+
+The 15:39 pass does not confirm 2026-257F by Doppler: the three detections span 436.886-436.915 MHz, wider than one
+signal can, so at least one first-frequency estimate is off by a half bandwidth, and no object fits. The counter tie above
+(#1899 continues #1145-1152 at 51.0 s per frame) stands on its own and does not rely on the fit.
 
 ### PROVES-Electra: the sequence byte
 
