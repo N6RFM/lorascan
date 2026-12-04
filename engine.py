@@ -470,6 +470,22 @@ class Engine:
         (t0, n0), (t1, n1) = h[0], h[-1]
         return (n1 - n0) / (t1 - t0) if t1 > t0 else 0.0
 
+    elem_check = None          # set by scan.py: callable returning elemage.assess(...)
+    _elem_cache = (0.0, None)
+
+    def elements_state(self):
+        """Age of the orbital elements, re-assessed every ten minutes (they age while the scanner runs)."""
+        if self.elem_check is None:
+            return None
+        t, v = self._elem_cache
+        if time.time() - t > 600.0:
+            try:
+                v = self.elem_check()
+            except Exception as e:                 # noqa: BLE001
+                v = dict(level="warn", days=None, n=0, text=f"elements check failed: {e}")
+            self._elem_cache = (time.time(), v)
+        return v
+
     def status(self):
         now = time.time()
         hop_s = self.hop / self.fs
@@ -481,7 +497,7 @@ class Engine:
             load=self.stats["proc_ms"] / 1000 / hop_s, pending=self.pending_n,
             n_det=self.stats["n_det"], n_dec=self.stats["n_dec"], n_crc=self.stats["n_crc"],
             retunes=self.stats["retunes"], uptime=now - self.stats["started"],
-            error=self.stats["last_error"],
+            error=self.stats["last_error"], elements=self.elements_state(),
             slices=[dict(center=c, obs_s=round(self.slice_obs_s[i], 1), hits=len(self.slice_hits[i]))
                     for i, c in enumerate(self.centers)])
 
@@ -500,6 +516,10 @@ class Engine:
         line = "%s center=%.3f load=%.2f rx_msps=%.2f dropped_s=%.1f det=%d crc=%d\n" % (
             iso(time.time())[:19] + "Z", st["center"] / 1e6, st["load"], st["rx_sps"] / 1e6,
             st["dropped_s"], st["n_det"], st["n_crc"])
+        el = st.get("elements")
+        if el and el.get("days") is not None:
+            line = line.rstrip("\n") + " elements_age=%.1fd%s\n" % (
+                el["days"], "" if el["level"] == "ok" else " " + el["level"].upper())
         try:
             with open(base + "-heartbeat.log", "a") as f:
                 f.write(line)

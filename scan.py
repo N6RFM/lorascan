@@ -147,6 +147,13 @@ def main(argv=None):
               f"({lora_decode.SOFTLORA_ERR})")
 
     e = eng.Engine(source, cfg)
+    if a.elements:
+        import elemage
+        e.elem_check = lambda: elemage.assess(a.elements)
+        r = e.elements_state()
+        print(("" if r["level"] == "ok" else "WARNING: ") + r["text"])
+        if r["level"] != "ok":
+            print("  refresh: " + elemage.REFRESH_HINT)
     ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt)
     webui.serve(e, ident, a.host, a.port)
     print(f"UI: http://{a.host if a.host != '0.0.0.0' else 'localhost'}:{a.port}/   log: {os.path.abspath(cfg.log_path)}")

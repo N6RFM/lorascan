@@ -90,6 +90,7 @@
 </header>
 <div class="banner" id="b-soft"></div>
 <div class="banner err" id="b-err"></div>
+<div class="banner" id="b-elem"></div>
 
 <main>
   <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
@@ -297,6 +298,9 @@ function onStatus(s) {
   pill('#p-drop', s.dropped_s.toFixed(1) + ' s', s.dropped_s > 0.5 ? 'bad' : '');
   pill('#p-det', s.n_det); pill('#p-dec', `${s.n_crc}`, s.n_crc ? 'ok' : '');
   $('#p-dec span').textContent = `CRC ok / ${s.n_dec} decoded`;
+  { const b = $('#b-elem'), el = s.elements;
+    if (el && el.level !== 'ok') { b.style.display = 'block'; b.textContent = el.text;
+      b.className = 'banner' + (el.level === 'stale' ? ' err' : ''); } else b.style.display = 'none'; }
   if (s.error) { $('#b-err').style.display = 'block'; $('#b-err').textContent = s.error; }
   const box = $('#slices'); const total = s.slices.reduce((a, x) => a + x.obs_s, 0) || 1;
   box.innerHTML = s.slices.map((x, i) => `

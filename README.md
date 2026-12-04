@@ -125,6 +125,13 @@ Nothing in lorascan downloads elements for you. The scanner reads the `--element
 - **Identification blurs.** The Doppler fit asks which orbit explains the frequency curve. With elements that are weeks off,
   neighbouring satellites in a train become indistinguishable, and a wrong match can look like a clean fit.
 
+lorascan warns you when the elements are old (median epoch 3 days or more is a warning, 7 days or more is "stale"):
+
+- `scan.py` prints it at startup and re-checks every ten minutes while it runs; the web UI shows a banner, and the heartbeat
+  log gets `elements_age=4.2d WARN` (or `STALE`) on each line.
+- `identify.py` and the Report + identify button measure the age against the *detections*, not today, so a file from the
+  day of the pass is fine for that pass. `python3 elemage.py active.json` checks a file by hand.
+
 Refresh with a download that cannot replace a good file with a bad one, and keep a dated copy:
 
 ```bash
