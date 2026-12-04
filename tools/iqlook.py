@@ -33,8 +33,10 @@ def main():
     f0 = float(meta["f_est_hz"])
     f, p = spectrum(y, fs)
     floor = float(np.percentile(p, 20))
-    k = max(1, int(5e3 / (f[1] - f[0])))
+    k = max(1, int(15e3 / (f[1] - f[0])))                      # 15 kHz smoothing: a signal is a wide, flat block
     ps = np.convolve(p, np.ones(k) / k, mode="same")
+    top = float(np.percentile(ps, 80))
+    thr = floor + 0.5 * max(top - floor, 3.0)                  # halfway between noise and signal level
     print(f"{os.path.basename(path)}  first-guess centre {f0/1e6:.5f} MHz  fs {fs/1e3:.0f} kHz  {len(y)/fs:.2f} s  SF{sf}/{bw/1e3:.0f}k")
     print("\noffset from the first guess (kHz), dB above the noise floor:")
     for lo in range(-120, 120, 10):
@@ -43,7 +45,7 @@ def main():
         d = 10 * np.log10(v) - floor
         print(f"  {lo:+4d}..{lo+10:+4d}  {d:5.1f} dB  " + "#" * max(0, int(d * 1.5)))
     # the widest contiguous run of bins well above the floor is the signal (isolated edge bumps are ignored)
-    idx = np.where(ps > floor + 8)[0]
+    idx = np.where(ps > thr)[0]
     runs = np.split(idx, np.where(np.diff(idx) > 1)[0] + 1) if len(idx) else []
     runs = [r for r in runs if len(r) > 10]
     if runs:
