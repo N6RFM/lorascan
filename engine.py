@@ -482,8 +482,25 @@ class Engine:
                     for i, c in enumerate(self.centers)])
 
     def _status(self):
+        last_hb = 0.0
         while not self.stop.wait(1.0):
-            self.bus.publish(self.status())
+            st = self.status()
+            self.bus.publish(st)
+            if time.time() - last_hb >= 60.0:
+                last_hb = time.time()
+                self._heartbeat(st)
+
+    def _heartbeat(self, st):
+        """One line a minute: proves the scanner was running and keeping up at that moment."""
+        base, _ = os.path.splitext(self.cfg.log_path)
+        line = "%s center=%.3f load=%.2f rx_msps=%.2f dropped_s=%.1f det=%d crc=%d\n" % (
+            iso(time.time())[:19] + "Z", st["center"] / 1e6, st["load"], st["rx_sps"] / 1e6,
+            st["dropped_s"], st["n_det"], st["n_crc"])
+        try:
+            with open(base + "-heartbeat.log", "a") as f:
+                f.write(line)
+        except OSError:
+            pass
 
     def snapshot(self):
         with self.lock:
