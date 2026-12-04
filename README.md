@@ -44,6 +44,7 @@ Open <http://localhost:8080/>. With a radio:
 python3 scan.py --spy 192.168.1.50:5555 --gain 21                       # Airspy R2 behind a spyserver
 python3 scan.py --radio r2 --gain 15                                    # Airspy R2 on this computer
 python3 scan.py --radio mini --gain 15                                  # Airspy Mini on this computer
+python3 scan.py --radio soapy --soapy-args driver=airspy --gain 15      # any SoapySDR radio (see docs/radios.md)
 ```
 
 Add `--elements active.json --lat 40.0 --lon -90.0 --alt 200` (your own position, metres) to enable the
