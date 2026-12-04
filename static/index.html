@@ -257,6 +257,7 @@ function rowHtml(d) {
 }
 let selected = null;
 const marked = new Set();
+let loadingSnapshot = false;
 function upsert(d) {
   const isNew = !dets.has(d.id);
   dets.set(d.id, d);
@@ -271,7 +272,9 @@ function upsert(d) {
   tr.innerHTML = rowHtml(d);
   // Paint the band-map dot once the detection is final: its first frequency is only the coarse channel estimate,
   // and a dot cannot be moved after it is drawn. (A rough first estimate used to leave a stray dot up to a bin away.)
-  if (cfg && !marked.has(d.id) && !['detected', 'decoding'].includes(d.state)) { marked.add(d.id); mark(d); }
+  if (cfg && !marked.has(d.id) && !['detected', 'decoding'].includes(d.state)) {
+    marked.add(d.id); if (!loadingSnapshot) mark(d);       // history loaded on a page refresh has no row to sit in
+  }
   if (selected === d.id) showDetail(d);
   $('#dcount').textContent = `${dets.size} shown`;
 }
@@ -392,7 +395,7 @@ function snapshot(ev) {
     b.textContent = 'softlora is not importable here, so detections are not decoded. Install it with: pip install softlora  (' + ev.softlora_err + ')';
   }
   dets.clear(); $('#dets').innerHTML = '';
-  ev.dets.forEach(upsert);
+  loadingSnapshot = true; try { ev.dets.forEach(upsert); } finally { loadingSnapshot = false; }
   onStatus(ev.status);
 }
 function connect() {
