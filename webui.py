@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import classify
+import identhint
 import satnogs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -160,7 +161,8 @@ def make_handler(engine, ident):
                              ratio=rec.get("ratio") or 1.0, snr=rec.get("snr"), crc_ok=rec.get("crc_ok"),
                              payload_hex=rec.get("payload_hex"), payload_text=rec.get("payload_text"),
                              state=rec.get("state") or "detected", note=rec.get("note"), history=True)
-                    d["who"] = classify.quick_label(d)
+                    d["who"] = identhint.refine(os.path.dirname(os.path.abspath(engine.cfg.log_path)),
+                                                classify.quick_label(d), d)
                 except Exception:                                  # noqa: BLE001
                     continue
                 rows.append(d)
