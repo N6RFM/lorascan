@@ -46,4 +46,10 @@ csv = subprocess.run([sys.executable, os.path.join(HERE, "tools", "tianqi_sat.py
                       "--elements", os.path.join(d, "el.txt"), "--lat", "32.94", "--lon", "-97.13", "--csv"],
                      capture_output=True, text=True).stdout.splitlines()
 assert len(csv) == 6 and csv[0].startswith("TIANQI-37,20") and csv[0].endswith(full[0]) and csv[0].count(",") == 4, csv[0]
+b7 = subprocess.run([sys.executable, os.path.join(HERE, "tools", "tianqi_sat.py"), "--byte7", "40", "29", "--detections",
+                     os.path.join(d, "det.jsonl"), "--elements", os.path.join(d, "el.txt"), "--lat", "32.94", "--lon", "-97.13"],
+                    capture_output=True, text=True)
+assert b7.returncode == 0, b7.stderr
+assert "byte 7 = 40 (0x28): 6 CRC-ok frames; TIANQI-37" in b7.stdout and "TQ-37:" in b7.stdout, b7.stdout
+assert "byte 7 = 29: no CRC-ok frames" in b7.stdout
 print("tianqi_sat OK")

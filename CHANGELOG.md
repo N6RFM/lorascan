@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The live Tianqi label for a frame that cannot be named read "Tianqi sat #29", which looked like TIANQI-29 although 29 is the byte-7 value. It now reads "Tianqi byte 7=29 (unnamed)". tools/tianqi_sat.py takes `--byte7 N` to list the frames behind such a label, with the elevation of each candidate satellite.
+
 - tools/tianqi_sat.py: every logged frame of named Tianqi satellites with receive time, frequency, SNR, the clock and the satellite's elevation, azimuth and range at that moment, and the whole frame in hex; `--csv` gives one satellite,UTC,MHz,SNR,hex line per frame.
 
 ## 0.3.2 (2026-12-05)

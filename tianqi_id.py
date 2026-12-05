@@ -128,16 +128,16 @@ class Tianqi:
 
     def name(self, sid):
         """'TIANQI-18' (confirmed: one candidate over two or more passes), 'TIANQI-17?' (one candidate, one pass),
-        'TIANQI-27|35' (neighbours), or 'Tianqi sat #18' when it cannot be said."""
+        'TIANQI-27|35' (neighbours), or 'Tianqi byte 7=18 (unnamed)' when it cannot be said (18 is the byte value, not a satellite number)."""
         s = self.state.get(sid)
         c = self.candidates(sid)
         if not c:
-            return f"Tianqi sat #{sid}"
+            return f"Tianqi byte 7={sid} (unnamed)"
         if len(c) == 1:
             return f"TIANQI-{c[0]}" + ("" if s["passes"] >= 2 else "?")
         if len(c) <= 3:
             return "TIANQI-" + "|".join(str(n) for n in c) + ("" if s["passes"] >= 2 else "?")
-        return f"Tianqi sat #{sid}"
+        return f"Tianqi byte 7={sid} (unnamed)"
 
     def label(self, pb, t):
         """Short label for the live table.  Records the frame as a side effect (once)."""
