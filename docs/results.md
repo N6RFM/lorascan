@@ -111,7 +111,7 @@ Several channels send 130-byte frames that are not CSTP: `XX nn 8m 0c ff ff 00 0
 then zero padding. Byte 1 counts up. The tag differs per transmitter: `PV5` (436.90, 03:45 and 15:39-15:44 UTC passes), `Q34`
 (436.81, 04:12-04:18 UTC, the Doppler match for 67272) and `P1P` (437.48, 03:45 and 04:49 passes). So the 03:45 pass
 fit of 2024-199AU "on both channels" is probably two transmitters, either two satellites with near-identical orbits or two
-radios on one, since the tags differ. What the tags mean is not known. `classify.family` labels such frames `tag-XXX`. CSTP
+radios on one, since the tags differ. What the tags mean is not known; the first byte of these frames looks like a satellite number instead (see the open items in identification.md and `tools/firstbyte.py`). `classify.family` labels such frames `tag-XXX`. CSTP
 frames, by contrast, are on 437.06 (61775), matching its CSTP-2.2 name.
 
 ### PROVES-Electra: the sequence byte
