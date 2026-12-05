@@ -382,16 +382,6 @@ def annotate(results, db, tg=None):
         lora = [i for i, row in enumerate(r["rows"]) if lora_ok(row) and row["rms"] <= RMS_DB_MAX]
         best = r["rows"][0]
         r["fmt"] = ""
-        pin = known_match(r["fmid"], [f.get("hex") for f in r.get("frames", [])])
-        pins = [i for i, row in enumerate(r["rows"]) if pin and row["norad"] in pin[0] and row["rms"] <= RMS_PIN_MAX]
-        if pins and r["grade"] not in ("identified", "unlisted", "mismatch"):
-            pins.sort(key=lambda i: r["rows"][i]["rms"])
-            r["was"], r["grade"], r["best"] = r["grade"], "dbresolved", pins[0]   # the channel list names it, the Doppler allows it
-            names = " / ".join(r["rows"][i]["name"] for i in pins)
-            r["why"] = (f"known for this channel: {pin[1]}" if pin[1] else "known for this channel") \
-                + (f" (one of {names})" if len(pins) > 1 else "")
-            r["alts"] = [r["rows"][i]["norad"] for i in pins]
-            lora = pins[:1]
         if r["grade"] == "probable" and lora_ok(best):
             r["was"], r["grade"] = "probable", "identified"      # a listed LoRa satellite on a good fit counts as verified
         if r["grade"] == "identified":
@@ -401,6 +391,16 @@ def annotate(results, db, tg=None):
             r["grade"], r["best"] = "dbresolved", lora[0]
         elif r["grade"] == "probable" and not lora_ok(best):
             r["was"], r["grade"] = "probable", "unlisted"
+        pin = known_match(r["fmid"], [f.get("hex") for f in r.get("frames", [])])
+        pins = [i for i, row in enumerate(r["rows"]) if pin and row["norad"] in pin[0] and row["rms"] <= RMS_PIN_MAX]
+        if pins and r["grade"] == "ambiguous":   # only what the normal checks left open
+            pins.sort(key=lambda i: r["rows"][i]["rms"])
+            r["was"], r["grade"], r["best"] = r["grade"], "dbresolved", pins[0]   # the channel list names it, the Doppler allows it
+            names = " / ".join(r["rows"][i]["name"] for i in pins)
+            r["why"] = (f"known for this channel: {pin[1]}" if pin[1] else "known for this channel") \
+                + (f" (one of {names})" if len(pins) > 1 else "")
+            r["alts"] = [r["rows"][i]["norad"] for i in pins]
+            lora = pins[:1]
         if r["grade"] in ("identified", "dbresolved"):
             # a name from the lists is only believed when the frames and the modem settings fit it as well
             b = r["rows"][r["best"]]
