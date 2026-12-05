@@ -21,12 +21,19 @@ open(kf, "w").write(json.dumps(dict(sats=[
     dict(mhz=436.550, norad=[57191, 101395], note="pair"),
     dict(mhz=436.100, norad=[5], note="channel only"),
     dict(norad=[9]), dict(mhz=1.0, norad=[])])))
-assert I.load_known(kf) == 3 and I.KNOWN_TAG
-tag = I.KNOWN_TAG
-assert I.load_known(os.path.join(tempfile.mkdtemp(), "none.json")) == 0 and I.KNOWN_TAG == ""   # missing file: no entries
+assert I.load_known(kf) == 3 and I.known_tag(436.55e6) and I.known_tag(437.9e6) == ""
+tag = I.known_tag(436.55e6)
+assert I.load_known(os.path.join(tempfile.mkdtemp(), "none.json")) == 0 and I.known_tag(436.55e6) == ""   # missing file: no entries
 open(kf + "x", "w").write("not json")
 assert I.load_known(kf + "x") == 0
-assert I.load_known(kf) == 3 and I.KNOWN_TAG == tag
+assert I.load_known(kf) == 3 and I.known_tag(436.55e6) == tag
+# editing one entry changes the cache key only of the passes on its channel
+g1 = [dict(sf=8, bw=62500, _t=datetime(2026, 12, 5, tzinfo=timezone.utc), f_hz=436.55e6)]
+g2 = [dict(sf=8, bw=62500, _t=datetime(2026, 12, 5, tzinfo=timezone.utc), f_hz=437.9e6)]
+k1, k2 = I.group_key(g1), I.group_key(g2)
+I.KNOWN.append(dict(mhz=436.55, tol=12000.0, prefix="", norad=[7], note=""))
+assert I.group_key(g1) != k1 and I.group_key(g2) == k2
+I.load_known(kf)
 F = 436.1075e6
 assert I.known_match(F, [K, K, "00027ec03e00"]) == ([67264], "KOSAR 1.5")                  # layout entry wins
 assert I.known_match(F, [K, "00027ec03e00", "00027ec03e01"]) == ([5], "channel only")       # layout not in most frames
