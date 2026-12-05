@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/iqrescue.py --out` writes detection-format records (time from the snippet name, refined frequency, SNR) so rescued frames can go straight into `tools/ident.sh`.
 - Web UI: the Detail panel has a Close button; Esc or clicking the selected row again also closes it.
 - LDRO decode: when an SF10 or higher packet fails its CRC the decoder retries with low data rate optimisation forced on (`lora_ldro.py`; softlora has the pieces but never enables them). Tianqi satellites send SF10/125k at 400.265 MHz this way. `tools/iqrescue.py --ldro` does the same offline; the detection note reads "LDRO on". Hint added for the Tianqi channel.
 - `tools/iqrescue.py` (one sync algorithm by default, `--jobs`, `--verbose`, `--limit`, `--ldro`; prints what the header says and the CRC sent versus computed): retries CRC-bad snippets with a timing (ppm) and fractional-bin grid to rescue frames from transmitters with a clock error; prints the timing that worked and a payload consensus.

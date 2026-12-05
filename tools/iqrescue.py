@@ -24,8 +24,10 @@ import io
 import json
 import os
 import sys
+import re
 import time
 from collections import Counter
+from datetime import datetime, timezone
 
 import numpy as np
 from scipy.interpolate import CubicSpline
@@ -82,6 +84,15 @@ def header_info(pk):
     return out
 
 
+def file_time(path):
+    """UTC of the detection from the snippet name det_0016_20261204T230134_SF10_BW125000 (whole seconds; +0.5 s)."""
+    m = re.search(r"(\d{8})T(\d{6})", os.path.basename(path))
+    if not m:
+        return None
+    t = datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+    return t.timestamp() + 0.5
+
+
 def rescue(path, quick, algs, verbose=False, ldro=False):
     meta = json.load(open(path[:-4] + ".json"))
     y = np.load(path).astype(np.complex64)
@@ -103,7 +114,11 @@ def rescue(path, quick, algs, verbose=False, ldro=False):
             info = header_info(pk)
         no_crc = False          # a header that claims "no CRC" is far more often a misread header than a real one
         if pk.crc_valid:
-            return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=ppm, off_hz=off,
+            fo = getattr(pk, "freq_offset_hz", None)
+            f_hz = f0 + fo if fo is not None and abs(fo) < bw / 2 else f0
+            return dict(file=os.path.basename(path), f_hz=f_hz, t=file_time(path), sf=sf, bw=bw, ppm=ppm, off_hz=off,
+                        snr=None if getattr(pk, "snr_est", None) is None else float(pk.snr_est), crc_ok=True,
+                        state="decoded", note="LDRO on" if ldro else None,
                         payload_hex=bytes(np.asarray(pk.payload_bytes, dtype=np.uint8)).hex(),
                         alg="%s/%s" % (best[1], best[3]), no_crc=bool(no_crc and not pk.crc_valid), header=info)
         nbad += 1
@@ -173,8 +188,11 @@ def main():
         print("  varying bytes:", " ".join(var) if var else "none")
     if a.out and got:
         with open(a.out, "w") as f:
-            for g in got:
-                f.write(json.dumps(g) + "\n")
+            for g in sorted(got, key=lambda g: g.get("t") or 0):
+                rec = dict(g)
+                if rec.get("t") is not None:           # identify.py reads "t" as epoch seconds or an ISO string
+                    rec["iso"] = datetime.fromtimestamp(rec["t"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+                f.write(json.dumps(rec, default=lambda o: o.item() if hasattr(o, "item") else str(o)) + "\n")
         print("wrote", a.out)
 
 
