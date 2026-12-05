@@ -209,4 +209,12 @@ assert r["ok"], r
 sj.thread.join(5)
 assert seen == [[(98765, 2)]], seen
 S.cached_resolver, S.upload = real_cr, real_up
+# after an upload everything is "uploaded earlier": say so, not "no positively identified satellites"
+alldone = [dict(norad=64882, our_norad=64882, name="2025-155G", how="Doppler fit", frames=[], skipped=14, sat_id="X",
+                db_name="CSTP-4.3", note="", ok=True, reason="", alts=[], alt_frames=0, alt_other=0)]
+td, nd = S.preview_text(alldone, "N6RFM/5", 32.94, -97.13)
+assert nd == 0 and "Nothing new to send: all 14 frame(s)" in td and "no positively identified" not in td and "uploaded" in td, td
+alldone[0]["frames"] = [("2026-12-05T01:00:00.000Z", "aa")]
+tn, nn = S.preview_text(alldone, "N6RFM/5", 32.94, -97.13)
+assert nn == 1 and "1 new frame(s)" in tn and "14 frame(s) were uploaded earlier" in tn, tn
 print("satnogs OK")
