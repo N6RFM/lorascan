@@ -96,6 +96,22 @@ def main():
                   f"{below} below the horizon")
         else:
             print(f"  0x{sid:02x} = {sid}: {len(v)} frames {t0:%H:%M}..{t1:%H:%M} UTC, no TIANQI-{sid} in the elements")
+    candidates(per, tq, ts, obs, elev)
+
+
+def candidates(per, tq, ts, obs, elev):
+    """For each byte-7 value: the TIANQI satellites that were above the horizon at EVERY frame carrying it."""
+    print("\nwhich TIANQI was above the horizon at every frame of each byte-7 value (min elevation, deg):")
+    for sid in sorted(per):
+        v = per[sid]
+        ok = []
+        for n, lst in tq.items():
+            els = [max(elev(s, r["t"]) for _, s in lst) for r in v]
+            if min(els) >= -2.0:
+                ok.append((min(els), n, [norad for norad, _ in lst][0]))
+        ok.sort(reverse=True)
+        txt = ", ".join(f"TIANQI-{n} ({m:.0f})" for m, n, _ in ok[:4]) or "none"
+        print(f"  byte 7 = {sid:2d} (0x{sid:02x}), {len(v):2d} frames: {txt}")
 
 
 if __name__ == "__main__":
