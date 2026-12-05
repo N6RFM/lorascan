@@ -55,6 +55,7 @@
   @keyframes pulse { 50% { opacity:.55; } }
   .hidebad tr.bad { display:none; }
   #b-hidebad.on { background:#1f6f43; color:#fff; }
+  #loadbar button[data-h].on { background:#1f6f43; color:#fff; border-color:#2f9d63; }
   .payload { max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .dim { color:var(--dim); }
   .side { display:flex; flex-direction:column; gap:14px; }
@@ -494,7 +495,9 @@ document.querySelectorAll('#loadbar [data-h]').forEach(b => b.onclick = () => {
   const n = new Date(), h = +b.dataset.h;
   $('#l-to').value = utcInput(new Date(n.getTime() + 60000));
   $('#l-from').value = h ? utcInput(new Date(n.getTime() - h * 3600e3)) : utcInput(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())));
+  document.querySelectorAll('#loadbar [data-h]').forEach(x => x.classList.toggle('on', x === b));
 });
+['#l-from', '#l-to'].forEach(i => $(i).addEventListener('input', () => document.querySelectorAll('#loadbar [data-h]').forEach(x => x.classList.remove('on'))));
 $('#l-go').onclick = async () => {
   const f = $('#l-from').value, t = $('#l-to').value, m = $('#l-msg');
   if (!f || !t) { m.textContent = 'Pick both times (UTC).'; return; }
