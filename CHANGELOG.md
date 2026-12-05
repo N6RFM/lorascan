@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review page: each named satellite is now cross-checked live against the SatNOGS DB and the TinyGS list and shown by the name people know it by (TinyGS or SatNOGS name; the catalogue designation such as 2025-155G is a separate column). A "cross-check" column says why it is or is not trusted: SatNOGS lists LoRa at the heard frequency and/or TinyGS tracks it (green); SatNOGS lists other modes only, files it under another id, lists no transmitter, or lists it as decayed (amber); not in the SatNOGS DB (red). "Tick cross-checked OK with unsent frames" ticks only the green ones.
+
 - The scanner page is lighter: the Identify and SatNOGS panels moved to the Review page, which now also holds Update/Upload elements, the identification output (summary, per-group detail, Copy, Clear) and the SatNOGS Copy/Clear buttons. The scanner page keeps a single "Open Review & submit" button. Links no longer turn purple when visited.
 
 - New page **/review** ("Review & submit" link in the Identify panel): every satellite the last Identify run named, with passes, detections, frames, sent and unsent counts; click one for its passes, frames (hex, sent or not), optionally every detection and the passes where it was only a candidate; copy or download its frames as CSV; an "All passes" tab with every fitted pass and its best candidates; Identify with Stop; and SatNOGS preview and upload for just the satellites you tick. Behind it: `review.py`, `/api/review/*`, and `only` on the SatNOGS preview/upload calls.

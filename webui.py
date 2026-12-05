@@ -144,7 +144,13 @@ def make_handler(engine, ident):
             rv = review.Review(os.path.dirname(os.path.abspath(engine.cfg.log_path)))
             try:
                 if path == "/api/review/sats":
-                    return self._send(200, json.dumps(rv.sats()))
+                    sats = rv.sats()
+                    nf = sjob._namefind(engine)                    # loads the SatNOGS DB (cached) as a side effect
+                    xc = review.crosscheck(sats, {s["norad"]: s["freqs"] for s in sats}, sjob.db, sjob.tinygs(engine), nf)
+                    for s in sats:
+                        s["x"] = xc[int(s["norad"])]
+                        s["listed"] = s["x"]["listed"]
+                    return self._send(200, json.dumps(sats))
                 if path == "/api/review/passes":
                     return self._send(200, json.dumps(rv.passes()))
                 if path == "/api/review/sat":
@@ -259,6 +265,18 @@ class SatnogsJob:
                 self.db = None
             self.db_t = time.time()
         return satnogs.name_finder(self.db) if self.db is not None else None
+
+    def tinygs(self, engine):
+        """The TinyGS satellite list (cached next to the log, reloaded hourly), or None."""
+        if getattr(self, "tg", None) is None or time.time() - getattr(self, "tg_t", 0) > 3600:
+            try:
+                import tinygs_list
+                t = tinygs_list.TinyGS(os.path.dirname(os.path.abspath(engine.cfg.log_path)))
+                self.tg = t if t.load() else None
+            except Exception:                                   # noqa: BLE001
+                self.tg = None
+            self.tg_t = time.time()
+        return self.tg
 
     def _batches(self, engine, ident, alt=None, only=None):
         keys = satnogs.load_ledger(ledger_path(engine))

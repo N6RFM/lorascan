@@ -74,7 +74,7 @@ class Review:
                             sat_id=g0.get("sat_id", ""), grades=sorted({g["grade"] for g in gs}), passes=len(gs),
                             dets=sum(g["n"] for g in gs), frames=len(fr), sent=sent, unsent=len(fr) - sent,
                             first=min([t for t in times if t] or [""]), last=max([t for t in ends if t] or [""]),
-                            f_min=min(g["f_mhz"] for g in gs), f_max=max(g["f_mhz"] for g in gs),
+                            f_min=min(g["f_mhz"] for g in gs), f_max=max(g["f_mhz"] for g in gs), freqs=[g["f_mhz"] for g in gs],
                             rms=min(g["rms"] for g in gs)))
         return sorted(out, key=lambda s: s["name"].lower())
 
@@ -146,3 +146,61 @@ class Review:
                     lines.append(f"{s['name']},{_pt(f['t']).strftime('%Y-%m-%d %H:%M:%S')},{mhz:.4f},{snr},"
                                  f"{'yes' if f['sent'] else 'no'},{f['hex']}")
         return "\n".join(lines) + "\n"
+
+
+def _object_name(n):
+    return str(n or "").lower().startswith("object ")
+
+
+def crosscheck(sats, freqs, db, tg, namefind=None):
+    """Check every named satellite against the SatNOGS DB and the TinyGS list.
+    sats: Review.sats(); freqs: {norad: [MHz of each pass]}; db: loaded SatnogsDB or None; tg: loaded TinyGS or None;
+    namefind: satnogs.name_finder(db) or None.  Returns {norad: dict(code, text, listed, db_name, sat_id, alts)} where
+    code is ok (SatNOGS lists LoRa there, or TinyGS tracks it), other (SatNOGS lists other modes only), alt (the DB files
+    it under another id), absent, none (no transmitter listed), decayed or unknown."""
+    rank = {"lora": 0, "lora-inactive": 1, "other": 2, "none": 3, "absent": 4, "unknown": 5}
+    out = {}
+    for s in sats:
+        n = int(s["norad"])
+        v = dict(code="unknown", text="SatNOGS DB not loaded", listed=s["name"], db_name="", sat_id="", alts=[], tinygs="")
+        have_db = db is not None and getattr(db, "loaded", False)
+        dbname = sat_id = state = ""
+        best = dict(status="unknown", text="")
+        if have_db:
+            dbname, sat_id, state = db.name(n)
+            for f in freqs.get(n) or [s["f_min"]]:
+                d = db.lora_near(n, f * 1e6)
+                if rank.get(d["status"], 5) < rank.get(best["status"], 5):
+                    best = d
+        t = dict(listed=False, name="")
+        if tg is not None and getattr(tg, "loaded", False):
+            t = tg.find(n, s["name"], dbname)
+        v.update(db_name=dbname, sat_id=sat_id, tinygs=t["name"] if t.get("listed") else "")
+        v["listed"] = (t["name"] if t.get("listed") and t.get("name") else
+                       dbname if dbname and not _object_name(dbname) else s["name"])
+        alts = []
+        if have_db and namefind and best["status"] in ("absent", "none"):
+            alts = [a for a in namefind([x for x in (s["name"], dbname, v["tinygs"]) if x], n) if not a["follows"]]
+        v["alts"] = alts
+        part = []
+        if best["status"] in ("lora", "lora-inactive"):
+            part.append("SatNOGS " + best["text"])
+        if t.get("listed"):
+            part.append("TinyGS")
+        if have_db and str(state).lower() in ("re-entered", "decayed"):
+            v.update(code="decayed", text="SatNOGS lists it as decayed / re-entered")
+        elif part:
+            v.update(code="ok", text="listed: " + " + ".join(part))
+        elif not have_db and not t.get("listed"):
+            pass
+        elif best["status"] == "other":
+            v.update(code="other", text="SatNOGS lists other modes only: " + best["text"].replace("listed: ", ""))
+        elif alts:
+            v.update(code="alt", text="SatNOGS files it under another id: " +
+                     ", ".join(f"{a['use_id']} '{a['db_name']}'" for a in alts[:3]))
+        elif best["status"] == "none":
+            v.update(code="none", text="in SatNOGS (" + (dbname or "?") + "), no transmitter listed")
+        elif best["status"] == "absent":
+            v.update(code="absent", text="not in the SatNOGS DB under this NORAD id")
+        out[n] = v
+    return out

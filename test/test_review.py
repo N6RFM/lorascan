@@ -38,6 +38,35 @@ assert rv.candidate_passes(61747)[0]["rank"] == 2 and len(rv.passes()) == 1
 csv = rv.csv([61747]).splitlines()
 assert len(csv) == 3 and csv[1].endswith(",yes," + dets[0]["payload_hex"]) and ",437.7860,-8.5,yes," in csv[1], csv
 
+class FakeDB:
+    loaded = True
+    sats = {}
+    def __init__(self):
+        self.names = {61747: ("Polytech Universe-4", "AAA", "alive"), 70001: ("Object G", "BBB", "alive"),
+                      70002: ("Gone-1", "CCC", "re-entered"), 70003: ("Quiet-1", "DDD", "alive")}
+        self.modes = {61747: dict(status="lora", text="LoRa 437.786 MHz", sf=9, bw=125000), 70001: dict(status="other", text="listed: FM 401.315 (no LoRa here)")}
+    def name(self, n): return self.names.get(int(n), ("", "", ""))
+    def lora_near(self, n, f):
+        if int(n) in self.modes: return self.modes[int(n)]
+        return dict(status="none", text="no transmitter listed") if int(n) in self.names else dict(status="absent", text="not in the SatNOGS DB")
+
+
+class FakeTG:
+    loaded = True
+    def find(self, n, *names): return dict(listed=True, name="SATDOS-X", how="name") if int(n) == 70003 else dict(listed=False, name="", how="")
+
+
+mk = lambda n, name, f: dict(norad=n, name=name, f_min=f, f_max=f, freqs=[f])
+xs = review.crosscheck([mk(61747, "2025-100A", 437.786), mk(70001, "2025-155G", 401.315), mk(70002, "GONE", 437.0),
+                        mk(70003, "QUIET", 437.0), mk(70004, "2025-313AE", 436.9), mk(70005, "2025-313AF", 435.8)],
+                       {}, FakeDB(), FakeTG(),
+                       lambda names, our, expect=None: [dict(use_id=98423, sat_id="E", db_name="Object AF", follows=None)] if int(our) == 70005 else [])
+assert xs[61747]["code"] == "ok" and xs[61747]["listed"] == "Polytech Universe-4" and "LoRa 437.786" in xs[61747]["text"], xs[61747]
+assert xs[70001]["code"] == "other" and xs[70001]["listed"] == "2025-155G", xs[70001]       # "Object G" is not a name
+assert xs[70002]["code"] == "decayed" and xs[70003]["code"] == "ok" and xs[70003]["listed"] == "SATDOS-X"
+assert xs[70004]["code"] == "absent" and xs[70005]["code"] == "alt" and "98423" in xs[70005]["text"], xs[70005]
+assert review.crosscheck([mk(1, "X", 1.0)], {}, None, None)[1]["code"] == "unknown"
+
 import webui                                              # noqa: E402
 eng = SimpleNamespace(bus=None, cfg=SimpleNamespace(log_path=os.path.join(d, "detections.jsonl")))
 srv = ThreadingHTTPServer(("127.0.0.1", 0), webui.make_handler(eng, dict(lat=None, lon=None, elements=None)))
