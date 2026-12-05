@@ -78,3 +78,9 @@ The Identify panel has a **Stop** button while a run is going. Each pass is save
 It lists only what the last Identify run named, so run Identify first. Passes recorded before update73 lack the start/end/SF/BW columns until the next run.
 
 The same views are in the web page: open `http://<host>:8080/review` (or the "Review & submit" link in the Identify panel). It lists the satellites named by the last run, shows a satellite's passes and frames when you click it, and lets you tick satellites and send only those to the SatNOGS DB. Frames sent earlier are never sent again.
+
+## Open items
+
+- **First byte of the 130-byte frames as a satellite number.** Verified on six satellites (`36` CSTP-2.1, `3e` CSTP-4.3, `40` SM-3.1, `43` VM-3.1, `4d` 2026-257D, `46` 2025-313AA). Entries marked "(guess)" in `known-sats.json` extend it by counting from a known neighbour: `3c`/`3d`/`3f` as CSTP-4.1/4.2/4.4, `4a`/`4b`/`4c` as 2026-257A/B/C (NORAD 101388 for A is itself a guess). Each is confirmed when a pass with the byte also fits that satellite's Doppler curve (`tools/firstbyte.py` lists the pairs after an Identify run); a wrong one is deleted from the file. `3b` and `41`, `42`, `44`, `47`, `49` have no candidate yet.
+- **436.995 MHz** shows first bytes `47` and `49` on the same channel as 2025-313V: two satellites, or the byte is not a satellite number there.
+- **Surve-260827-K4KDR / 61747 at 437.786 MHz** looks like a wrong TinyGS mapping (that object is a Polytech Universe).
