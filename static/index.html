@@ -121,7 +121,7 @@
       <h2><span>Detections <span class="dim" id="dcount"></span></span>
         <span class="tools">
           <button id="b-report" class="primary" title="Clusters, decoded frames and field decode as one text block to paste">Copy report</button>
-          <button id="b-report-id" title="Same, plus the Doppler identification (slower)">Report + identify</button>
+          <button id="b-report-id" title="Same, plus the Doppler identification. Passes fitted before are reused, so it is quick after the first time; the button shows the seconds while it works">Report + identify</button>
           <button id="b-hex" title="CRC-ok payloads, one per line">Copy CRC-ok hex</button>
           <button id="b-tsv" title="The table as tab-separated text">Copy table</button>
           <a href="/api/export.csv" download="lorascan.csv"><button>CSV ↓</button></a>
@@ -403,6 +403,21 @@ function toast(msg, err) {
   const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
   clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600);
 }
+function showText(text, what) {            // the browser would not copy (a long wait ends the click's permission): show it to copy by hand
+  let m = $('#textmodal');
+  if (!m) {
+    m = document.createElement('div'); m.id = 'textmodal';
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center';
+    m.innerHTML = '<div style="background:#151b24;border:1px solid #263041;border-radius:10px;padding:14px;width:min(900px,92vw);max-height:88vh;display:flex;flex-direction:column;gap:10px">' +
+      '<div id="tm-title"></div><textarea id="tm-text" readonly style="flex:1;min-height:50vh;background:#0d1117;color:#d7dee8;border:1px solid #263041;font:12px ui-monospace,monospace"></textarea>' +
+      '<div><button id="tm-copy" class="primary">Copy</button> <button id="tm-close">Close</button></div></div>';
+    document.body.appendChild(m);
+    $('#tm-close').onclick = () => m.style.display = 'none';
+    $('#tm-copy').onclick = () => { $('#tm-text').select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} toast(ok ? 'Copied' : 'Press Ctrl+C', !ok); };
+  }
+  $('#tm-title').textContent = `The browser would not copy the ${what} by itself. Press Copy (or select all and Ctrl+C):`;
+  $('#tm-text').value = text; m.style.display = 'flex'; $('#tm-text').select();
+}
 async function copyText(text, what) {
   try { await navigator.clipboard.writeText(text); }
   catch (e) {                                  // plain-http page on a LAN address has no clipboard API
@@ -410,15 +425,18 @@ async function copyText(text, what) {
     document.body.appendChild(ta); ta.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
     ta.remove();
-    if (!ok) { toast('Copy blocked by the browser; use the CSV / Log buttons', true); return; }
+    if (!ok) { showText(text, what); return; }
   }
   toast('Copied ' + what + ' (' + text.length + ' chars)');
 }
 async function copyFrom(url, what, btn) {
-  const old = btn.textContent; btn.textContent = '…'; btn.disabled = true;
+  const old = btn.textContent, all = [$('#b-report'), $('#b-report-id')], t0 = Date.now();
+  all.forEach(b => b.disabled = true);
+  const tick = () => { btn.textContent = `Working… ${Math.round((Date.now() - t0) / 1000)} s`; };
+  tick(); const iv = setInterval(tick, 1000);
   try { const r = await fetch(url); await copyText(await r.text(), what); }
   catch (e) { toast('Failed: ' + e, true); }
-  btn.textContent = old; btn.disabled = false;
+  clearInterval(iv); btn.textContent = old; all.forEach(b => b.disabled = false);
 }
 $('#b-report').onclick = e => copyFrom('/api/report', 'report', e.target);
 $('#b-report-id').onclick = e => copyFrom('/api/report?identify=1', 'report with identification', e.target);
