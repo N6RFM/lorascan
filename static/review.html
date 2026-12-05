@@ -59,7 +59,8 @@
 <main>
   <section>
     <h2><span class="tabs"><button id="t-sats" class="on">Satellites</button> <button id="t-passes">All passes</button></span>
-      <span class="bar"><input type="text" id="q" placeholder="filter: name or NORAD" size="22">
+      <span class="bar"><input type="text" id="q" placeholder="filter: name, NORAD or MHz" size="22">
+      <label class="dim" style="white-space:nowrap">MHz <input type="number" id="f-lo" step="0.001" placeholder="from" style="width:90px"> - <input type="number" id="f-hi" step="0.001" placeholder="to" style="width:90px"></label>
       <label class="dim"><input type="checkbox" id="only-unsent"> only with frames to send</label>
       <button id="reload">Reload</button></span></h2>
     <div class="scroll"><table id="tbl"></table></div>
@@ -122,16 +123,19 @@ function head(cols) {
 }
 function tags(gs) { const s = el('span'); for (const g of gs) s.append(el('span', {className: 'tag ' + g}, g), ' '); return s; }
 
+const fRange = () => { const lo = parseFloat($('#f-lo').value), hi = parseFloat($('#f-hi').value); return [isNaN(lo) ? -Infinity : lo, isNaN(hi) ? Infinity : hi]; };
+const fText = fs => { const u = [...new Set(fs.map(f => f.toFixed(3)))].sort(); return u.length > 1 ? `${u[0]}-${u[u.length - 1]}` : u[0] || ''; };
 function renderSats() {
-  const q = $('#q').value.trim().toLowerCase(), uns = $('#only-unsent').checked;
-  const rows = sats.filter(s => (!uns || s.unsent > 0) && (!q || String(s.norad).includes(q) || (s.name + ' ' + s.db_name + ' ' + s.tinygs + ' ' + s.listed).toLowerCase().includes(q))).sort(cmp);
+  const q = $('#q').value.trim().toLowerCase(), uns = $('#only-unsent').checked, [flo, fhi] = fRange();
+  const rows = sats.filter(s => (!uns || s.unsent > 0) && s.freqs.some(f => f >= flo && f <= fhi) && (!q || String(s.norad).includes(q) || (s.name + ' ' + s.db_name + ' ' + s.tinygs + ' ' + s.listed + ' ' + s.freqs.map(f => f.toFixed(3)).join(' ')).toLowerCase().includes(q))).sort(cmp);
   const t = $('#tbl'); t.textContent = '';
-  t.append(head([[null, ''], ['listed', 'Satellite'], ['name', 'Catalogue'], ['norad', 'NORAD', 1], ['xc', 'SatNOGS / TinyGS cross-check'], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'To send', 1], ['not_eligible', 'Not sendable', 1], ['last', 'Last heard (UTC)']]));
+  t.append(head([[null, ''], ['listed', 'Satellite'], ['name', 'Catalogue'], ['norad', 'NORAD', 1], ['f_min', 'MHz', 1], ['xc', 'SatNOGS / TinyGS cross-check'], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'To send', 1], ['not_eligible', 'Not sendable', 1], ['last', 'Last heard (UTC)']]));
   for (const s of rows) {
     const c = el('input', {type: 'checkbox', checked: ticked.has(s.norad)});
     c.onclick = e => { e.stopPropagation(); c.checked ? ticked.add(s.norad) : ticked.delete(s.norad); selNote(); };
     const tr = el('tr', {className: 'row' + (cur === s.norad ? ' sel' : '')},
       el('td', {}, c), el('td', {}, s.listed), el('td', {className: 'dim'}, s.listed === s.name ? '' : s.name), el('td', {className: 'n mono'}, String(s.norad)),
+      el('td', {className: 'n mono', title: 'every pass: ' + s.freqs.map(f => f.toFixed(4)).join(', ')}, fText(s.freqs)),
       el('td', {className: 'x-' + s.x.code, title: s.x.db_name ? `SatNOGS: ${s.x.db_name} (${s.x.sat_id})` : ''}, s.x.text), el('td', {}, tags(s.grades)),
       el('td', {className: 'n'}, String(s.passes)), el('td', {className: 'n'}, String(s.dets)), el('td', {className: 'n'}, String(s.frames)),
       el('td', {className: 'n sent'}, String(s.sent)), el('td', {className: 'n ' + (s.unsent ? 'unsent' : 'dim')}, String(s.unsent)),
@@ -139,11 +143,11 @@ function renderSats() {
     tr.onclick = () => { cur = s.norad; loadDetail(); renderSats(); };
     t.append(tr);
   }
-  $('#tblnote').textContent = `${rows.length} of ${sats.length} satellites named by the last identification run.` + (sats.length ? '' : ' Run identification first.');
+  $('#tblnote').textContent = `${rows.length} of ${sats.length} satellites named by the last identification run. MHz is the frequency of each pass (hover for all of them); the filter keeps satellites heard in the MHz range.` + (sats.length ? '' : ' Run identification first.');
 }
 function renderPasses() {
-  const q = $('#q').value.trim().toLowerCase();
-  const rows = passes.filter(p => !q || p.top.some(r => (r.name + ' ' + r.norad).toLowerCase().includes(q)) || String(p.f_mhz.toFixed(3)).includes(q));
+  const q = $('#q').value.trim().toLowerCase(), [flo, fhi] = fRange();
+  const rows = passes.filter(p => p.f_mhz >= flo && p.f_mhz <= fhi && (!q || p.top.some(r => (r.name + ' ' + r.norad).toLowerCase().includes(q)) || String(p.f_mhz.toFixed(3)).includes(q)));
   const t = $('#tbl'); t.textContent = '';
   t.append(head([['t0', 'Pass start (UTC)'], ['f_mhz', 'MHz', 1], ['n', 'Dets', 1], ['frames', 'Frames', 1], ['grade', 'Grade'], [null, 'Best candidates (fit error Hz)']]));
   for (const p of rows.sort(sortKey === 'name' ? (a, b) => (a.t0 < b.t0 ? 1 : -1) : cmp)) {
@@ -165,7 +169,7 @@ async function loadAll() {
 }
 $('#t-sats').onclick = () => { tab = 'sats'; sortKey = 'name'; sortDir = 1; $('#t-sats').className = 'on'; $('#t-passes').className = ''; render(); };
 $('#t-passes').onclick = () => { tab = 'passes'; sortKey = 't0'; sortDir = -1; $('#t-passes').className = 'on'; $('#t-sats').className = ''; render(); };
-$('#q').oninput = render; $('#only-unsent').onchange = render; $('#reload').onclick = loadAll;
+$('#q').oninput = $('#f-lo').oninput = $('#f-hi').oninput = render; $('#only-unsent').onchange = render; $('#reload').onclick = loadAll;
 
 let detailText = '';
 async function loadDetail() {

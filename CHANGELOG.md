@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Review page: the satellite table has a MHz column (the frequency of each pass, a range when it was heard on several; hover for every pass), and a MHz from/to filter, which also applies to the All passes tab. The name box also matches frequencies, e.g. 437.7.
+
 ## 0.4.1 (2026-12-05)
 
 - README and the scan.py / band_sweep.py descriptions no longer imply the scanner is limited to 430-440 MHz: that is only the default; `--band` takes any range the SDR can receive.
