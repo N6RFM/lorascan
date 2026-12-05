@@ -272,6 +272,8 @@ def main(argv=None):
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--min-el", type=float, default=-1.0, help="reject if below this at any detection")
     ap.add_argument("--crc-only", action="store_true", help="use only detections with crc_ok true")
+    ap.add_argument("--json", metavar="FILE", help="also write the identified/probable groups with their CRC-ok frames "
+                    "to FILE (used by the SatNOGS upload)")
     ap.add_argument("--merge", action="store_true",
                     help="also fit overlapping frequency tracks together (frequency-hopping transmitters)")
     a = ap.parse_args(argv)
@@ -307,7 +309,9 @@ def main(argv=None):
                 print(f"    decoded @ {d['_t']:%H:%M:%S}: {p}")
         rows, n_ok, n_rej = identify_group(g, elements, obs, ts, a.min_el, a.top)
         results.append(dict(rows=rows, n=len(g), sf=g[0]["sf"], bw=g[0]["bw"], t0=t0, t1=t1,
-                            fmid=float(fs.mean()), grade=grade(g, rows)))
+                            fmid=float(fs.mean()), grade=grade(g, rows),
+                            frames=[dict(t=d["_t"].isoformat(), hex=d["payload_hex"]) for d in g
+                                    if d.get("crc_ok") and d.get("payload_hex")]))
         if not rows:
             print("    no candidate above the horizon fits")
             continue
@@ -351,6 +355,12 @@ def main(argv=None):
                 print("    caution: runner-up within 1.5x of the best: not separable")
 
 
+    if a.json:
+        keep = [dict(grade=r["grade"], norad=r["rows"][0]["norad"], name=r["rows"][0]["name"],
+                     rms=r["rows"][0]["rms"], n=r["n"], f_mhz=r["fmid"] / 1e6, frames=r["frames"])
+                for r in results if r["grade"] in ("identified", "probable")]
+        with open(a.json, "w") as f:
+            json.dump(keep, f)
     print("\n" + SUMMARY_MARK)
     print(summarize(results, len(dets), len(elements)))
 

@@ -12,3 +12,4 @@ detections*.jsonl
 iq/
 *.npy
 scan.err
+satnogs-sent.jsonl

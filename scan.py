@@ -75,6 +75,7 @@ def main(argv=None):
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--alt", type=float, default=0.0)
+    ap.add_argument("--callsign", help="your callsign, pre-fills the SatNOGS DB upload (e.g. N6RFM/5)")
     ap.add_argument("--version", action="version", version="lorascan " + __version__)
     a = ap.parse_args(argv)
     print("lorascan", __version__)
@@ -173,7 +174,7 @@ def main(argv=None):
     import tianqi_id
     classify._tianqi = tianqi_id.Tianqi(a.elements, a.lat, a.lon, a.alt)
     classify._tianqi.seed(classify.load_log(cfg.log_path))
-    ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt)
+    ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt, callsign=a.callsign)
     webui.serve(e, ident, a.host, a.port)
     print(f"UI: http://{a.host if a.host != '0.0.0.0' else 'localhost'}:{a.port}/   log: {os.path.abspath(cfg.log_path)}")
     e.start()

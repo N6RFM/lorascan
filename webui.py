@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import classify
+import satnogs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +79,7 @@ def fetch_celestrak(kind):
 
 def make_handler(engine, ident):
     job = IdentJob()
+    sjob = SatnogsJob()
     bus = engine.bus
 
     class Handler(BaseHTTPRequestHandler):
@@ -116,6 +118,8 @@ def make_handler(engine, ident):
                 return self._send(200, data, "application/x-ndjson")
             if path == "/api/identify":
                 return self._send(200, json.dumps(job.get()))
+            if path == "/api/satnogs":
+                return self._send(200, json.dumps(sjob.status(ident)))
             if path == "/api/report":
                 text = make_report(engine, ident, with_identify="identify=1" in self.path)
                 return self._send(200, text, "text/plain; charset=utf-8")
@@ -171,6 +175,12 @@ def make_handler(engine, ident):
                 return self._send(200, json.dumps({"ok": True, "archived": arch}))
             if path == "/api/identify":
                 return self._send(200, json.dumps(job.start(engine, ident)))
+            if path == "/api/satnogs/preview":
+                return self._send(200, json.dumps(sjob.preview(engine, ident, body.get("callsign"))))
+            if path == "/api/satnogs/upload":
+                if body.get("confirm") is not True:
+                    return self._send(200, json.dumps(dict(ok=False, text="Not confirmed.")))
+                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"))))
             if path == "/api/elements/refresh":
                 if not ident.get("elements"):
                     return self._send(200, json.dumps(install_elements(engine, ident, b"")))
@@ -185,6 +195,76 @@ def make_handler(engine, ident):
             self._send(404, json.dumps({"error": "not found"}))
 
     return Handler
+
+
+def identify_json_path(engine):
+    return os.path.join(os.path.dirname(os.path.abspath(engine.cfg.log_path)), "identify-last.json")
+
+
+def ledger_path(engine):
+    return os.path.join(os.path.dirname(os.path.abspath(engine.cfg.log_path)), "satnogs-sent.jsonl")
+
+
+class SatnogsJob:
+    """Preview and upload to the SatNOGS DB; the upload runs in a thread so the page can show progress."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.thread = None
+        self.st = dict(running=False, sent=0, failed=0, total=0, text="", errors=[], stopped=False)
+
+    def _check(self, ident, callsign):
+        if ident.get("lat") is None or ident.get("lon") is None:
+            raise ValueError("Start the scanner with --lat and --lon: the upload needs your station position.")
+        return satnogs.check_callsign(callsign or ident.get("callsign"))
+
+    def _batches(self, engine, ident):
+        keys = satnogs.load_ledger(ledger_path(engine))
+        return satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys)
+
+    def preview(self, engine, ident, callsign):
+        try:
+            cs = self._check(ident, callsign)
+        except ValueError as e:
+            return dict(ok=False, text=str(e), n=0)
+        text, n = satnogs.preview_text(self._batches(engine, ident), cs, ident["lat"], ident["lon"])
+        return dict(ok=True, text=text, n=n, callsign=cs)
+
+    def start(self, engine, ident, callsign):
+        with self.lock:
+            if self.thread is not None and self.thread.is_alive():
+                return dict(self.st, ok=False, text="An upload is already running.")
+            try:
+                cs = self._check(ident, callsign)
+            except ValueError as e:
+                return dict(ok=False, text=str(e))
+            batches = self._batches(engine, ident)
+            n = sum(len(b["frames"]) for b in batches)
+            if not n:
+                return dict(ok=False, text="Nothing new to upload.")
+            self.st = dict(running=True, sent=0, failed=0, total=n, text=f"Uploading {n} frame(s) as {cs}…",
+                           errors=[], stopped=False)
+
+            def prog(r):
+                with self.lock:
+                    self.st.update(sent=r["sent"], failed=r["failed"], errors=r["errors"])
+
+            def run():
+                r = satnogs.upload(batches, cs, ident["lat"], ident["lon"], ledger_path(engine), progress=prog)
+                with self.lock:
+                    self.st.update(running=False, sent=r["sent"], failed=r["failed"], errors=r["errors"],
+                                   stopped=r["stopped"], text=(
+                        f"Sent {r['sent']} of {n} frame(s) to db.satnogs.org." +
+                        (f" {r['failed']} failed." if r["failed"] else "") +
+                        (" Stopped after repeated failures." if r["stopped"] else "")))
+
+            self.thread = threading.Thread(target=run, daemon=True, name="satnogs")
+            self.thread.start()
+            return dict(self.st, ok=True)
+
+    def status(self, ident):
+        with self.lock:
+            return dict(self.st, callsign=ident.get("callsign") or "", lat=ident.get("lat"), lon=ident.get("lon"))
 
 
 class IdentJob:
@@ -210,7 +290,8 @@ class IdentJob:
                 return self.status()
             argv = [sys.executable, "-u", os.path.join(HERE, "identify.py"), "--detections", engine.cfg.log_path,
                     "--elements", ident["elements"], "--lat", str(ident["lat"]), "--lon", str(ident["lon"]),
-                    "--alt", str(ident.get("alt", 0)), "--top", "4"]
+                    "--alt", str(ident.get("alt", 0)), "--top", "4",
+                    "--json", identify_json_path(engine)]
             self.text, self.rc, self.t0 = "", None, time.time()
             self.proc = subprocess.Popen(argv, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                          text=True, bufsize=1)
