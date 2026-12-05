@@ -21,7 +21,7 @@
 
    Useful flags: `--top N`, `--crc-only` (use only CRC-valid detections), `--merge` (test whether separate groups fit one orbit),
    `--min-el`. `identify.py` groups detections into passes, discards catalog objects that were below the horizon at any
-   detection time, fits `f(t) = A - (f/c) * range_rate(t)` with one free constant, and ranks by residual rms. Stray detections (a noise detection, or another transmitter in the same pass) are left out of that fit when at least 70% of the points still agree, so one bad frequency estimate cannot hide the right satellite; a wrong candidate keeps all its points. It prints
+   detection time, fits `f(t) = A - (f/c) * range_rate(t)` with one free constant, and ranks by residual rms. Stray detections (a noise detection, or another transmitter in the same pass) are left out of that fit when at least 70% of the points still agree, so one bad frequency estimate cannot hide the right satellite; a wrong candidate keeps all its points. A frame layout only one satellite sends (so far KOSAR 1.5's `TINYGS` frames, `FORMAT_SATS` in `identify.py`) keeps that satellite among the candidates and names a pass whose fit is within 300 Hz, as "resolved from close calls" (not uploaded to SatNOGS). It prints
    the margin to the runner-up: **with only 1-3 detections, or satellites on near-identical orbits, the ranking means
    nothing.** The satellite's own frame counter and uptime are better for telling individual spacecraft apart.
 5. **Are the decodes real?** `python3 tools/clockcheck.py detections.jsonl` compares each frame's own clock with the

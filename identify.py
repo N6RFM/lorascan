@@ -77,7 +77,7 @@ def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=200.0, cap_hz
     return groups
 
 
-CACHE_VERSION = 2          # 2: robust fit (stray detections left out), so earlier fits are redone
+CACHE_VERSION = 3          # 3: pinned format satellites kept in the rows; 2: robust fit
 
 
 def group_key(g):
@@ -162,7 +162,13 @@ def identify_group(group, elements, observer, ts, min_el=-1.0, top=5):
         r.update(norad=norad, name=getattr(sat, "name", "") or str(norad))
         rows.append(r)
     rows.sort(key=lambda r: r["rms"])
-    return rows[:top], len(rows), rejected
+    out = rows[:top]
+    pin = pinned_sat([d.get("payload_hex") for d in group if d.get("crc_ok")])
+    if pin and pin[0] not in {r["norad"] for r in out}:          # keep the satellite that sends this layout in the list
+        extra = [r for r in rows if r["norad"] == pin[0]]
+        if extra:
+            out = out + extra
+    return out, len(rows), rejected
 
 
 def merge_overlapping(groups, min_overlap=0.5):
@@ -275,6 +281,21 @@ def lora_ok(row):
 # enough when the frames themselves look different (the Grifon satellites all send 143 bytes starting 8E FF FF FF FF 0A 06 01).
 FORMATS = {"grifon": ("8effffffff0a0601", "Grifon")}
 
+# A frame layout that only one satellite sends: frames that start like this come from that satellite.  Used to keep it
+# among the candidates of a pass too short for Doppler alone, and to name the pass when it fits at all (RMS_PIN_MAX).
+# KOSAR 1.5 (NORAD 67264) frames start with the text TINYGS (see docs/how-it-works.md).
+FORMAT_SATS = (("54494e594753", 67264, "KOSAR 1.5"),)
+RMS_PIN_MAX = 300.0
+
+
+def pinned_sat(hexes):
+    """(norad, label) when most of these frame hex strings start like a one-satellite layout, else None."""
+    hexes = [h.lower() for h in hexes if h]
+    for prefix, norad, label in FORMAT_SATS:
+        if hexes and sum(h.startswith(prefix) for h in hexes) * 2 > len(hexes):
+            return norad, label
+    return None
+
 
 def format_check(names, frames):
     """('match' | 'mismatch' | '', why) for a candidate's name(s) and the group's CRC-ok frames; '' = no known layout
@@ -320,13 +341,19 @@ def annotate(results, db, tg=None):
                 row["dbname"], row["sat_id"], _ = db.name(row["norad"])
             else:
                 row["db"], row["dbname"], row["sat_id"] = dict(status="unknown", text=""), "", ""
-            row["tg"] = tg.find(row["norad"], row["name"], row["dbname"]) if tg is not None and tg.loaded \
+            row["tg"] = tg.find(row["norad"], row["name"], row["dbname"], f_hz=f) if tg is not None and tg.loaded \
                 else dict(listed=False, name="", how="")
         if not have or r["grade"] in ("single", "tianqi", "nofit") or not r["rows"]:
             continue
         lora = [i for i, row in enumerate(r["rows"]) if lora_ok(row) and row["rms"] <= RMS_DB_MAX]
         best = r["rows"][0]
         r["fmt"] = ""
+        pin = pinned_sat([f.get("hex") for f in r.get("frames", [])])
+        pi = next((i for i, row in enumerate(r["rows"]) if pin and row["norad"] == pin[0]), None)
+        if pi is not None and r["rows"][pi]["rms"] <= RMS_PIN_MAX and r["grade"] not in ("identified", "unlisted", "mismatch"):
+            r["was"], r["grade"], r["best"] = r["grade"], "dbresolved", pi      # the frame layout names it, the Doppler allows it
+            r["why"] = f"frames carry the {pin[1]} layout"
+            lora = [pi]
         if r["grade"] == "probable" and lora_ok(best):
             r["was"], r["grade"] = "probable", "identified"      # a listed LoRa satellite on a good fit counts as verified
         if r["grade"] == "identified":

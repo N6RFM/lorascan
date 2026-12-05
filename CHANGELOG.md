@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Identify: frames in a layout that only one satellite sends now keep that satellite among the candidates (even when a dozen objects fit a short arc better) and name the pass when it fits within 300 Hz, as "resolved from close calls", not offered for upload. First case: KOSAR 1.5 (67264), whose frames start with `TINYGS`; its 17:34 pass of 5 frames in 6 seconds had no unique Doppler fit. Fit cache version 3.
+
+- TinyGS names follow the band: a satellite TinyGS lists once per band (KOSAR 1.5 433 and KOSAR 1.5 868 share NORAD 67264) is now named after the band it was heard on. Identify and the Review page showed the last entry, "KOSAR 1.5 868", for a 436.1 MHz signal.
+
 - Identify: the Doppler fit now leaves out stray detections (a point more than three robust sigmas, at least 300 Hz, off the median-offset curve) as long as 70% of the pass still agrees. One noise detection or a second transmitter inside a pass used to push the right satellite's rms from about 100 Hz to several kHz; found with KOSAR 1.5 (67264), whose pass followed the predicted Doppler to within 150 Hz of a constant -2.6 kHz transmit offset yet ranked 5th. Saved fits from earlier runs are redone once (fit cache version 2).
 
 - KOSAR 1.5 (NORAD 67264, 2025-313S): its `TINYGS`-prefixed frames at 436.1 MHz SF8/125k get the family `kosar`, a channel hint "KOSAR 1.5 433 (67264, 2025-313S)" (from TinyGS) and, in the report, the battery cell voltages read from the frame (`01 03 <id> <3 x mV>`, matching what TinyGS shows). The other records are described in `docs/how-it-works.md` but not decoded.

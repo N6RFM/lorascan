@@ -1,0 +1,57 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""identify: a frame layout only one satellite sends (KOSAR 1.5's TINYGS frames) keeps it among the candidates and names a
+pass that is too short for Doppler alone, as long as it fits at all."""
+import os
+import sys
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
+import identify as I                                          # noqa: E402
+
+K = "54494e594753f2010716e6030022a2020001"
+assert I.pinned_sat([K, K, "00027ec03e00"]) == (67264, "KOSAR 1.5")
+assert I.pinned_sat([K, "00027ec03e00", "00027ec03e01"]) is None and I.pinned_sat([]) is None and I.pinned_sat([None, ""]) is None
+
+# identify_group keeps the pinned satellite in the rows even when twelve others fit better
+fits = {n: 4.0 + n for n in range(1, 13)}
+fits[67264] = 150.0
+elements = {n: SimpleNamespace(name=f"OBJ-{n}", rms=r) for n, r in fits.items()}
+I.fit_candidate = lambda sat, obs, ts, tt, f: dict(rms=sat.rms, A=436.1e6, min_el=10.0, max_el=40.0, span=500.0)
+ts = SimpleNamespace(from_datetimes=lambda l: l)
+t0 = datetime(2026, 12, 5, 17, 34, 36, tzinfo=timezone.utc)
+grp = [dict(_t=t0, f_hz=436.1075e6, payload_hex=K, crc_ok=True), dict(_t=t0, f_hz=436.1075e6, payload_hex=K, crc_ok=True)]
+rows, n, rej = I.identify_group(grp, elements, None, ts, top=5)
+assert len(rows) == 6 and rows[-1]["norad"] == 67264 and rows[0]["norad"] == 1, [r["norad"] for r in rows]
+grp2 = [dict(d, payload_hex="00027ec03e00") for d in grp]
+rows2, _, _ = I.identify_group(grp2, elements, None, ts, top=5)
+assert len(rows2) == 5 and 67264 not in {r["norad"] for r in rows2}
+
+
+class TG:
+    loaded = True
+
+    def find(self, norad, *names, f_hz=None):
+        return dict(listed=int(norad) == 67264, name="KOSAR 1.5 433" if int(norad) == 67264 else "", how="norad")
+
+
+def R(norad, rms):
+    return dict(name=f"OBJ-{norad}", norad=norad, rms=rms, span=500.0, A=436.1e6)
+
+
+def mk(rows_, hexes, grade="ambiguous"):
+    return dict(rows=rows_, n=5, sf=8, bw=125000, t0="t", t1="t", fmid=436.1e6, grade=grade,
+                frames=[dict(t="t", hex=h) for h in hexes])
+
+
+rs = [mk([R(1, 4.0), R(2, 5.0), R(67264, 120.0)], [K, K]),                 # the layout names it
+      mk([R(1, 4.0), R(2, 5.0), R(67264, 5000.0)], [K, K]),                # but it must fit the Doppler curve at all
+      mk([R(1, 4.0), R(2, 5.0), R(3, 120.0)], [K, K]),                     # the layout's satellite is not among the rows
+      mk([R(67264, 6.0), R(1, 200.0)], [K], grade="identified")]           # already identified: left alone
+I.annotate(rs, None, TG())
+assert rs[0]["grade"] == "dbresolved" and rs[0]["best"] == 2 and rs[0]["was"] == "ambiguous" and "KOSAR 1.5" in rs[0]["why"], rs[0]
+assert rs[1]["grade"] == "ambiguous" and rs[2]["grade"] == "ambiguous" and rs[3]["grade"] == "identified"
+assert rs[0]["rows"][2]["tg"]["name"] == "KOSAR 1.5 433"
+print("identify_pin OK")
