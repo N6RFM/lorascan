@@ -50,6 +50,8 @@ SF10), otherwise only the channel centre (`chan`, shown with a "≈").
 at the detected SF/BW has no valid CRC, the decoder retries the same-slope pairs (two attempts each). A hit corrects the
 detection's SF/BW and adds a note "same-slope alias: detected SFx/yk, decoded SFx/yk". Disable with `decode["alias"] = False`.
 
+**LDRO and clock retries.** If the header decodes but the CRC fails, the decoder retries with low data rate optimisation forced on (both sync algorithms; from SF10 up always, below that only once a header decoded), then with a clock-error grid of ±10, 20, 40 and 80 ppm (a transmitter crystal slightly off drifts long packets), then both together. A frame is kept only if its CRC is then valid, and the note says what worked ("CRC ok after a -10 ppm clock correction"). Disable with `decode["ldro"] = False` and `decode["ppm"] = False`. `tools/crctriage.py` runs the same variants on saved snippets (see troubleshooting).
+
 ## Log format
 
 `detections.jsonl`, one line per packet:
