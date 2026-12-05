@@ -82,6 +82,9 @@
   #toast.err { background:#4a1c1c; border-color:#7a2b2b; color:#ffd5d5; }
   a.btn { display:inline-block; padding:6px 12px; border-radius:6px; border:1px solid var(--teal); background:#1d4f4a; color:var(--text); text-decoration:none; }
   a.btn:hover { background:#24615b; }
+  tr.hist td:first-child { box-shadow:inset 3px 0 0 var(--blue); }
+  #loadbar input { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font:inherit; color-scheme:dark; }
+  #loadbar.show { display:flex !important; }
 </style>
 </head>
 <body>
@@ -120,6 +123,7 @@
     <section>
       <h2><span>Detections <span class="dim" id="dcount"></span></span>
         <span class="tools">
+          <button id="b-load" title="Bring back detections from the log (and its archives) for a time range">Load from log…</button>
           <button id="b-report" class="primary" title="Clusters, decoded frames and field decode as one text block to paste">Copy report</button>
           <button id="b-report-id" title="Same, plus the Doppler identification. Passes fitted before are reused, so it is quick after the first time; the button shows the seconds while it works">Report + identify</button>
           <button id="b-hex" title="CRC-ok payloads, one per line">Copy CRC-ok hex</button>
@@ -130,6 +134,14 @@
           <button id="b-clearview" title="Empty the table on screen only; nothing is deleted">Clear view</button>
           <button id="b-clear" class="danger" title="Archive the log to a new file and reset counters">Reset log…</button>
         </span></h2>
+      <div id="loadbar" class="pad" style="display:none;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px 12px;align-items:center">
+        <span class="dim">From (UTC)</span> <input type="datetime-local" id="l-from">
+        <span class="dim">to</span> <input type="datetime-local" id="l-to">
+        <button data-h="1">last 1 h</button><button data-h="6">6 h</button><button data-h="24">24 h</button><button data-h="0">today</button>
+        <label class="dim"><input type="checkbox" id="l-crc"> CRC ok only</label>
+        <button id="l-go" class="primary">Load</button>
+        <span class="dim" id="l-msg">Replaces the table with what the log holds for that time; counters and live detections are not affected.</span>
+      </div>
       <div class="tablewrap">
         <table>
           <thead><tr><th>UTC</th><th>Frequency</th><th>SF / BW</th><th>Strength</th><th>State</th><th>Who (hint)</th><th>Payload</th></tr></thead>
@@ -315,7 +327,7 @@ function applyHideBad() {
 }
 let selected = null;
 const marked = new Set();
-let loadingSnapshot = false;
+let loadingSnapshot = false, maxRows = 150;
 function upsert(d) {
   const isNew = !dets.has(d.id);
   dets.set(d.id, d);
@@ -325,10 +337,10 @@ function upsert(d) {
     tr = document.createElement('tr'); tr.className = 'row'; tr.dataset.id = d.id;
     tr.onclick = () => select(d.id);
     tb.prepend(tr);
-    while (tb.children.length > 150) tb.lastChild.remove();
+    while (tb.children.length > maxRows) tb.lastChild.remove();
   }
   tr.innerHTML = rowHtml(d);
-  tr.classList.toggle('bad', BADSTATES.includes(d.state));
+  tr.classList.toggle('bad', BADSTATES.includes(d.state)); tr.classList.toggle('hist', !!d.history);
   // Paint the band-map dot once the detection is final: its first frequency is only the coarse channel estimate,
   // and a dot cannot be moved after it is drawn. (A rough first estimate used to leave a stray dot up to a bin away.)
   if (cfg && !marked.has(d.id) && !['detected', 'decoding'].includes(d.state)) {
@@ -469,6 +481,32 @@ $('#b-clear').onclick = async e => {
   clearTimeout(armT); b.classList.remove('armed'); b.textContent = 'Reset log…';
   const r = await post('/api/clear', {archive: true});
   toast(r.archived ? 'Log archived to ' + r.archived.split('/').pop() : 'Counters reset');
+};
+
+// ---- bring back detections from the log
+const pad2 = n => String(n).padStart(2, '0');
+const utcInput = d => `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}T${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+$('#b-load').onclick = () => {
+  const b = $('#loadbar'); b.classList.toggle('show');
+  if (b.classList.contains('show') && !$('#l-to').value) { const n = new Date(); $('#l-to').value = utcInput(new Date(n.getTime() + 60000)); $('#l-from').value = utcInput(new Date(n.getTime() - 6 * 3600e3)); }
+};
+document.querySelectorAll('#loadbar [data-h]').forEach(b => b.onclick = () => {
+  const n = new Date(), h = +b.dataset.h;
+  $('#l-to').value = utcInput(new Date(n.getTime() + 60000));
+  $('#l-from').value = h ? utcInput(new Date(n.getTime() - h * 3600e3)) : utcInput(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())));
+});
+$('#l-go').onclick = async () => {
+  const f = $('#l-from').value, t = $('#l-to').value, m = $('#l-msg');
+  if (!f || !t) { m.textContent = 'Pick both times (UTC).'; return; }
+  m.textContent = 'Reading the log…'; $('#l-go').disabled = true;
+  try {
+    const r = await (await fetch(`/api/log/range?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&crc=${$('#l-crc').checked ? 1 : 0}`)).json();
+    if (r.error) { m.textContent = r.error; return; }
+    dets.clear(); $('#dets').innerHTML = ''; closeDetail(); maxRows = Math.max(150, r.rows.length + 300);
+    loadingSnapshot = true; try { r.rows.forEach(upsert); } finally { loadingSnapshot = false; }
+    m.textContent = `${r.rows.length} detection(s) loaded from the log` + (r.truncated ? ' (more than 3000: the newest are shown; narrow the time)' : '') + '. Blue edge = loaded from the log. Clear view empties the table.';
+  } catch (e) { m.textContent = 'Failed: ' + e; }
+  $('#l-go').disabled = false;
 };
 
 // ---- event stream

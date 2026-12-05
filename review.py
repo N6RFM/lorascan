@@ -211,3 +211,33 @@ def crosscheck(sats, freqs, db, tg, namefind=None):
             v.update(code="absent", text="not in the SatNOGS DB under this NORAD id")
         out[n] = v
     return out
+
+
+def log_records(log_path, lo, hi, crc_only=False, limit=5000):
+    """Detection records between two UTC times ('YYYY-MM-DDTHH:MM:SS'), from the log and its archives
+    (detections-YYYYMMDD-HHMMSS.jsonl, made by "Reset log").  Returns (records oldest first, truncated):
+    when there are more than `limit`, the newest `limit` are kept."""
+    import glob
+    import re
+    base, ext = os.path.splitext(log_path)
+    files = sorted(p for p in glob.glob(base + "-*" + ext) if re.fullmatch(re.escape(base) + r"-\d{8}-\d{6}" + re.escape(ext), p))
+    files.append(log_path)
+    lo = lo[:19] + ".000Z" if len(lo) >= 19 else lo
+    hi = hi[:19] + ".999Z" if len(hi) >= 19 else hi
+    out = []
+    for p in files:
+        try:
+            f = open(p)
+        except OSError:
+            continue
+        with f:
+            for ln in f:
+                try:
+                    rec = json.loads(ln)
+                    t = rec["t"]
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if lo <= t <= hi and (not crc_only or rec.get("crc_ok")):
+                    out.append(rec)
+    out.sort(key=lambda x: x["t"])
+    return (out[-limit:], len(out) > limit)

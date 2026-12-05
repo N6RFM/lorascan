@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Scanner page: **Load from log…** (Detections header) brings back detections for a time range, after a restart or any time. Pick From / To in UTC (or last 1 h, 6 h, 24 h, today), optionally CRC ok only, and Load: the table is replaced by what the log holds for that time, including the archives made by "Reset log". Loaded rows have a blue edge; counters and live detections are unaffected. A restart never deleted the log, only the on-screen table and counters. Behind it: `/api/log/range`.
+
 - Scanner page: "Report + identify" no longer just turns into "…" for a minute. The button shows "Working… N s" while it runs, both report buttons are disabled meanwhile, and it reuses the passes fitted earlier (the same saved fits as the Review page), so it is quick after the first run. If the browser refuses to copy once the wait is over (it only allows copying right after a click), the text now opens in a box with a Copy button instead of being lost.
 
 - Review page: drag the divider between the satellite table and the detail pane to make either side wider or narrower (double-click resets; the width is remembered). Scroll bars are dark.

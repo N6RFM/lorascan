@@ -63,3 +63,7 @@ hint), slice status, and the load pill. The Detections toolbar:
 | Reset log... | archive the log to `<log>-<UTC time>.jsonl` and start a new one (asks twice) |
 
 The same data is at `/api/report[?identify=1]`, `/api/export.csv`, `/api/log` and `POST /api/clear`.
+
+## After a restart: bringing back earlier detections
+
+Restarting the scanner empties the on-screen table and the counters, but `detections.jsonl` keeps everything (it is only ever appended to; "Reset log" renames it to an archive, never deletes it). In the Detections header press **Load from log…**, give a From / To time in UTC (or one of the presets), tick "CRC ok only" if you only want good frames, and press Load. The archives are searched as well. Loaded rows carry a blue edge; Clear view empties the table again.
