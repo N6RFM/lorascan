@@ -31,6 +31,26 @@ def _get_json(url, timeout=120, limit=80 * 1024 * 1024):
     return data["results"] if isinstance(data, dict) and "results" in data else data
 
 
+def _modem(t):
+    """(sf, bw_hz) a LoRa transmitter entry states, None where it says nothing: BW in the baud field or the
+    description ('SF=10 BW=125 kHz'), SF in the description."""
+    import re
+    txt = str(t.get("description") or "")
+    m = re.search(r"\bSF\s*[=:]?\s*(\d{1,2})\b", txt, re.I)
+    sf = int(m.group(1)) if m else None
+    bw = None
+    try:
+        b = float(t.get("baud") or 0)
+        if 7800 <= b <= 500000:
+            bw = b
+    except (TypeError, ValueError):
+        pass
+    if bw is None:
+        m = re.search(r"\bBW\s*[=:]?\s*(\d+(?:\.\d+)?)\s*k", txt, re.I)
+        bw = float(m.group(1)) * 1e3 if m else None
+    return sf, bw
+
+
 def _is_lora(t):
     return any("lora" in str(t.get(k) or "").lower() for k in ("mode", "downlink_mode", "description"))
 
@@ -95,11 +115,12 @@ class SatnogsDB:
             lo = t.get("downlink_low")
             if lo and _is_lora(t) and abs(float(lo) - f_hz) <= tol:
                 active = t.get("alive") is not False and str(t.get("status") or "active").lower() == "active"
-                cand = (not active, abs(float(lo) - f_hz), float(lo))
-                best = cand if best is None or cand < best else best
+                cand = (not active, abs(float(lo) - f_hz), float(lo), t)
+                best = cand if best is None or cand[:3] < best[:3] else best
         if best:
+            sf, bw = _modem(best[3])
             return dict(status="lora-inactive" if best[0] else "lora", text=f"LoRa {best[2] / 1e6:.3f} MHz"
-                        + (" (inactive)" if best[0] else ""))
+                        + (" (inactive)" if best[0] else ""), sf=sf, bw=bw)
         kinds = []
         for t in txs[:3]:
             lo = t.get("downlink_low")
