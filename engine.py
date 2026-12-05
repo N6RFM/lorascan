@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 import classify
+import identhint
 import lora_decode
 from version import __version__
 from lora_detect import SliceDetector
@@ -357,7 +358,8 @@ class Engine:
     def _pub(self, d):
         out = {k: v for k, v in d.items() if k not in ("payload_bytes",)}
         try:
-            out["who"] = classify.quick_label(d)
+            out["who"] = identhint.refine(os.path.dirname(os.path.abspath(self.cfg.log_path)),
+                                          classify.quick_label(d), d)
         except Exception:                                   # noqa: BLE001
             out["who"] = ""
         return out
