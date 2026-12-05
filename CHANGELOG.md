@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- KOSAR 1.5 (NORAD 67264, 2025-313S): its `TINYGS`-prefixed frames at 436.1 MHz SF8/125k get the family `kosar`, a channel hint "KOSAR 1.5 433 (67264, 2025-313S)" (from TinyGS) and, in the report, the battery cell voltages read from the frame (`01 03 <id> <3 x mV>`, matching what TinyGS shows). The other records are described in `docs/how-it-works.md` but not decoded.
+
 - `tools/unid.py` leaves Starlink out of the orbit candidates (chance matches); `--starlink` keeps them.
 
 - Channel hints now include TinyGS's surveillance entries (app.tinygs.com/satellitesSurv and the Surv_CSTP_261114_A to D satellites), named "TinyGS Surve-…" / "TinyGS Surv_…", matched by frequency until a formal id exists. They show in the report's cluster hints, in the detection labels and in `tools/unid.py` (new "channel hints" line per group). Bandwidth may be unknown for them, so they match at any bandwidth; the Surv_CSTP ones only at 62.5 kHz.

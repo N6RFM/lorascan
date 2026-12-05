@@ -54,6 +54,8 @@ KNOWN_CHANNELS = [
     (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
     (435.250, None, "TinyGS Surve-260827-K4KDR", "TinyGS surveillance"),
     (437.360, None, "TinyGS AstroLine-3 (2 TX)", "TinyGS surveillance"),
+    # app.tinygs.com/satellite/KOSAR 1.5 433: LoRa 436.1 MHz, SF8, BW 125k, CR 4/5, sync 0x34; NORAD 67264 = 2025-313S
+    (436.100, 125.0, "KOSAR 1.5 433 (67264, 2025-313S)", "TinyGS"),
     # the app.tinygs.com/satellitesSurv list (last-packet frequency, so Doppler of +-10 kHz is in it), 2026-12-05
     (430.910, None, "TinyGS Surve-260422-PE2BZ", "TinyGS surveillance"),
     (431.050, None, "TinyGS Surve-260427-K4KDR", "TinyGS surveillance"),
@@ -67,6 +69,7 @@ KNOWN_CHANNELS = [
 ]
 
 CSTP_HEADER = bytes.fromhex("00027ec03e")
+KOSAR_MAGIC = b"TINYGS"          # KOSAR 1.5 (NORAD 67264) frames start with this text, then F2 and a window of records
 
 # PROVES frames start 00 00 00 00 00 <id>2 ; the high nibble of byte 5 is the spacecraft ID (from the
 # PROVES team: 12 Alcyone, 22 Atlas, 32 Electra, 42 Taygeta, 52 Maia).  Frames are 252 bytes.
@@ -185,6 +188,8 @@ def family(payload):
         return "PROVES-" + pn
     if payload[:5] == CSTP_HEADER:
         return "cstp-tlm"
+    if payload[:6] == KOSAR_MAGIC:
+        return "kosar"
     m = re.search(rb"P1[A-Z]", payload)
     if m:
         return "ascii-" + m.group(0).decode()
@@ -217,6 +222,28 @@ def decode_cstp(p):
     if 5000 <= batt <= 9500 and 2500 <= cell <= 4500 and p[67] <= 100:      # telemetry-type frame
         d.update(batt_mv=batt, cell_mv=cell, batt_pct=p[67], temp_c=p[43])
     return d
+
+
+def kosar_cells(p):
+    """Battery cell voltages in a KOSAR 1.5 frame: records `01 03 <id> <3 x uint16 LE mV>`.  [(id, (mV, mV, mV)), ...]
+    Read from frames and matched with what TinyGS shows for the satellite (pack 2: 4038, 4035, 4033 mV)."""
+    out = []
+    if not p or p[:6] != KOSAR_MAGIC:
+        return out
+    for i in range(6, len(p) - 8):
+        if p[i] == 1 and p[i + 1] == 3 and 2 <= p[i + 2] <= 9:
+            v = struct.unpack_from("<3H", p, i + 3)
+            if all(2500 <= x <= 4500 for x in v) and (p[i + 2], v) not in out:
+                out.append((p[i + 2], v))
+    return out
+
+
+def kosar_line(p):
+    cells = kosar_cells(p)
+    s = "KOSAR 1.5 frame (TINYGS type; a window onto a repeating record stream)"
+    if cells:
+        s += "; cells " + ", ".join(f"#{i}: {a}/{b}/{c} mV" for i, (a, b, c) in cells)
+    return s
 
 
 def cstp_line(d):
@@ -346,6 +373,8 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
         p = _pb(r)
         snr = "" if r.get("snr") is None else "%.1fdB" % r["snr"]
         L.append(f"[{idx.get(id(r), '?')}] {r['t'][11:23]} {r['f_hz'] / 1e6:.4f} {snr} {r.get('payload_hex')}")
+        if p and p[:6] == KOSAR_MAGIC:
+            L.append("      " + kosar_line(p))
         d = decode_cstp(p) if p else None
         if d:
             L.append("      " + cstp_line(d))

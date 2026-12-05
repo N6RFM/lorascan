@@ -66,3 +66,10 @@ frames share the header but use a different layout; they are flagged "layout dif
 **reverse-engineered** from captured packets and checked against a TinyGS decode of a CSTP-4.1 frame; they are not
 from an official specification. Short tags such as `P1P` / `Q40` that appear in some frames are **not** a reliable
 per-satellite ID.
+
+KOSAR 1.5 (NORAD 67264, 2025-313S; TinyGS "KOSAR 1.5 433", LoRa 436.1 MHz SF8/125k) sends frames that start with the
+text `TINYGS` and `F2`, followed by a window onto a repeating stream of small records, so every frame starts at a
+different record. Two record styles are understood so far: `06 06 60 <id> 43 <n> <4 bytes>` (the 4 bytes are
+little-endian floats; ids 0x28 and 0x29 look like a position and velocity vector but stayed frozen for 13 hours, so they
+are not a live fix) and `01 03 <id> <3 x uint16 mV>` (battery cell voltages, matching what TinyGS shows). The report
+prints the cell voltages; the rest is not decoded.

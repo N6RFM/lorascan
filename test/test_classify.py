@@ -119,3 +119,14 @@ assert lab(dict(base, t=1031.0, crc_ok=False, payload_hex=TAY)) == "PROVES-Tayge
 assert lab(dict(base, t=9000.0)) == "PROVES? (no ID yet)"
 print("PROVES pass assignment ok")
 print("OK")
+
+# KOSAR 1.5 (NORAD 67264): TINYGS-type frames, hint on 436.1 MHz / 125k, cell voltages as TinyGS shows them
+k = bytes.fromhex("54494e594753f2010716e6030022a20200010717f402da02430000010309085cfc5b000000010308feff0200130092010307000000006b033c"
+                  "010306c00fc40fc30f3d010305c60fc30fc10f3d010304c300aa000b007601030300000000ca023c010302660f630f640f3b")
+assert classify.family(k) == "kosar"
+assert (5, (4038, 4035, 4033)) in classify.kosar_cells(k) and (6, (4032, 4036, 4035)) in classify.kosar_cells(k)
+assert classify.kosar_cells(b"") == [] and classify.kosar_cells(b"\x01\x03\x05" + b"\x00" * 20) == []
+assert "cells #" in classify.kosar_line(k)
+assert any("KOSAR 1.5" in h[0] for h in classify.channel_hints(436.1075e6, 125000))
+assert not any("KOSAR" in h[0] for h in classify.channel_hints(436.1075e6, 62500))
+print("kosar OK")
