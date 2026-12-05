@@ -511,6 +511,7 @@ $('#l-go').onclick = async () => {
     m.textContent = `${r.rows.length} detection(s) loaded from the log` + (r.truncated ? ' (more than 3000: the newest are shown; narrow the time)' : '') + '. Blue edge = loaded from the log. Clear view empties the table.';
   } catch (e) { m.textContent = 'Failed: ' + e; }
   $('#l-go').disabled = false;
+  document.querySelectorAll('#loadbar [data-h]').forEach(x => x.classList.remove('on'));   // the highlight only marks the pending choice
 };
 
 // ---- event stream
