@@ -40,4 +40,10 @@ out = subprocess.run([sys.executable, os.path.join(HERE, "tools", "tianqi_sat.py
 assert out.returncode == 0, out.stderr
 assert "TIANQI-37  (NORAD 25544): byte 7 = 40 (0x28), 6 CRC-ok frames, 2 pass(es)" in out.stdout, out.stdout
 assert out.stdout.count("ebf2e810ca7a") == 3 + 3 and "TIANQI-38: not named beyond doubt." in out.stdout
+full = [l.strip() for l in out.stdout.splitlines() if l.startswith("    eb")]
+assert len(full) == 6 and all(len(l) == 200 for l in full), full[:1]        # the whole frame, all 100 bytes
+csv = subprocess.run([sys.executable, os.path.join(HERE, "tools", "tianqi_sat.py"), "37", "--detections", os.path.join(d, "det.jsonl"),
+                      "--elements", os.path.join(d, "el.txt"), "--lat", "32.94", "--lon", "-97.13", "--csv"],
+                     capture_output=True, text=True).stdout.splitlines()
+assert len(csv) == 6 and csv[0].startswith("TIANQI-37,20") and csv[0].endswith(full[0]) and csv[0].count(",") == 4, csv[0]
 print("tianqi_sat OK")
