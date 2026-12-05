@@ -16,6 +16,7 @@ import re
 import struct
 from datetime import datetime, timezone
 from version import __version__
+import known
 import tianqi_id
 
 _tianqi = tianqi_id.Tianqi()      # scan.py replaces it with one that has elements and a station
@@ -280,6 +281,11 @@ def quick_label(d):
         return _tianqi.label(pb, d["t"])
     hints = channel_hints(d["f_hz"], d.get("bw"))
     names = "/".join(dict.fromkeys(h[0] for h in hints[:2]))
+    if fam and (fam.startswith("tag-") or fam.startswith("hdr-")) and pb:
+        known.ensure()
+        lay = known.layout_name(pb.hex())         # first byte of the 130-byte frames: a satellite number
+        if lay:
+            return f"{lay} ({fam})"
     if fam and fam != "-":
         return (names + " " if names else "") + fam
     return names
