@@ -22,6 +22,7 @@ margin to the runner-up and the Doppler span covered. Decoded payload text is pr
 """
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 
@@ -182,6 +183,7 @@ def payload_text(d):
 
 
 SUMMARY_MARK = "=== SUMMARY ==="
+RMS_DB_MAX = 300.0      # a candidate the SatNOGS DB may promote must fit the Doppler curve at least this well (Hz)
 
 
 def is_tianqi(g):
@@ -210,9 +212,36 @@ def grade(g, rows):
     return "ambiguous"
 
 
-def summarize(results, n_det, n_obj):
+def annotate(results, db):
+    """Check every candidate against the SatNOGS DB: its name, and whether the DB lists a LoRa transmitter near the
+    frequency.  This can confirm a Doppler winner, rescue a group the Doppler fit could not separate (exactly one
+    candidate with a LoRa transmitter there), or flag a winner the DB says does not transmit LoRa."""
+    for r in results:
+        r["best"] = 0
+        for row in r["rows"]:
+            if db is not None and db.loaded:
+                row["db"] = db.lora_near(row["norad"], row["A"] if not isinstance(row["A"], list) else row["A"][0])
+                row["dbname"], row["sat_id"], _ = db.name(row["norad"])
+            else:
+                row["db"], row["dbname"], row["sat_id"] = dict(status="unknown", text=""), "", ""
+        if db is None or not db.loaded or r["grade"] in ("single", "tianqi", "nofit") or not r["rows"]:
+            continue
+        lora = [i for i, row in enumerate(r["rows"]) if row["db"]["status"] == "lora" and row["rms"] <= RMS_DB_MAX]
+        best = r["rows"][0]
+        if r["grade"] == "identified":
+            if best["db"]["status"] != "lora":
+                r["grade"] = "unlisted"
+        elif len(lora) == 1:
+            r["grade"], r["best"] = "dbresolved", lora[0]
+        elif r["grade"] == "probable" and best["db"]["status"] != "lora":
+            r["grade"] = "unlisted"
+    return results
+
+
+def summarize(results, n_det, n_obj, db_loaded=False):
     """Plain-language summary of every group: who was identified, who is probably who, what cannot be told."""
-    L = [f"IDENTIFY SUMMARY  ({n_det} detections in {len(results)} groups, {n_obj} catalog objects)", ""]
+    L = [f"IDENTIFY SUMMARY  ({n_det} detections in {len(results)} groups, {n_obj} catalog objects; "
+         + ("SatNOGS DB checked)" if db_loaded else "SatNOGS DB NOT checked, so non-LoRa objects are not filtered out)"), ""]
     by = {}
     for r in results:
         by.setdefault(r["grade"], []).append(r)
@@ -224,30 +253,41 @@ def summarize(results, n_det, n_obj):
             return
         agg = {}
         for r in items:
-            b = r["rows"][0]
-            a = agg.setdefault(b["norad"], dict(name=b["name"], f=[], passes=0, dets=0, rms=[], t0=r["t0"], t1=r["t1"]))
-            a["f"].append(b["A"] / 1e6)
+            b = r["rows"][r["best"]]
+            a = agg.setdefault(b["norad"], dict(name=b["name"], dbname=b.get("dbname", ""), db=b.get("db", {}).get("text", ""),
+                                                f=[], passes=0, dets=0, rms=[], t1=r["t1"]))
+            a["f"].append(b["A"] / 1e6 if not isinstance(b["A"], list) else b["A"][0] / 1e6)
             a["passes"] += 1
             a["dets"] += r["n"]
             a["rms"].append(b["rms"])
-            a["t0"], a["t1"] = min(a["t0"], r["t0"]), max(a["t1"], r["t1"])
-        L.append(f"  {'object':<24}{'NORAD':>7}  {'MHz':>9}  {'passes':>6}  {'frames':>6}  {'fit rms Hz':>10}   last heard (UTC)")
+            a["t1"] = max(a["t1"], r["t1"])
+        L.append(f"  {'object':<22}{'NORAD':>7}  {'SatNOGS name':<14}{'MHz':>9}  {'passes':>6}  {'frames':>6}  "
+                 f"{'fit Hz':>7}  {'last heard':<11}  SatNOGS DB")
         for norad, a in sorted(agg.items(), key=lambda kv: -kv[1]["dets"]):
             f = sum(a["f"]) / len(a["f"])
-            L.append(f"  {a['name'][:23]:<24}{norad:>7}  {f:>9.3f}  {a['passes']:>6}  {a['dets']:>6}  "
-                     f"{min(a['rms']):>5.0f}-{max(a['rms']):<4.0f}   {a['t1']:%m-%d %H:%M}")
+            L.append(f"  {a['name'][:21]:<22}{norad:>7}  {a['dbname'][:13]:<14}{f:>9.3f}  {a['passes']:>6}  {a['dets']:>6}  "
+                     f"{max(a['rms']):>7.0f}  {a['t1']:%m-%d %H:%M}  {a['db']}")
         L.append("")
 
-    objtable("IDENTIFIED", "3+ frames, fit within 50 Hz, runner-up at least 3x worse", by.get("identified", []))
+    objtable("IDENTIFIED", "3+ frames, tight Doppler fit with a clear winner"
+             + (", and the SatNOGS DB lists LoRa on that frequency" if db_loaded else ""), by.get("identified", []))
+    if db_loaded:
+        objtable("FOUND BY THE DB", "Doppler could not separate the candidates, but only one of them is listed with LoRa "
+                 "on this frequency; not offered for upload", by.get("dbresolved", []))
     objtable("PROBABLE", "good fit, but few frames or a looser fit", by.get("probable", []))
+    if db_loaded:
+        objtable("DOUBTFUL", "fits the Doppler curve, but the SatNOGS DB lists no LoRa transmitter on this frequency: "
+                 "a different object, a satellite the DB does not know yet, or not LoRa", by.get("unlisted", []))
     amb = [r for r in by.get("ambiguous", []) if r["n"] >= 3]
-    L.append(f"WORTH A LOOK  (3+ frames but several objects fit equally well; the Doppler curve cannot separate them)")
+    L.append("WORTH A LOOK  (3+ frames but several objects fit equally well; the Doppler curve cannot separate them)")
     if amb:
         for r in amb:
-            a, b = r["rows"][0], r["rows"][1] if len(r["rows"]) > 1 else None
+            def tag(row):
+                d = row.get("db", {}).get("status")
+                return f"{row['name'][:20]} ({row['rms']:.0f} Hz" + (", LoRa listed" if d == "lora" else "") + ")"
             L.append(f"  {r['fmid'] / 1e6:9.3f} MHz  SF{r['sf']}/{r['bw'] / 1e3:g}k  {r['n']:>2} frames  "
-                     f"{r['t0']:%m-%d %H:%M}  {a['name'][:20]} ({a['rms']:.0f} Hz)"
-                     + (f" vs {b['name'][:20]} ({b['rms']:.0f} Hz)" if b else ""))
+                     f"{r['t0']:%m-%d %H:%M}  " + tag(r["rows"][0])
+                     + (f" vs {tag(r['rows'][1])}" if len(r["rows"]) > 1 else ""))
     else:
         L.append("  none")
     L.append("")
@@ -274,6 +314,8 @@ def main(argv=None):
     ap.add_argument("--crc-only", action="store_true", help="use only detections with crc_ok true")
     ap.add_argument("--json", metavar="FILE", help="also write the identified/probable groups with their CRC-ok frames "
                     "to FILE (used by the SatNOGS upload)")
+    ap.add_argument("--no-satnogs", action="store_true", help="do not check candidates against the SatNOGS DB")
+    ap.add_argument("--cache-dir", help="where the SatNOGS DB download is cached (default: next to the detection file)")
     ap.add_argument("--merge", action="store_true",
                     help="also fit overlapping frequency tracks together (frequency-hopping transmitters)")
     a = ap.parse_args(argv)
@@ -294,6 +336,13 @@ def main(argv=None):
     except Exception as e:                        # noqa: BLE001
         print(f"(could not check element age: {e})", file=sys.stderr)
 
+    db = None
+    if not a.no_satnogs:
+        import satnogs_db
+        print("loading the SatNOGS DB (cached for a day)...", file=sys.stderr)
+        db = satnogs_db.SatnogsDB(a.cache_dir or os.path.dirname(os.path.abspath(a.detections)))
+        if not db.load():
+            print(f"WARNING: SatNOGS DB not available ({db.error or 'empty'}); candidates are not cross-checked.", file=sys.stderr)
     groups = group_detections(dets)
     results = []
     print(f"{len(groups)} groups to fit", file=sys.stderr)
@@ -307,7 +356,7 @@ def main(argv=None):
             p = payload_text(d)
             if p and d.get("crc_ok"):
                 print(f"    decoded @ {d['_t']:%H:%M:%S}: {p}")
-        rows, n_ok, n_rej = identify_group(g, elements, obs, ts, a.min_el, a.top)
+        rows, n_ok, n_rej = identify_group(g, elements, obs, ts, a.min_el, max(a.top, 8))
         results.append(dict(rows=rows, n=len(g), sf=g[0]["sf"], bw=g[0]["bw"], t0=t0, t1=t1,
                             fmid=float(fs.mean()), grade=grade(g, rows),
                             frames=[dict(t=d["_t"].isoformat(), hex=d["payload_hex"]) for d in g
@@ -317,7 +366,7 @@ def main(argv=None):
             continue
         print(f"    {n_ok} objects were up at every detection time ({n_rej} ruled out by visibility)")
         print(f"    {'object':<22}{'NORAD':>8}{'rms Hz':>9}{'tx f0 MHz':>12}{'el range':>12}")
-        for r in rows:
+        for r in rows[:a.top]:
             print(f"    {r['name'][:21]:<22}{r['norad']:>8}{r['rms']:>9.1f}"
                   f"{r['A']/1e6:>12.4f}{r['min_el']:>6.0f}-{r['max_el']:.0f} deg")
         span = rows[0]["span"]
@@ -355,14 +404,20 @@ def main(argv=None):
                 print("    caution: runner-up within 1.5x of the best: not separable")
 
 
+    annotate(results, db)
     if a.json:
-        keep = [dict(grade=r["grade"], norad=r["rows"][0]["norad"], name=r["rows"][0]["name"],
-                     rms=r["rows"][0]["rms"], n=r["n"], f_mhz=r["fmid"] / 1e6, frames=r["frames"])
-                for r in results if r["grade"] in ("identified", "probable")]
+        keep = []
+        for r in results:
+            if r["grade"] in ("identified", "probable", "dbresolved"):
+                b = r["rows"][r["best"]]
+                keep.append(dict(grade=r["grade"], norad=b["norad"], name=b["name"], rms=b["rms"], n=r["n"],
+                                 f_mhz=r["fmid"] / 1e6, db_name=b.get("dbname", ""), sat_id=b.get("sat_id", ""),
+                                 frames=r["frames"]))
         with open(a.json, "w") as f:
             json.dump(keep, f)
     print("\n" + SUMMARY_MARK)
-    print(summarize(results, len(dets), len(elements)))
+    print(summarize(results, len(dets), len(elements), bool(db and db.loaded)))
+
 
 if __name__ == "__main__":
     main()

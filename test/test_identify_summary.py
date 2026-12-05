@@ -37,8 +37,8 @@ for rows_, n, g in [([row("2025-155G", 64882, 6.7), row("S", 5, 168)], 6, "ident
                     ([row("2025-155G", 64882, 5.0), row("S", 5, 108)], 3, "identified"),
                     ([row("STARLINK-1", 9, 136.8), row("STARLINK-2", 8, 182)], 8, "ambiguous"),
                     ([row("LES-5", 2866, 0.0)], 1, "single")]:
-    res.append(dict(rows=rows_, n=n, sf=8, bw=62500, t0=T0, t1=T0, fmid=437.16e6, grade=g))
-res.append(dict(rows=[], n=5, sf=10, bw=125000, t0=T0, t1=T0, fmid=400.27e6, grade="tianqi"))
+    res.append(dict(rows=rows_, n=n, sf=8, bw=62500, t0=T0, t1=T0, fmid=437.16e6, grade=g, best=0))
+res.append(dict(rows=[], n=5, sf=10, bw=125000, t0=T0, t1=T0, fmid=400.27e6, grade="tianqi", best=0))
 txt = I.summarize(res, 23, 16928)
 assert "2025-155G" in txt and "2 " in txt.split("2025-155G")[1].split("\n")[0]      # two passes merged into one row
 assert "STARLINK-1" in txt.split("WORTH A LOOK")[1] and "1 groups with a single frame" in txt
@@ -62,4 +62,61 @@ assert open(dst, "rb").read() == new                        # a refused file nev
 assert not [f for f in os.listdir(d) if f.startswith(".elements-")]   # temp files cleaned up
 assert not webui.install_elements(eng, dict(elements=None), new)["ok"]
 shutil.rmtree(d)
+
+# ---- SatNOGS DB cross-check: names, LoRa listed near the frequency, promotion and demotion
+import json as _json   # noqa: E402
+import satnogs_db as D  # noqa: E402
+
+SATS = [dict(norad_cat_id=64882, norad_follow_id=None, name="CSTP-4.3", sat_id="EVPS-1", status="in orbit"),
+        dict(norad_cat_id=1, norad_follow_id=None, name="STARLINK-1", sat_id="S-1", status="in orbit"),
+        dict(norad_cat_id=2, norad_follow_id=None, name="NOLORA", sat_id="S-2", status="in orbit"),
+        dict(norad_cat_id=3, norad_follow_id=None, name="QUIET", sat_id="S-3", status="in orbit"),
+        dict(norad_cat_id=98999, norad_follow_id=70000, name="TEMP", sat_id="S-4", status="in orbit"),
+        dict(norad_cat_id=4, norad_follow_id=None, name="OLD", sat_id="S-5", status="in orbit")]
+TXS = [dict(norad_cat_id=64882, mode="LoRa", downlink_low=436905000, status="active", alive=True),
+       dict(norad_cat_id=2, mode="FM", downlink_low=437500000, status="active", alive=True),
+       dict(norad_cat_id=98999, norad_follow_id=70000, mode="LoRa", downlink_low=437100000, status="active", alive=True),
+       dict(norad_cat_id=4, mode="LoRa", downlink_low=437100000, status="inactive", alive=False)]
+n_get = []
+
+
+def fakeget(url):
+    n_get.append(url)
+    return SATS if "/satellites/" in url else TXS
+
+
+cd = tempfile.mkdtemp()
+db = D.SatnogsDB(cd, get=fakeget)
+assert db.load() and db.name(64882) == ("CSTP-4.3", "EVPS-1", "in orbit")
+assert db.lora_near(64882, 436.90e6)["status"] == "lora" and "436.905" in db.lora_near(64882, 436.90e6)["text"]
+assert db.lora_near(64882, 437.5e6)["status"] == "other"          # LoRa listed, but 600 kHz away
+assert db.lora_near(2, 437.5e6)["status"] == "other" and "FM" in db.lora_near(2, 437.5e6)["text"]
+assert db.lora_near(3, 437.1e6)["status"] == "none" and db.lora_near(999, 437.1e6)["status"] == "absent"
+assert db.lora_near(70000, 437.1e6)["status"] == "lora"           # found through the followed id
+assert db.lora_near(4, 437.1e6)["status"] == "lora-inactive"
+k = len(n_get)
+assert D.SatnogsDB(cd, get=fakeget).load() and len(n_get) == k      # second run reads the cache files
+assert not D.SatnogsDB(tempfile.mkdtemp(), get=lambda u: 1 / 0).load()
+
+def R(norad, rms, A=436.905e6, span=2000.0):
+    return dict(name=f"OBJ-{norad}", norad=norad, rms=rms, span=span, A=A)
+
+def mk(rows_, g, n=5):
+    return dict(rows=rows_, n=n, sf=8, bw=62500, t0=T0, t1=T0, fmid=436.9e6, grade=g, frames=[])
+
+rs = [mk([R(64882, 6.0), R(1, 200.0)], "identified"),                # clear Doppler winner, DB lists LoRa: stays identified
+      mk([R(2, 6.0, 437.5e6), R(1, 200.0)], "identified"),          # clear winner, but the DB says FM: doubtful
+      mk([R(1, 120.0), R(64882, 130.0)], "ambiguous"),               # Doppler cannot separate; only 64882 has LoRa here
+      mk([R(1, 120.0), R(64882, 5000.0)], "ambiguous"),              # the LoRa one fits far too badly to be promoted
+      mk([R(1, 120.0), R(3, 130.0, 437.1e6)], "ambiguous")]          # nobody has LoRa here: stays ambiguous
+I.annotate(rs, db)
+assert [r["grade"] for r in rs] == ["identified", "unlisted", "dbresolved", "ambiguous", "ambiguous"], [r["grade"] for r in rs]
+assert rs[2]["best"] == 1 and rs[0]["rows"][0]["dbname"] == "CSTP-4.3"
+out = I.summarize(rs, 25, 99, True)
+assert "CSTP-4.3" in out and "DOUBTFUL" in out and "FOUND BY THE DB" in out and "SatNOGS DB checked" in out, out
+assert "SatNOGS DB NOT checked" in I.summarize(rs, 25, 99, False)
+# without the DB nothing changes
+rs2 = [mk([R(64882, 6.0), R(1, 200.0)], "identified")]
+I.annotate(rs2, None)
+assert rs2[0]["grade"] == "identified"
 print("identify summary / elements OK")
