@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
-"""LoRa band scanner: sweep 430-440 MHz, detect, decode, show in a browser.
+"""LoRa band scanner: sweep any band the SDR can receive (default 430-440 MHz), detect, decode, show in a browser.
 
     python3 scan.py --spy HOST:5555 --gain 10             # Airspy R2 behind a spyserver
     python3 scan.py --radio r2 --gain 15                  # Airspy R2 plugged into this computer
