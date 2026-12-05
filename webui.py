@@ -229,7 +229,8 @@ class SatnogsJob:
             cs = self._check(ident, callsign)
         except ValueError as e:
             return dict(ok=False, text=str(e), n=0)
-        text, n = satnogs.preview_text(self._batches(engine, ident), cs, ident["lat"], ident["lon"])
+        text, n = satnogs.preview_text(self._batches(engine, ident), cs, ident["lat"], ident["lon"],
+                                        identify_json_path(engine))
         return dict(ok=True, text=text, n=n, callsign=cs)
 
     def start(self, engine, ident, callsign):
