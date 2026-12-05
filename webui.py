@@ -110,6 +110,11 @@ def make_handler(engine, ident):
             if path in ("/", "/index.html"):
                 with open(os.path.join(HERE, "static", "index.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/review":
+                with open(os.path.join(HERE, "static", "review.html"), "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path.startswith("/api/review/"):
+                return self._review(path)
             if path == "/api/state":
                 return self._send(200, json.dumps(engine.snapshot()))
             if path == "/api/log":
@@ -130,6 +135,28 @@ def make_handler(engine, ident):
                 return self._send(204, b"", "image/x-icon")
             if path == "/events":
                 return self._events()
+            self._send(404, json.dumps({"error": "not found"}))
+
+        def _review(self, path):
+            import review
+            from urllib.parse import parse_qs, urlparse
+            q = parse_qs(urlparse(self.path).query)
+            rv = review.Review(os.path.dirname(os.path.abspath(engine.cfg.log_path)))
+            try:
+                if path == "/api/review/sats":
+                    return self._send(200, json.dumps(rv.sats()))
+                if path == "/api/review/passes":
+                    return self._send(200, json.dumps(rv.passes()))
+                if path == "/api/review/sat":
+                    n = int(q["norad"][0])
+                    d = rv.sat(n, with_dets=q.get("dets", ["0"])[0] == "1")
+                    d["candidates"] = rv.candidate_passes(n) if q.get("cand", ["0"])[0] == "1" else []
+                    return self._send(200, json.dumps(d))
+                if path == "/api/review/csv":
+                    ns = [int(x) for x in q["norad"][0].split(",") if x]
+                    return self._send(200, rv.csv(ns), "text/csv; charset=utf-8")
+            except (KeyError, ValueError) as e:
+                return self._send(400, json.dumps({"error": str(e)}))
             self._send(404, json.dumps({"error": "not found"}))
 
         def _events(self):
@@ -178,11 +205,11 @@ def make_handler(engine, ident):
             if path == "/api/identify/stop":
                 return self._send(200, json.dumps(job.stop()))
             if path == "/api/satnogs/preview":
-                return self._send(200, json.dumps(sjob.preview(engine, ident, body.get("callsign"))))
+                return self._send(200, json.dumps(sjob.preview(engine, ident, body.get("callsign"), body.get("only"))))
             if path == "/api/satnogs/upload":
                 if body.get("confirm") is not True:
                     return self._send(200, json.dumps(dict(ok=False, text="Not confirmed.")))
-                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"))))
+                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"), body.get("only"))))
             if path == "/api/elements/refresh":
                 if not ident.get("elements"):
                     return self._send(200, json.dumps(install_elements(engine, ident, b"")))
@@ -233,22 +260,26 @@ class SatnogsJob:
             self.db_t = time.time()
         return satnogs.name_finder(self.db) if self.db is not None else None
 
-    def _batches(self, engine, ident, alt=None):
+    def _batches(self, engine, ident, alt=None, only=None):
         keys = satnogs.load_ledger(ledger_path(engine))
         ids = os.path.join(os.path.dirname(ledger_path(engine)), "satnogs-ids.json")
-        return satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys,
-                                     resolver=satnogs.cached_resolver(ids), namefind=self._namefind(engine), alt=alt)
+        b = satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys,
+                                  resolver=satnogs.cached_resolver(ids), namefind=self._namefind(engine), alt=alt)
+        if only is not None:                      # the review page: just the satellites ticked there (our NORAD ids)
+            only = {int(x) for x in only}
+            b = [x for x in b if x["our_norad"] in only]
+        return b
 
-    def preview(self, engine, ident, callsign):
+    def preview(self, engine, ident, callsign, only=None):
         try:
             cs = self._check(ident, callsign)
         except ValueError as e:
             return dict(ok=False, text=str(e), n=0)
-        batches = self._batches(engine, ident)
+        batches = self._batches(engine, ident, only=only)
         text, n = satnogs.preview_text(batches, cs, ident["lat"], ident["lon"], identify_json_path(engine))
         return dict(ok=True, text=text, n=n, callsign=cs, alts=satnogs.alt_choices(batches))
 
-    def start(self, engine, ident, callsign, alt=None):
+    def start(self, engine, ident, callsign, alt=None, only=None):
         with self.lock:
             if self.thread is not None and self.thread.is_alive():
                 return dict(self.st, ok=False, text="An upload is already running.")
@@ -256,7 +287,7 @@ class SatnogsJob:
                 cs = self._check(ident, callsign)
             except ValueError as e:
                 return dict(ok=False, text=str(e))
-            batches = self._batches(engine, ident, alt)
+            batches = self._batches(engine, ident, alt, only)
             n = sum(len(b["frames"]) for b in batches)
             if not n:
                 return dict(ok=False, text="Nothing new to upload.")

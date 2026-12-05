@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New page **/review** ("Review & submit" link in the Identify panel): every satellite the last Identify run named, with passes, detections, frames, sent and unsent counts; click one for its passes, frames (hex, sent or not), optionally every detection and the passes where it was only a candidate; copy or download its frames as CSV; an "All passes" tab with every fitted pass and its best candidates; Identify with Stop; and SatNOGS preview and upload for just the satellites you tick. Behind it: `review.py`, `/api/review/*`, and `only` on the SatNOGS preview/upload calls.
+
 - New `tools/satinfo.py`: look back at what the log holds on one or more satellites, by name (any part) or NORAD number: passes, frequencies, detections, decoded frames, which went to SatNOGS (`--frames`, `--detections`, `--fits` for passes where it was only a candidate, `--csv`). identify-last.json now also records each pass's start, end, SF and BW.
 
 - Identify: a **Stop** button ends a run. Every fitted pass is saved to `identify-fits.json` (next to the detection log), so a pass whose detections are unchanged is not fitted again: a stopped run resumes where it stopped and a new run only fits new passes. The SatNOGS/TinyGS checks are always redone. The tick box "fit every pass again" (CLI `--refit`) ignores the saved fits. CLI: `identify.py --reuse FILE`.

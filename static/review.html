@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<!-- lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+     Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lorascan: review and submit</title>
+<style>
+  :root { --bg:#0d1117; --panel:#151b24; --panel2:#1b2330; --line:#263041; --text:#d7dee8; --dim:#8593a6;
+          --teal:#3fd8c6; --amber:#f2a93b; --red:#ee5d5d; --green:#5fd68b; --blue:#5aa9ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 18px; background:var(--panel);
+           border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+  button, select, input[type=text] { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; }
+  button { cursor:pointer; } button:hover:not(:disabled) { border-color:var(--teal); } button:disabled { opacity:.5; cursor:default; }
+  button.primary { background:#1d4f4a; border-color:var(--teal); }
+  .dim { color:var(--dim); }
+  main { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:14px; padding:14px 18px 40px; }
+  @media (max-width:1100px) { main { grid-template-columns:1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  section > h2 { margin:0; padding:9px 14px; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--dim);
+                 border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .pad { padding:10px 14px; }
+  .tabs button { border-radius:6px 6px 0 0; } .tabs button.on { border-color:var(--teal); color:var(--teal); }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:600; cursor:pointer; user-select:none; position:sticky; top:0; background:var(--panel); }
+  td.n, th.n { text-align:right; } tr.sel td { background:#1c2a3a; } tr.row:hover td { background:#18222f; cursor:pointer; }
+  .scroll { max-height:56vh; overflow:auto; }
+  .tag { padding:1px 7px; border-radius:999px; border:1px solid var(--line); font-size:11.5px; }
+  .tag.identified { color:var(--green); border-color:#2d6a47; } .tag.probable { color:var(--amber); border-color:#6b4d14; }
+  .tag.dbresolved { color:var(--blue); border-color:#2d4f7a; }
+  .sent { color:var(--green); } .unsent { color:var(--amber); }
+  pre { margin:0; padding:10px 14px; overflow:auto; font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-all; }
+  .hex { color:#9fb4cc; padding-left:18px; } #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#1d4f4a; padding:8px 14px; border-radius:8px; display:none; }
+  #toast.err { background:#5a1f1f; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Review &amp; submit</h1>
+  <a href="/">&larr; scanner</a>
+  <span class="dim">|</span>
+  <button id="id-run" class="primary" title="Fits only passes that are new or changed; passes fitted before are reused">Run identification</button>
+  <button id="id-stop" style="display:none">Stop</button>
+  <label class="dim"><input type="checkbox" id="id-refit"> fit every pass again</label>
+  <span id="id-msg" class="dim"></span>
+</header>
+<main>
+  <section>
+    <h2><span class="tabs"><button id="t-sats" class="on">Satellites</button> <button id="t-passes">All passes</button></span>
+      <span class="bar"><input type="text" id="q" placeholder="filter: name or NORAD" size="22">
+      <label class="dim"><input type="checkbox" id="only-unsent"> only with unsent frames</label>
+      <button id="reload">Reload</button></span></h2>
+    <div class="scroll"><table id="tbl"></table></div>
+    <div class="pad dim" id="tblnote"></div>
+  </section>
+  <section>
+    <h2><span id="d-title">Pick a satellite</span>
+      <span class="bar"><label class="dim"><input type="checkbox" id="d-dets"> detections</label>
+      <label class="dim"><input type="checkbox" id="d-cand"> other passes it fits</label>
+      <button id="d-copy">Copy CSV</button> <a id="d-dl" href="#" download="lorascan.csv">Download CSV</a></span></h2>
+    <div class="scroll" style="max-height:62vh"><pre id="detail" class="dim">Click a satellite on the left.</pre></div>
+  </section>
+  <section style="grid-column:1/-1">
+    <h2><span>Send to SatNOGS DB</span><span class="dim" id="sn-sel">nothing ticked</span></h2>
+    <div class="pad bar">
+      <label class="dim">callsign <input type="text" id="sn-call" size="12" placeholder="N6RFM/5"></label>
+      <button id="sn-all">Tick all with unsent frames</button><button id="sn-none">Untick all</button>
+      <button id="sn-preview">Preview ticked</button>
+      <button id="sn-go" class="primary" style="display:none">Upload</button>
+      <span id="sn-msg" class="dim"></span>
+    </div>
+    <div class="pad" id="sn-alts" style="display:none;padding-top:0"></div>
+    <pre id="sn-out" style="display:none"></pre>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+async function post(url, body) { const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {})}); return r.json(); }
+async function get(url) { return (await fetch(url)).json(); }
+function toast(m, err) { const t = $('#toast'); t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); if (!ok) { toast('Copy blocked by the browser; use Download CSV', true); return; } }
+  toast('Copied ' + what);
+}
+function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); for (const k of kids) e.append(k); return e; }
+const utc = t => t ? t.replace('T', ' ').slice(0, 19) : '?';
+const hm = t => t ? t.slice(11, 19) : '?';
+
+let tab = 'sats', sats = [], passes = [], sortKey = 'name', sortDir = 1, cur = null;
+const ticked = new Set();
+
+function cmp(a, b) { const x = a[sortKey], y = b[sortKey]; return (x < y ? -1 : x > y ? 1 : 0) * sortDir; }
+function head(cols) {
+  const tr = el('tr');
+  for (const [key, label, num] of cols) {
+    const th = el('th', {className: num ? 'n' : ''}, label + (key === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''));
+    if (key) th.onclick = () => { sortDir = key === sortKey ? -sortDir : 1; sortKey = key; render(); };
+    tr.append(th);
+  }
+  return tr;
+}
+function tags(gs) { const s = el('span'); for (const g of gs) s.append(el('span', {className: 'tag ' + g}, g), ' '); return s; }
+
+function renderSats() {
+  const q = $('#q').value.trim().toLowerCase(), uns = $('#only-unsent').checked;
+  const rows = sats.filter(s => (!uns || s.unsent > 0) && (!q || String(s.norad).includes(q) || (s.name + ' ' + s.db_name + ' ' + s.tinygs).toLowerCase().includes(q))).sort(cmp);
+  const t = $('#tbl'); t.textContent = '';
+  t.append(head([[null, ''], ['name', 'Satellite'], ['norad', 'NORAD', 1], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'Unsent', 1], ['last', 'Last heard (UTC)']]));
+  for (const s of rows) {
+    const c = el('input', {type: 'checkbox', checked: ticked.has(s.norad)});
+    c.onclick = e => { e.stopPropagation(); c.checked ? ticked.add(s.norad) : ticked.delete(s.norad); selNote(); };
+    const tr = el('tr', {className: 'row' + (cur === s.norad ? ' sel' : '')},
+      el('td', {}, c), el('td', {}, s.name), el('td', {className: 'n mono'}, String(s.norad)), el('td', {}, tags(s.grades)),
+      el('td', {className: 'n'}, String(s.passes)), el('td', {className: 'n'}, String(s.dets)), el('td', {className: 'n'}, String(s.frames)),
+      el('td', {className: 'n sent'}, String(s.sent)), el('td', {className: 'n ' + (s.unsent ? 'unsent' : 'dim')}, String(s.unsent)), el('td', {className: 'mono'}, utc(s.last)));
+    tr.onclick = () => { cur = s.norad; loadDetail(); renderSats(); };
+    t.append(tr);
+  }
+  $('#tblnote').textContent = `${rows.length} of ${sats.length} satellites named by the last identification run.` + (sats.length ? '' : ' Run identification first.');
+}
+function renderPasses() {
+  const q = $('#q').value.trim().toLowerCase();
+  const rows = passes.filter(p => !q || p.top.some(r => (r.name + ' ' + r.norad).toLowerCase().includes(q)) || String(p.f_mhz.toFixed(3)).includes(q));
+  const t = $('#tbl'); t.textContent = '';
+  t.append(head([['t0', 'Pass start (UTC)'], ['f_mhz', 'MHz', 1], ['n', 'Dets', 1], ['frames', 'Frames', 1], ['grade', 'Grade'], [null, 'Best candidates (fit error Hz)']]));
+  for (const p of rows.sort(sortKey === 'name' ? (a, b) => (a.t0 < b.t0 ? 1 : -1) : cmp)) {
+    t.append(el('tr', {}, el('td', {className: 'mono'}, utc(p.t0) + ' - ' + hm(p.t1)), el('td', {className: 'n mono'}, p.f_mhz.toFixed(4)), el('td', {className: 'n'}, String(p.n)),
+      el('td', {className: 'n'}, String(p.frames)), el('td', {}, p.grade), el('td', {}, p.top.map(r => `${r.name} ${Math.round(r.rms)}`).join('   '))));
+  }
+  $('#tblnote').textContent = `${rows.length} of ${passes.length} fitted passes (named or not). Older saved passes lack times until they are fitted again.`;
+}
+function render() { tab === 'sats' ? renderSats() : renderPasses(); selNote(); }
+function selNote() {
+  const f = sats.filter(s => ticked.has(s.norad)).reduce((n, s) => n + s.unsent, 0);
+  $('#sn-sel').textContent = ticked.size ? `${ticked.size} satellite(s) ticked, ${f} unsent frame(s)` : 'nothing ticked';
+}
+async function loadAll() {
+  [sats, passes] = await Promise.all([get('/api/review/sats'), get('/api/review/passes')]);
+  for (const n of [...ticked]) if (!sats.some(s => s.norad === n)) ticked.delete(n);
+  render(); if (cur) loadDetail();
+}
+$('#t-sats').onclick = () => { tab = 'sats'; sortKey = 'name'; sortDir = 1; $('#t-sats').className = 'on'; $('#t-passes').className = ''; render(); };
+$('#t-passes').onclick = () => { tab = 'passes'; sortKey = 't0'; sortDir = -1; $('#t-passes').className = 'on'; $('#t-sats').className = ''; render(); };
+$('#q').oninput = render; $('#only-unsent').onchange = render; $('#reload').onclick = loadAll;
+
+let detailText = '';
+async function loadDetail() {
+  if (cur == null) return;
+  const d = await get(`/api/review/sat?norad=${cur}&dets=${$('#d-dets').checked ? 1 : 0}&cand=${$('#d-cand').checked ? 1 : 0}`);
+  $('#d-title').textContent = `${d.name}  (NORAD ${d.norad})`;
+  $('#d-dl').href = '/api/review/csv?norad=' + cur; $('#d-dl').download = `${d.name.replace(/[^A-Za-z0-9._-]/g, '_')}.csv`;
+  const L = [];
+  for (const p of d.passes) {
+    L.push(`${utc(p.t0)} - ${hm(p.t1)} UTC  ${p.f_mhz.toFixed(4)} MHz  SF${p.sf || '?'}/${p.bw ? p.bw / 1e3 : '?'}k  ${p.n} dets  ${p.frames.length} frames  fit ${Math.round(p.rms)} Hz  ${p.grade}`);
+    for (const x of p.dets || []) L.push(`    ${utc(x.t)}  ${x.mhz.toFixed(4)} MHz  ${x.snr == null ? '' : x.snr.toFixed(1) + ' dB'}  ${x.crc ? 'CRC ok' : 'crc bad'}`);
+    for (const f of p.frames) { L.push(`    ${utc(f.t)}  ${f.sent ? 'sent to SatNOGS' : 'not sent'}`); L.push(`      ${f.hex}`); }
+    L.push('');
+  }
+  if (d.candidates && d.candidates.length) {
+    L.push('Passes where it was among the best candidates but not named:');
+    for (const c of d.candidates) L.push(`  ${utc(c.t0)}  ${c.f_mhz.toFixed(4)} MHz  ${c.n} dets  rank ${c.rank} (${Math.round(c.rms)} Hz); best was ${c.best} (${Math.round(c.best_rms)} Hz)  ${c.grade}`);
+  }
+  detailText = L.join('\n'); const pre = $('#detail'); pre.className = ''; pre.textContent = detailText || '(nothing)';
+}
+$('#d-dets').onchange = $('#d-cand').onchange = loadDetail;
+$('#d-copy').onclick = async () => { if (cur == null) return; copyText(await (await fetch('/api/review/csv?norad=' + cur)).text(), 'CSV'); };
+
+// identification
+let idTimer = null;
+function idShow(r) {
+  const m = r.text.match(/=== group (\d+)\/(\d+)/g), last = m ? m[m.length - 1].match(/(\d+)\/(\d+)/) : null;
+  const reused = (r.text.match(/not fitted again/g) || []).length;
+  if (r.running) $('#id-msg').textContent = `running ${Math.round(r.elapsed)} s` + (last ? `, group ${last[1]} of ${last[2]}` : ', loading') + (reused ? `, ${reused} reused` : '');
+  else if (r.stopped) $('#id-msg').textContent = 'stopped; fitted passes are kept';
+  else if (r.started) $('#id-msg').textContent = r.ok ? 'finished' + (reused ? `, ${reused} pass(es) reused` : '') : 'failed: see the scanner page';
+  $('#id-run').disabled = r.running; $('#id-stop').style.display = r.running ? '' : 'none';
+  if (!r.running && idTimer) { clearInterval(idTimer); idTimer = null; loadAll(); }
+}
+$('#id-run').onclick = async () => { idShow(await post('/api/identify', {refit: $('#id-refit').checked})); if (!idTimer) idTimer = setInterval(async () => idShow(await get('/api/identify')), 1000); };
+$('#id-stop').onclick = async () => idShow(await post('/api/identify/stop'));
+
+// SatNOGS
+let snTimer = null, snBase = 0, snAlts = [];
+const snCall = () => $('#sn-call').value.trim();
+function snMsg(t, bad) { const e = $('#sn-msg'); e.textContent = t; e.style.color = bad ? '#f5b1b1' : ''; }
+function snAltPicked() { const o = {}; let n = 0; document.querySelectorAll('#sn-alts input:checked').forEach(c => { const a = snAlts[+c.dataset.i]; o[a.our_norad] = a.use_id; n += a.n; }); return [o, n]; }
+function snButton() { const n = snBase + snAltPicked()[1], g = $('#sn-go'); g.textContent = `Upload ${n} frame${n === 1 ? '' : 's'}`; g.style.display = n > 0 ? '' : 'none'; }
+function snShowAlts(alts) {
+  snAlts = alts || []; const d = $('#sn-alts'); d.textContent = ''; d.style.display = snAlts.length ? '' : 'none';
+  if (!snAlts.length) return;
+  d.append(el('div', {className: 'dim'}, 'The SatNOGS DB files these under a different id, with no link to the NORAD number. Tick the ones you are sure are the same satellite:'));
+  snAlts.forEach((a, i) => { const c = el('input', {type: 'checkbox'}); c.dataset.i = i; c.onchange = snButton;
+    d.append(el('label', {style: 'display:block;margin:3px 0'}, c, ` ${a.name} (NORAD ${a.our_norad}) as SatNOGS '${a.db_name}' id ${a.use_id}: ${a.n} frame${a.n === 1 ? '' : 's'}`)); });
+}
+const only = () => [...ticked];
+$('#sn-all').onclick = () => { sats.filter(s => s.unsent > 0).forEach(s => ticked.add(s.norad)); render(); };
+$('#sn-none').onclick = () => { ticked.clear(); render(); };
+$('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', snCall()); } catch (e) {} $('#sn-go').style.display = 'none'; };
+async function snPreview(keep) {
+  if (!only().length) { snMsg('Tick at least one satellite in the table first.', true); return; }
+  if (!keep) snMsg('Checking what is ready…'); $('#sn-go').style.display = 'none';
+  const r = await post('/api/satnogs/preview', {callsign: snCall(), only: only()});
+  if (!keep || !r.ok) snMsg(r.ok ? '' : r.text, !r.ok);
+  const o = $('#sn-out'); o.style.display = r.ok ? '' : 'none'; o.textContent = r.ok ? r.text : '';
+  snBase = r.ok ? r.n : 0; snShowAlts(r.ok ? r.alts : []); snButton();
+}
+$('#sn-preview').onclick = () => snPreview(false);
+async function snPoll() {
+  const s = await get('/api/satnogs');
+  snMsg(s.running ? `Uploading… ${s.sent + s.failed} of ${s.total}` : s.text + (s.errors.length ? '  First errors: ' + s.errors.join(' | ') : ''), s.failed > 0);
+  if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; $('#sn-preview').disabled = false; snPreview(true); loadAll(); }
+}
+$('#sn-go').onclick = async () => {
+  $('#sn-go').style.display = 'none'; $('#sn-preview').disabled = true;
+  const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true, alt: snAltPicked()[0], only: only()});
+  if (!r.ok) { snMsg(r.text, true); $('#sn-preview').disabled = false; return; }
+  snTimer = setInterval(snPoll, 1000);
+};
+(async () => {
+  try { const s = await get('/api/satnogs'); let saved = ''; try { saved = localStorage.getItem('lorascan.callsign') || ''; } catch (e) {} $('#sn-call').value = s.callsign || saved; } catch (e) {}
+  try { idShow(await get('/api/identify')); } catch (e) {}
+  loadAll();
+})();
+</script>
+</body>
+</html>
