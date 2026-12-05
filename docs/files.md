@@ -22,6 +22,7 @@
 | `tools/slice.py` | cut a detection log by frequency and time (one pass of one channel) before fitting |
 | `tools/dopcheck.py` | per-burst Doppler error against chosen satellites |
 | `tools/iqlook.py`, `tools/iqedge.py`, `tools/iqalias.py` | look at saved IQ snippets: spectrum and decode offsets; band-edge power; retry at same-slope SF/BW pairs |
+| `tianqi_id.py` | names the Tianqi satellite behind a decoded frame (byte 7 + which TIANQI was above the horizon) |
 | `docs/tianqi.md` | Tianqi satellites decoded, with the LoRa settings that work (SF10/125k, LDRO on) |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
 | `tools/iqrescue.py` | retry CRC-bad snippets with small timing (ppm) and fractional-bin frequency corrections; consensus of the rescued payloads |

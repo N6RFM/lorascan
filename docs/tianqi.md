@@ -58,3 +58,14 @@ Byte 7 does not equal the CelesTrak number for these. The candidates are two nei
 | 34 | 3 | TIANQI-35 or 27 |
 | 35 | 5 | TIANQI-25 or 36 |
 | 36 | 2 | TIANQI-33 or 26 |
+
+## Live naming
+
+`tianqi_id.py` does this inside the scanner (needs `--elements`, `--lat`, `--lon`). For every CRC-ok frame it checks the layout (byte 0 `eb`, byte 3 `10`, zero padding after byte 8). A frame that fails is probably a false CRC pass and is labelled "odd layout". Otherwise it keeps, per byte-7 value, the TIANQI satellites above the horizon at every frame with that value:
+
+| Label | Meaning |
+|---|---|
+| `TIANQI-18` | one candidate, seen on two or more passes (confirmed) |
+| `TIANQI-18?` | one candidate, one pass so far |
+| `TIANQI-27\|35` | neighbours in one orbit, cannot be separated |
+| `Tianqi sat #18` | no elements, or too many candidates |

@@ -169,6 +169,10 @@ def main(argv=None):
         print(("" if r["level"] == "ok" else "WARNING: ") + r["text"])
         if r["level"] != "ok":
             print("  refresh: " + elemage.REFRESH_HINT)
+    import classify
+    import tianqi_id
+    classify._tianqi = tianqi_id.Tianqi(a.elements, a.lat, a.lon, a.alt)
+    classify._tianqi.seed(classify.load_log(cfg.log_path))
     ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt)
     webui.serve(e, ident, a.host, a.port)
     print(f"UI: http://{a.host if a.host != '0.0.0.0' else 'localhost'}:{a.port}/   log: {os.path.abspath(cfg.log_path)}")
