@@ -33,8 +33,9 @@ assert I.known_match(F, [K, "00027ec03e00", "00027ec03e01"]) == ([5], "channel o
 assert I.known_match(436.5571e6, ["00"]) == ([57191, 101395], "pair") and I.known_match(436.7e6, [K]) is None
 assert I.known_match(F, []) == ([5], "channel only")
 shipped = I.load_known(I.KNOWN_FILE)
-assert shipped >= 5 and I.known_match(436.1075e6, [K])[0] == [67264]                          # the file that ships
+assert shipped >= 6 and I.known_match(436.1075e6, [K])[0] == [67264]                          # the file that ships
 assert I.known_match(436.9134e6, [])[0] == [61777, 101393]
+assert I.known_match(436.3595e6, ["4d04800cffff"])[0] == [101391] and I.known_match(436.3595e6, ["4a04800cffff"]) is None
 I.load_known(kf)
 
 # identify_group keeps the pinned satellite in the rows even when twelve others fit better
