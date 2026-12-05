@@ -211,11 +211,11 @@ def make_handler(engine, ident):
             if path == "/api/identify/stop":
                 return self._send(200, json.dumps(job.stop()))
             if path == "/api/satnogs/preview":
-                return self._send(200, json.dumps(sjob.preview(engine, ident, body.get("callsign"), body.get("only"))))
+                return self._send(200, json.dumps(sjob.preview(engine, ident, body.get("callsign"), body.get("only"), body.get("force"))))
             if path == "/api/satnogs/upload":
                 if body.get("confirm") is not True:
                     return self._send(200, json.dumps(dict(ok=False, text="Not confirmed.")))
-                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"), body.get("only"))))
+                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"), body.get("only"), body.get("force"))))
             if path == "/api/elements/refresh":
                 if not ident.get("elements"):
                     return self._send(200, json.dumps(install_elements(engine, ident, b"")))
@@ -278,26 +278,26 @@ class SatnogsJob:
             self.tg_t = time.time()
         return self.tg
 
-    def _batches(self, engine, ident, alt=None, only=None):
+    def _batches(self, engine, ident, alt=None, only=None, force=None):
         keys = satnogs.load_ledger(ledger_path(engine))
         ids = os.path.join(os.path.dirname(ledger_path(engine)), "satnogs-ids.json")
         b = satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys,
-                                  resolver=satnogs.cached_resolver(ids), namefind=self._namefind(engine), alt=alt)
+                                  resolver=satnogs.cached_resolver(ids), namefind=self._namefind(engine), alt=alt, force=force)
         if only is not None:                      # the review page: just the satellites ticked there (our NORAD ids)
             only = {int(x) for x in only}
             b = [x for x in b if x["our_norad"] in only]
         return b
 
-    def preview(self, engine, ident, callsign, only=None):
+    def preview(self, engine, ident, callsign, only=None, force=None):
         try:
             cs = self._check(ident, callsign)
         except ValueError as e:
             return dict(ok=False, text=str(e), n=0)
-        batches = self._batches(engine, ident, only=only)
+        batches = self._batches(engine, ident, only=only, force=force)
         text, n = satnogs.preview_text(batches, cs, ident["lat"], ident["lon"], identify_json_path(engine))
-        return dict(ok=True, text=text, n=n, callsign=cs, alts=satnogs.alt_choices(batches))
+        return dict(ok=True, text=text, n=n, callsign=cs, alts=satnogs.alt_choices(batches), held=satnogs.held_back(batches))
 
-    def start(self, engine, ident, callsign, alt=None, only=None):
+    def start(self, engine, ident, callsign, alt=None, only=None, force=None):
         with self.lock:
             if self.thread is not None and self.thread.is_alive():
                 return dict(self.st, ok=False, text="An upload is already running.")
@@ -305,7 +305,7 @@ class SatnogsJob:
                 cs = self._check(ident, callsign)
             except ValueError as e:
                 return dict(ok=False, text=str(e))
-            batches = self._batches(engine, ident, alt, only)
+            batches = self._batches(engine, ident, alt, only, force)
             n = sum(len(b["frames"]) for b in batches)
             if not n:
                 return dict(ok=False, text="Nothing new to upload.")

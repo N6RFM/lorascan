@@ -178,13 +178,30 @@ assert not by0[67276]["ok"] and not by0[67276]["alts"] and by0[67276]["alt_other
 ch = S.alt_choices(b0)
 assert [(c["our_norad"], c["use_id"], c["n"]) for c in ch] == [(70001, 98765, 2)], ch
 txt0, n0 = S.preview_text(b0, "N6RFM/5", 32.94, -97.13)
-assert n0 == 0 and "id 98765" in txt0 and "Tick it" in txt0 and "follow a different NORAD" in txt0, txt0
+assert n0 == 0 and "id 98765" in txt0 and "in its box below" in txt0 and "follow a different NORAD" in txt0, txt0
 b1 = S.build_batches(ij, None, set(), resolver=notfound, namefind=nf, alt={"70001": 98765})
 by1 = {x["our_norad"]: x for x in b1}
 assert by1[70001]["ok"] and by1[70001]["norad"] == 98765 and len(by1[70001]["frames"]) == 2 and "your choice" in by1[70001]["note"], by1[70001]
 assert not by1[67276]["ok"]
 b2 = S.build_batches(ij, None, set(), resolver=notfound, namefind=nf, alt={"70001": 11111})   # an id the DB did not offer is ignored
 assert not {x["our_norad"]: x for x in b2}[70001]["ok"]
+# the user types a SatNOGS id for a satellite the DB does not link (also one with no name match at all: 67276)
+known = {98290: dict(ok=True, use_id=98290, sat_id="EEEE", db_name="PROVES - Electra", note=""),
+         98290 + 1: dict(ok=False, use_id=98291, sat_id="", db_name="", note="the SatNOGS DB lists it as decayed / re-entered")}
+res_force = lambda norad, expect=None: known.get(int(norad), dict(ok=False, use_id=None, sat_id="", db_name="", note="not in the SatNOGS DB under this NORAD id"))
+def res_all(norad, expect=None):
+    return res_force(norad) if int(norad) in known else notfound(norad)
+b3 = S.build_batches(ij, None, set(), resolver=res_all, namefind=nf, force={"67276": 98290, "70001": "98291"})
+by3 = {x["our_norad"]: x for x in b3}
+assert by3[67276]["ok"] and by3[67276]["norad"] == 98290 and by3[67276]["forced"] == 98290 and len(by3[67276]["frames"]) == 1, by3[67276]
+assert "PROVES - Electra" in by3[67276]["note"] and "no link to NORAD 67276" in by3[67276]["note"]
+assert not by3[70001]["ok"] and "asked for SatNOGS id 98291" in by3[70001]["reason"] and "decayed" in by3[70001]["reason"], by3[70001]
+b4 = S.build_batches(ij, None, set(), resolver=res_all, namefind=nf, force={"67276": 55555})        # an id the DB does not have
+assert not {x["our_norad"]: x for x in b4}[67276]["ok"] and "asked for SatNOGS id 55555" in {x["our_norad"]: x for x in b4}[67276]["reason"]
+hb = {h["our_norad"]: h for h in S.held_back(b3)}
+assert hb[67276]["forced"] == 98290 and hb[67276]["frames"] == 1 and hb[70001]["forced"] is None and hb[70001]["cand"]["use_id"] == 98765, hb
+b5 = S.build_batches(ij, None, set(), resolver=res_all, namefind=nf, force={"67276": "abc"})        # not a number: ignored
+assert not {x["our_norad"]: x for x in b5}[67276]["ok"]
 sent2 = []
 S.upload([x for x in b1 if x["ok"]], "N6RFM/5", 32.94, -97.13, os.path.join(d, "l3.jsonl"), pause=0,
          send=lambda norad, *a, **k: (sent2.append(norad) or True, "ok"))
