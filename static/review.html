@@ -34,6 +34,8 @@
   .tag { padding:1px 7px; border-radius:999px; border:1px solid var(--line); font-size:11.5px; }
   .tag.identified { color:var(--green); border-color:#2d6a47; } .tag.probable { color:var(--amber); border-color:#6b4d14; }
   .tag.dbresolved { color:var(--blue); border-color:#2d4f7a; }
+  .x-ok { color:var(--green); } .x-other, .x-alt, .x-none, .x-decayed { color:var(--amber); } .x-absent { color:var(--red); } .x-unknown { color:var(--dim); }
+  td[class^=x-] { white-space:normal; min-width:200px; }
   .sent { color:var(--green); } .unsent { color:var(--amber); }
   pre { margin:0; padding:10px 14px; overflow:auto; font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; word-break:break-all; }
   .hex { color:#9fb4cc; padding-left:18px; } #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#1d4f4a; padding:8px 14px; border-radius:8px; display:none; }
@@ -81,7 +83,7 @@
     <div class="pad dim" style="padding-bottom:0">Sends the decoded frames of <b>positively identified</b> satellites (Doppler fit with a clear winner, or a Tianqi satellite named on two or more passes) to db.satnogs.org. Nothing is sent until you press Upload; frames already sent are skipped. The DB shows your callsign and a grid square.</div>
     <div class="pad bar">
       <label class="dim">callsign <input type="text" id="sn-call" size="12" placeholder="N6RFM/5"></label>
-      <button id="sn-all">Tick all with unsent frames</button><button id="sn-none">Untick all</button>
+      <button id="sn-ok" title="Satellites whose SatNOGS DB entry lists LoRa at the heard frequency, or that TinyGS tracks, and that have unsent frames">Tick cross-checked OK with unsent frames</button><button id="sn-all">Tick all with unsent frames</button><button id="sn-none">Untick all</button>
       <button id="sn-preview">Preview ticked</button>
       <button id="sn-go" class="primary" style="display:none">Upload</button>
       <span id="sn-msg" class="dim"></span>
@@ -122,14 +124,15 @@ function tags(gs) { const s = el('span'); for (const g of gs) s.append(el('span'
 
 function renderSats() {
   const q = $('#q').value.trim().toLowerCase(), uns = $('#only-unsent').checked;
-  const rows = sats.filter(s => (!uns || s.unsent > 0) && (!q || String(s.norad).includes(q) || (s.name + ' ' + s.db_name + ' ' + s.tinygs).toLowerCase().includes(q))).sort(cmp);
+  const rows = sats.filter(s => (!uns || s.unsent > 0) && (!q || String(s.norad).includes(q) || (s.name + ' ' + s.db_name + ' ' + s.tinygs + ' ' + s.listed).toLowerCase().includes(q))).sort(cmp);
   const t = $('#tbl'); t.textContent = '';
-  t.append(head([[null, ''], ['name', 'Satellite'], ['norad', 'NORAD', 1], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'Unsent', 1], ['last', 'Last heard (UTC)']]));
+  t.append(head([[null, ''], ['listed', 'Satellite'], ['name', 'Catalogue'], ['norad', 'NORAD', 1], ['xc', 'SatNOGS / TinyGS cross-check'], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'Unsent', 1], ['last', 'Last heard (UTC)']]));
   for (const s of rows) {
     const c = el('input', {type: 'checkbox', checked: ticked.has(s.norad)});
     c.onclick = e => { e.stopPropagation(); c.checked ? ticked.add(s.norad) : ticked.delete(s.norad); selNote(); };
     const tr = el('tr', {className: 'row' + (cur === s.norad ? ' sel' : '')},
-      el('td', {}, c), el('td', {}, s.name), el('td', {className: 'n mono'}, String(s.norad)), el('td', {}, tags(s.grades)),
+      el('td', {}, c), el('td', {}, s.listed), el('td', {className: 'dim'}, s.listed === s.name ? '' : s.name), el('td', {className: 'n mono'}, String(s.norad)),
+      el('td', {className: 'x-' + s.x.code, title: s.x.db_name ? `SatNOGS: ${s.x.db_name} (${s.x.sat_id})` : ''}, s.x.text), el('td', {}, tags(s.grades)),
       el('td', {className: 'n'}, String(s.passes)), el('td', {className: 'n'}, String(s.dets)), el('td', {className: 'n'}, String(s.frames)),
       el('td', {className: 'n sent'}, String(s.sent)), el('td', {className: 'n ' + (s.unsent ? 'unsent' : 'dim')}, String(s.unsent)), el('td', {className: 'mono'}, utc(s.last)));
     tr.onclick = () => { cur = s.norad; loadDetail(); renderSats(); };
@@ -155,6 +158,7 @@ function selNote() {
 }
 async function loadAll() {
   [sats, passes] = await Promise.all([get('/api/review/sats'), get('/api/review/passes')]);
+  for (const s of sats) s.xc = s.x.code;
   for (const n of [...ticked]) if (!sats.some(s => s.norad === n)) ticked.delete(n);
   render(); if (cur) loadDetail();
 }
@@ -166,7 +170,7 @@ let detailText = '';
 async function loadDetail() {
   if (cur == null) return;
   const d = await get(`/api/review/sat?norad=${cur}&dets=${$('#d-dets').checked ? 1 : 0}&cand=${$('#d-cand').checked ? 1 : 0}`);
-  $('#d-title').textContent = `${d.name}  (NORAD ${d.norad})`;
+  const si = sats.find(s => s.norad === d.norad); $('#d-title').textContent = `${si ? si.listed : d.name}  (NORAD ${d.norad}${si && si.listed !== d.name ? ', catalogue ' + d.name : ''})`;
   $('#d-dl').href = '/api/review/csv?norad=' + cur; $('#d-dl').download = `${d.name.replace(/[^A-Za-z0-9._-]/g, '_')}.csv`;
   const L = [];
   for (const p of d.passes) {
@@ -229,6 +233,7 @@ function snShowAlts(alts) {
     d.append(el('label', {style: 'display:block;margin:3px 0'}, c, ` ${a.name} (NORAD ${a.our_norad}) as SatNOGS '${a.db_name}' id ${a.use_id}: ${a.n} frame${a.n === 1 ? '' : 's'}`)); });
 }
 const only = () => [...ticked];
+$('#sn-ok').onclick = () => { ticked.clear(); sats.filter(s => s.unsent > 0 && s.x.code === 'ok').forEach(s => ticked.add(s.norad)); render(); };
 $('#sn-all').onclick = () => { sats.filter(s => s.unsent > 0).forEach(s => ticked.add(s.norad)); render(); };
 $('#sn-none').onclick = () => { ticked.clear(); render(); };
 $('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', snCall()); } catch (e) {} $('#sn-go').style.display = 'none'; };
