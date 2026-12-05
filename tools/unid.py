@@ -7,8 +7,8 @@
     .venv/bin/python tools/unid.py --mhz 435 438         # only that range
     .venv/bin/python tools/unid.py --min-frames 2        # skip lone detections
 
-Reads identify-fits.json (every pass the last Identify run fitted).  A pass is unnamed when its grade is not
-identified/probable/dbresolved.  Passes within --gap MHz of each other are one candidate transmitter (a satellite heard
+Reads identify-fits.json (every pass the last Identify run fitted) and identify-last.json (what it named).  A pass is
+unnamed when the last run did not name it (identified, probable or dbresolved).  Passes within --gap MHz of each other are one candidate transmitter (a satellite heard
 on several orbits sits on one frequency, shifted only by Doppler).  Per group it shows the passes, the settings, the
 decoded frame lengths and first bytes (a satellite's frames usually share a header), and the best orbit candidates with
 their fit error, which says whether any known satellite comes close.
@@ -29,10 +29,18 @@ def load(path):
         return {}
 
 
-def passes(fits, lo, hi, min_frames):
+def named_keys(last):
+    """(start, MHz to 3 places) of every pass the last Identify run named: the saved fits hold the raw grade, which
+    can still say ambiguous for a pass the database check then resolved."""
+    return {(g.get("t0"), round(g.get("f_mhz", 0), 3)) for g in last if isinstance(g, dict)}
+
+
+def passes(fits, lo, hi, min_frames, named=()):
     out = []
     for v in fits.values():
         if v.get("grade") in NAMED or v.get("grade") == "tianqi":
+            continue
+        if (v.get("t0"), round(v.get("fmid", 0) / 1e6, 3)) in named:
             continue
         f = v.get("fmid", 0) / 1e6
         if not lo <= f <= hi:
@@ -104,7 +112,11 @@ def main(argv=None):
     fits = load(os.path.join(a.dir, "identify-fits.json"))
     if not fits:
         raise SystemExit("no identify-fits.json here: run Identify once (Review page) first")
-    ps = passes(fits, a.mhz[0], a.mhz[1], a.min_frames)
+    last = load(os.path.join(a.dir, "identify-last.json"))
+    named = named_keys(last if isinstance(last, list) else [])
+    if not named:
+        print("note: no identify-last.json, so passes the database resolved are listed too")
+    ps = passes(fits, a.mhz[0], a.mhz[1], a.min_frames, named)
     gs = group(ps, a.gap)
     print(f"{len(ps)} unnamed pass(es) in {len(gs)} frequency group(s)")
     for i, g in enumerate(sorted(gs, key=lambda g: -len(frames_of(g))), 1):

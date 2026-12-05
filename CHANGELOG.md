@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New `tools/unid.py`: lists the passes Identify could not name, grouped by frequency (`--mhz 435 438`), with settings, frame lengths and first bytes, and the orbit candidates that keep coming up across passes.
+- New `tools/unid.py`: lists the passes Identify could not name, grouped by frequency (`--mhz 435 438`), with settings, frame lengths and first bytes, and the orbit candidates that keep coming up across passes. Passes the last Identify run named (including database-resolved ones) are left out.
 
 ## 0.5.0 (2026-12-05)
 
