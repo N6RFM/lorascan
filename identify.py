@@ -605,6 +605,7 @@ def main(argv=None):
             if r["grade"] in ("identified", "probable", "dbresolved"):
                 b = r["rows"][r["best"]]
                 keep.append(dict(grade=r["grade"], norad=b["norad"], name=b["name"], rms=b["rms"], n=r["n"],
+                                 t0=r["t0"].isoformat(), t1=r["t1"].isoformat(), sf=r["sf"], bw=r["bw"],
                                  f_mhz=r["fmid"] / 1e6, db_name=b.get("dbname", ""), sat_id=b.get("sat_id", ""),
                                  tinygs=b.get("tg", {}).get("name", ""),
                                  frames=r["frames"]))
