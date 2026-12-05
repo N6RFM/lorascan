@@ -65,6 +65,9 @@ assert xs[61747]["code"] == "ok" and xs[61747]["listed"] == "Polytech Universe-4
 assert xs[70001]["code"] == "other" and xs[70001]["listed"] == "2025-155G", xs[70001]       # "Object G" is not a name
 assert xs[70002]["code"] == "decayed" and xs[70003]["code"] == "ok" and xs[70003]["listed"] == "SATDOS-X"
 assert xs[70004]["code"] == "absent" and xs[70005]["code"] == "alt" and "98423" in xs[70005]["text"], xs[70005]
+# live lookups unavailable: what the last Identify run saved still gives the real name and a green check
+sv = review.crosscheck([dict(mk(57191, "2025-155G", 436.765), tinygs="CSTP-4.3", db_name="")], {}, None, None)[57191]
+assert sv["code"] == "ok" and sv["listed"] == "CSTP-4.3" and "TinyGS" in sv["text"], sv
 assert review.crosscheck([mk(1, "X", 1.0)], {}, None, None)[1]["code"] == "unknown"
 
 import webui                                              # noqa: E402

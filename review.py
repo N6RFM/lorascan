@@ -175,6 +175,10 @@ def crosscheck(sats, freqs, db, tg, namefind=None):
         t = dict(listed=False, name="")
         if tg is not None and getattr(tg, "loaded", False):
             t = tg.find(n, s["name"], dbname)
+        if not t.get("listed") and s.get("tinygs"):               # the last Identify run found it on the TinyGS list
+            t = dict(listed=True, name=s["tinygs"])
+        if not dbname and s.get("db_name"):
+            dbname = s["db_name"]
         v.update(db_name=dbname, sat_id=sat_id, tinygs=t["name"] if t.get("listed") else "")
         v["listed"] = (t["name"] if t.get("listed") and t.get("name") else
                        dbname if dbname and not _object_name(dbname) else s["name"])
