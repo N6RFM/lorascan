@@ -561,7 +561,9 @@ def main(argv=None):
     ap.add_argument("--merge", action="store_true",
                     help="also fit overlapping frequency tracks together (frequency-hopping transmitters)")
     a = ap.parse_args(argv)
-    load_known(a.known)
+    nk = load_known(a.known)
+    print(f"known satellites list: {nk} entr{'y' if nk == 1 else 'ies'} from {a.known}" if nk else
+          f"known satellites list: none ({a.known} missing or empty)")
 
     ts = load.timescale()
     obs = wgs84.latlon(a.lat, a.lon, a.alt)
