@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1 (2026-12-05)
+
 - SatNOGS DB upload panel: Copy and Clear buttons. A satellite the DB files under a different id than its NORAD number (a temporary entry that follows no NORAD number, found by name) is held back as before, but the preview now offers a checkbox to upload it there; it only goes when you tick it. Entries that follow another NORAD number or several matches are never offered.
 
 ## 0.3.0 (2026-12-04)
