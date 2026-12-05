@@ -27,6 +27,14 @@ assert o["vbus_mv"] == 8248 and o["batt_pct"] == 97 and o["frame"] == 1352 and o
 assert classify.family(ours) == "cstp-tlm" and classify.family(b"G\x00?>P1Q") == "ascii-P1Q"
 assert classify.channel_hints(436.726e6, 62500)[0][0] == "CSTP-4.1"
 assert not classify.channel_hints(436.0e6, 62500)
+# TinyGS surveillance names are channel hints too (bandwidth None = any)
+assert classify.channel_hints(436.906e6, 62500)[0][0] == "TinyGS Surv_CSTP_261114_A" or any("Surv_CSTP_261114_A" in h[0] for h in classify.channel_hints(436.906e6, 62500))
+assert any("VM-3.1" in h[0] for h in classify.channel_hints(436.236e6, 62500))
+assert any("VM-3.1" in h[0] for h in classify.channel_hints(436.236e6, 125000))
+assert not any("Surv_CSTP" in h[0] for h in classify.channel_hints(436.905e6, 125000))
+assert classify.channel_hints(430.9005e6, 62500)[0][0] == "TinyGS Surve-260422-PE2BZ"
+assert any("Surve-260325-PE2BZ" in h[0] for h in classify.channel_hints(435.84e6, 62500))
+assert any("Surve-260707-K4KDR" in h[0] for h in classify.channel_hints(437.49e6, 62500))
 print("our frame:", classify.cstp_line(o))
 
 rows = [dict(t="2026-12-03T22:04:28.1Z", f_hz=436.7355e6, sf=8, bw=62500, snr=-5.0, crc_ok=True,

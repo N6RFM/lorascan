@@ -22,7 +22,7 @@ _tianqi = tianqi_id.Tianqi()      # scan.py replaces it with one that has elemen
 
 DOPPLER_TOL_HZ = 12000.0        # +-10 kHz Doppler at 437 MHz plus receiver error
 
-# (nominal MHz, bandwidth kHz, label, where it was reported)
+# (nominal MHz, bandwidth kHz or None for any, label, where it was reported)
 KNOWN_CHANNELS = [
     (436.734, 62.5, "CSTP-4.1", "TinyGS / libre.space"),
     (437.162, 62.5, "CSTP-4.x", "libre.space / SatNOGS DB"),
@@ -44,6 +44,26 @@ KNOWN_CHANNELS = [
     (437.055, 62.5, "seen: 2024-199AS (61775)", "Doppler fit"),
     (437.580, 62.5, "seen: 2026-257G (101394)", "Doppler fit"),
     (437.890, 62.5, "seen: 2026-257D (101391) / Polytech Universe-5 (61745), two satellites on one channel", "Doppler fit"),
+    # TinyGS surveillance entries (no NORAD id yet; names stay until a formal id exists), listed 2026-12-05.  They are
+    # placeholders for frames without orbital elements, so they are matched by channel only.  Bandwidth None = not
+    # known (any); the Surv_CSTP ones carry CSTP frames, which this scanner hears as SF8/62.5k.
+    (436.905, 62.5, "TinyGS Surv_CSTP_261114_A", "TinyGS surveillance"),
+    (437.200, 62.5, "TinyGS Surv_CSTP_261114_B", "TinyGS surveillance"),
+    (435.050, 62.5, "TinyGS Surv_CSTP_261114_C", "TinyGS surveillance"),
+    (435.140, 62.5, "TinyGS Surv_CSTP_261114_D", "TinyGS surveillance"),
+    (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
+    (435.250, None, "TinyGS Surve-260827-K4KDR", "TinyGS surveillance"),
+    (437.360, None, "TinyGS AstroLine-3 (2 TX)", "TinyGS surveillance"),
+    # the app.tinygs.com/satellitesSurv list (last-packet frequency, so Doppler of +-10 kHz is in it), 2026-12-05
+    (430.910, None, "TinyGS Surve-260422-PE2BZ", "TinyGS surveillance"),
+    (431.050, None, "TinyGS Surve-260427-K4KDR", "TinyGS surveillance"),
+    (430.630, None, "TinyGS Surve-260425-K4KDR", "TinyGS surveillance"),
+    (430.750, None, "TinyGS Surve-260423-K4KDR", "TinyGS surveillance"),
+    (435.840, None, "TinyGS Surve-260325-PE2BZ", "TinyGS surveillance"),
+    (436.350, None, "TinyGS Surve-260213", "TinyGS surveillance"),
+    (436.520, None, "TinyGS Surve-260605", "TinyGS surveillance"),
+    (436.080, None, "TinyGS Surve-251228C-K4KDR", "TinyGS surveillance"),
+    (437.485, None, "TinyGS Surve-260707-K4KDR", "TinyGS surveillance"),
 ]
 
 CSTP_HEADER = bytes.fromhex("00027ec03e")
@@ -67,7 +87,7 @@ def channel_hints(f_hz, bw_hz=None):
     """Known channels within Doppler reach of f_hz (and matching bandwidth if given)."""
     out = []
     for nom, bw, name, src in KNOWN_CHANNELS:
-        if bw_hz is not None and abs(bw * 1000 - bw_hz) > 1:
+        if bw_hz is not None and bw is not None and abs(bw * 1000 - bw_hz) > 1:
             continue
         if abs(f_hz - nom * 1e6) <= DOPPLER_TOL_HZ:
             out.append((abs(f_hz - nom * 1e6), name, nom, src))

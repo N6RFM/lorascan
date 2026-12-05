@@ -11,12 +11,16 @@ Reads identify-fits.json (every pass the last Identify run fitted) and identify-
 unnamed when the last run did not name it (identified, probable or dbresolved).  Passes within --gap MHz of each other are one candidate transmitter (a satellite heard
 on several orbits sits on one frequency, shifted only by Doppler).  Per group it shows the passes, the settings, the
 decoded frame lengths and first bytes (a satellite's frames usually share a header), and the best orbit candidates with
-their fit error, which says whether any known satellite comes close.
+their fit error, which says whether any known satellite comes close.  Starlink candidates are left out (--starlink keeps them).
 """
 import argparse
 import json
 import os
+import sys
 from collections import Counter
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import classify                                           # noqa: E402
 
 NAMED = ("identified", "probable", "dbresolved")
 
@@ -73,7 +77,14 @@ def hexhead(f, n=6):
     return h[:2 * n]
 
 
-def describe(i, g):
+SKIP = ("STARLINK",)             # mega-constellation names: fits to them are chance matches, not leads
+
+
+def cands(v, starlink):
+    return [r for r in (v.get("rows") or []) if starlink or not str(r.get("name", "")).upper().startswith(SKIP)]
+
+
+def describe(i, g, starlink=False):
     fr = frames_of(g)
     fm = [v["fmid"] / 1e6 for v in g]
     sets = Counter(f"SF{v.get('sf')}/{(v.get('bw') or 0) / 1e3:g}k" for v in g)
@@ -85,16 +96,20 @@ def describe(i, g):
         print("  frame lengths: " + ", ".join(f"{n} bytes x{c}" for n, c in lens.most_common(4)))
     if heads:
         print("  first bytes:   " + ", ".join(f"{h} x{c}" for h, c in heads.most_common(4)))
+    fmid, bw = sum(fm) / len(fm) * 1e6, g[0].get("bw")
+    hints = classify.channel_hints(fmid, bw)
+    if hints:
+        print("  channel hints: " + "; ".join(f"{n} {nom:.3f} ({src})" for n, nom, src in hints[:4]))
     print(f"  {'start (UTC)':<20}{'MHz':>10} {'dets':>5} {'frames':>6}  grade      best candidate (rms Hz, max el)")
     for v in sorted(g, key=lambda v: v.get("t0") or ""):
         t0 = (v.get("t0") or "")[:19].replace("T", " ")
-        rows = v.get("rows") or []
+        rows = cands(v, starlink)
         b = f"{rows[0].get('name', '?')} #{rows[0].get('norad')} ({rows[0].get('rms', 0):.0f} Hz, {rows[0].get('max_el', 0):.0f} deg)" if rows else "none"
         print(f"  {t0:<20}{v['fmid'] / 1e6:>10.4f} {v.get('n', 0):>5} {len(v.get('frames', [])):>6}  {v.get('grade', ''):<10} {b}")
     # a candidate that keeps coming up across passes is the best lead
     votes = Counter()
     for v in g:
-        for r in (v.get("rows") or [])[:3]:
+        for r in cands(v, starlink)[:3]:
             if r.get("rms", 1e9) <= 400:
                 votes[(r.get("norad"), r.get("name"))] += 1
     if votes:
@@ -107,6 +122,7 @@ def main(argv=None):
     ap.add_argument("--dir", default=".", help="folder with identify-fits.json")
     ap.add_argument("--mhz", type=float, nargs=2, default=(0, 1e4), metavar=("LO", "HI"))
     ap.add_argument("--min-frames", type=int, default=1, help="only passes with at least this many decoded frames")
+    ap.add_argument("--starlink", action="store_true", help="keep Starlink in the candidate lists (left out by default)")
     ap.add_argument("--gap", type=float, default=0.05, help="MHz: passes closer than this form one group (default 0.05)")
     a = ap.parse_args(argv)
     fits = load(os.path.join(a.dir, "identify-fits.json"))
@@ -120,7 +136,7 @@ def main(argv=None):
     gs = group(ps, a.gap)
     print(f"{len(ps)} unnamed pass(es) in {len(gs)} frequency group(s)")
     for i, g in enumerate(sorted(gs, key=lambda g: -len(frames_of(g))), 1):
-        describe(i, g)
+        describe(i, g, a.starlink)
 
 
 if __name__ == "__main__":

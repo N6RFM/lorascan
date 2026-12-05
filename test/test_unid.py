@@ -44,4 +44,14 @@ assert "3 unnamed pass(es) in 2 frequency group(s)" in out and "00027ec03e" in o
 assert "CSTP #61747 in 2 pass(es)" in out and "400.3" not in out and "436.9000" not in out, out
 with contextlib.redirect_stdout(io.StringIO()):
     U.main(["--dir", d, "--min-frames", "2"])
+# Starlink candidates are left out of the lists unless asked for
+fits["s"] = p(436.9, "ambiguous", ["00" * 5], name="STARLINK-1234", norad=9, rms=10.0)
+fits["s"]["rows"].append(dict(name="REAL-SAT", norad=7, rms=90.0, max_el=30.0))
+json.dump(fits, open(os.path.join(d, "identify-fits.json"), "w"))
+b1, b2 = io.StringIO(), io.StringIO()
+with contextlib.redirect_stdout(b1):
+    U.main(["--dir", d])
+with contextlib.redirect_stdout(b2):
+    U.main(["--dir", d, "--starlink"])
+assert "STARLINK" not in b1.getvalue() and "REAL-SAT #7" in b1.getvalue() and "STARLINK-1234" in b2.getvalue()
 print("unid OK")
