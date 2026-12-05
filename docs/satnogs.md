@@ -26,6 +26,15 @@ PROBABLE matches, ambiguous groups, single frames and anything whose CRC failed 
    number of new frames and the callsign and position that will be sent.
 4. Press **Upload N frames**. Progress is shown; the first errors are listed if any frame is refused.
 
+## Identification is cross-checked with the DB too
+
+Identify looks every candidate up in the SatNOGS DB (names and transmitters, downloaded once a day) and shows the
+SatNOGS name beside the CelesTrak designator. A satellite is only IDENTIFIED, and so only offered for upload, when the
+DB also lists a **LoRa** transmitter within 60 kHz of where it was heard. A good Doppler fit whose DB entry lists no
+LoRa there is shown as DOUBTFUL (a neighbour in the same orbit, a satellite not in the DB yet, or not LoRa at all).
+When the Doppler fit cannot separate several objects but only one is listed with LoRa on that frequency, it appears
+under FOUND BY THE DB, which is shown but never uploaded.
+
 ## The SatNOGS ids are checked first
 
 The SatNOGS DB does not always use the real NORAD number. A new object can sit under a *temporary* id
