@@ -76,6 +76,41 @@ def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=200.0, cap_hz
     return groups
 
 
+CACHE_VERSION = 1
+
+
+def group_key(g):
+    """Identity of one pass for the fit cache: same detections, same fit."""
+    import hashlib
+    t = f"{CACHE_VERSION}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
+        f"{round(sum(d['f_hz'] for d in g) / len(g))}"
+    return hashlib.sha1(t.encode()).hexdigest()[:16]
+
+
+def _jsonable(o):
+    if hasattr(o, "item"):
+        return o.item()
+    if hasattr(o, "tolist"):
+        return o.tolist()
+    return str(o)
+
+
+def load_fit_cache(path):
+    try:
+        with open(path) as f:
+            c = json.load(f)
+        return c if isinstance(c, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_fit_cache(path, cache):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(cache, f, default=_jsonable)
+    os.replace(tmp, path)
+
+
 def fit_candidate(sat, observer, ts, tt, f_meas):
     diff = (sat - observer).at(tt)
     alt = diff.altaz()[0].degrees
@@ -433,6 +468,10 @@ def main(argv=None):
     ap.add_argument("--no-satnogs", action="store_true", help="do not check candidates against the SatNOGS DB")
     ap.add_argument("--no-tinygs", action="store_true", help="do not check candidates against the TinyGS satellite list")
     ap.add_argument("--cache-dir", help="where the SatNOGS DB download is cached (default: next to the detection file)")
+    ap.add_argument("--reuse", metavar="FILE",
+                    help="keep every fitted pass in FILE and do not fit a pass again whose detections are unchanged "
+                         "(a stopped run resumes where it stopped)")
+    ap.add_argument("--refit", action="store_true", help="with --reuse: ignore the saved fits and fit everything again")
     ap.add_argument("--merge", action="store_true",
                     help="also fit overlapping frequency tracks together (frequency-hopping transmitters)")
     a = ap.parse_args(argv)
@@ -469,10 +508,26 @@ def main(argv=None):
                   file=sys.stderr)
     groups = group_detections(dets)
     results = []
+    fits = {} if (a.refit or not a.reuse) else load_fit_cache(a.reuse)
+    saved = dict(fits)                       # entries of passes not reached yet survive a stopped run
+    n_reused = 0
+    seen = set()
     print(f"{len(groups)} groups to fit", file=sys.stderr)
     for gi, g in enumerate(groups, 1):
         t0, t1 = g[0]["_t"], g[-1]["_t"]
         fs = np.array([d["f_hz"] for d in g])
+        key = group_key(g)
+        seen.add(key)
+        old = fits.get(key)
+        if old is not None:
+            n_reused += 1
+            print(f"\n=== group {gi}/{len(groups)}: {len(g)} detections  SF{g[0]['sf']} BW{g[0]['bw']/1e3:g}k  "
+                  f"{t0:%Y-%m-%d %H:%M:%S}..{t1:%H:%M:%S} UTC  "
+                  f"{fs.min()/1e6:.4f}-{fs.max()/1e6:.4f} MHz")
+            top1 = old["rows"][0]["name"] if old["rows"] else "no candidate"
+            print(f"    fitted in an earlier run, not fitted again (best: {top1})")
+            results.append(dict(json.loads(json.dumps(old)), t0=t0, t1=t1))
+            continue
         print(f"\n=== group {gi}/{len(groups)}: {len(g)} detections  SF{g[0]['sf']} BW{g[0]['bw']/1e3:g}k  "
               f"{t0:%Y-%m-%d %H:%M:%S}..{t1:%H:%M:%S} UTC  "
               f"{fs.min()/1e6:.4f}-{fs.max()/1e6:.4f} MHz")
@@ -481,10 +536,17 @@ def main(argv=None):
             if p and d.get("crc_ok"):
                 print(f"    decoded @ {d['_t']:%H:%M:%S}: {p}")
         rows, n_ok, n_rej = identify_group(g, elements, obs, ts, a.min_el, max(a.top, 8))
-        results.append(dict(rows=rows, n=len(g), sf=g[0]["sf"], bw=g[0]["bw"], t0=t0, t1=t1,
-                            fmid=float(fs.mean()), grade=grade(g, rows),
-                            frames=[dict(t=d["_t"].isoformat(), hex=d["payload_hex"]) for d in g
-                                    if d.get("crc_ok") and d.get("payload_hex")]))
+        res = dict(rows=rows, n=len(g), sf=g[0]["sf"], bw=g[0]["bw"],
+                   fmid=float(fs.mean()), grade=grade(g, rows),
+                   frames=[dict(t=d["_t"].isoformat(), hex=d["payload_hex"]) for d in g
+                           if d.get("crc_ok") and d.get("payload_hex")])
+        if a.reuse:                                    # the raw fit, before the database checks change the rows
+            saved[key] = json.loads(json.dumps(res, default=_jsonable))
+            try:
+                save_fit_cache(a.reuse, saved)
+            except OSError as e:
+                print(f"(could not save the fit cache: {e})", file=sys.stderr)
+        results.append(dict(res, t0=t0, t1=t1))
         if not rows:
             print("    no candidate above the horizon fits")
             continue
@@ -528,6 +590,14 @@ def main(argv=None):
                 print("    caution: runner-up within 1.5x of the best: not separable")
 
 
+    if a.reuse:                                   # finished: drop fits of passes that no longer exist
+        try:
+            save_fit_cache(a.reuse, {k: v for k, v in saved.items() if k in seen})
+        except OSError:
+            pass
+    if n_reused:
+        print(f"\n{n_reused} of {len(groups)} groups were fitted in an earlier run and not fitted again "
+              f"(database checks are always redone).")
     annotate(results, db, tg)
     if a.json:
         keep = []

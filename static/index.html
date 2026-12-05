@@ -154,6 +154,8 @@
         detections and drops objects that were below the horizon.</div>
       <div class="pad" style="padding-top:0">
         <button id="ident" class="primary">Run identification</button>
+        <button id="ident-stop" style="display:none" title="Stop the run; passes already fitted are kept and not fitted again next time">Stop</button>
+        <label class="dim" title="By default a pass that was fitted in an earlier run, with the same detections, is not fitted again; the database checks are always redone"><input type="checkbox" id="ident-refit"> fit every pass again</label>
         <button id="elem-update" title="Download the CelesTrak active catalog and replace the elements file">Update elements</button>
         <button id="elem-upload" title="Replace the elements file with one from your computer (CelesTrak JSON/CSV or TLE text, same kind as the file the scanner was started with)">Upload elements…</button>
         <input type="file" id="elem-file" style="display:none">
@@ -432,13 +434,16 @@ function identShow(r) {
     det.textContent = r.detail || ''; if (!r.summary) det.style.display = 'none';
   }
   b.disabled = r.running; b.textContent = r.running ? 'Running…' : 'Run identification';
+  $('#ident-stop').style.display = r.running ? '' : 'none';
+  if (!r.running && r.stopped) { o.textContent = 'Stopped.\nPasses fitted so far are kept: run identification again to carry on from here.'; more.style.display = 'none'; det.style.display = 'none'; }
   if (!r.running && identTimer) { clearInterval(identTimer); identTimer = null; }
 }
 async function identPoll() { try { identShow(await (await fetch('/api/identify')).json()); } catch (e) { /* keep polling */ } }
 $('#ident').onclick = async () => {
-  identShow(await post('/api/identify'));
+  identShow(await post('/api/identify', {refit: $('#ident-refit').checked}));
   if (!identTimer) identTimer = setInterval(identPoll, 1000);
 };
+$('#ident-stop').onclick = async () => { $('#ident-stop').disabled = true; identShow(await post('/api/identify/stop')); $('#ident-stop').disabled = false; };
 $('#ident-detail-btn').onclick = () => {
   const d = $('#identdetail'), show = d.style.display === 'none';
   d.style.display = show ? '' : 'none'; $('#ident-detail-btn').textContent = show ? 'Hide per-group detail' : 'Show per-group detail';

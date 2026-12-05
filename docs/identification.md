@@ -58,3 +58,7 @@ them. lorascan gives each one the best ID it can, and says how it got it (report
 A damaged header is deliberately *not* used: the IDs are one bit apart in places (Alcyone `0x12` and Electra `0x32`, Atlas `0x22`
 and Electra), so a single bit error silently turns one satellite into another. Passes are separated by gaps of more than
 15 minutes.
+
+## Stopping and not repeating work
+
+The Identify panel has a **Stop** button while a run is going. Each pass is saved to `identify-fits.json` (next to the detection log) as soon as it is fitted. The next run reuses every pass whose detections have not changed and fits only new ones, so a stopped run resumes where it stopped. The SatNOGS and TinyGS checks are always redone. Tick "fit every pass again" (CLI `--refit`) to redo everything, for example after a big catalog change. Frames already sent to SatNOGS are never sent twice: the upload ledger handles that, independent of the fits.
