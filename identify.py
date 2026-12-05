@@ -80,10 +80,17 @@ def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=200.0, cap_hz
 CACHE_VERSION = 3          # 3: pinned format satellites kept in the rows; 2: robust fit
 
 
+def known_tag(f_hz):
+    """Short hash of the known-sats entries for this channel, so editing the list refits only the passes on those channels."""
+    import hashlib
+    es = [e for e in KNOWN if abs(f_hz - e["mhz"] * 1e6) <= e["tol"]]
+    return hashlib.sha1(json.dumps(es, sort_keys=True).encode()).hexdigest()[:8] if es else ""
+
+
 def group_key(g):
     """Identity of one pass for the fit cache: same detections, same fit."""
     import hashlib
-    t = f"{CACHE_VERSION}{KNOWN_TAG}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
+    t = f"{CACHE_VERSION}{known_tag(sum(d['f_hz'] for d in g) / len(g))}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
         f"{round(sum(d['f_hz'] for d in g) / len(g))}"
     return hashlib.sha1(t.encode()).hexdigest()[:16]
 
@@ -287,13 +294,11 @@ FORMATS = {"grifon": ("8effffffff0a0601", "Grifon")}
 RMS_PIN_MAX = 300.0
 KNOWN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats.json")
 KNOWN = []          # normalised entries: dict(mhz, tol, prefix, norad [ints], note)
-KNOWN_TAG = ""      # changes with the entries, so the fit cache is redone when they change
 
 
 def load_known(path=None):
     """Read known-sats.json into KNOWN; returns the number of entries.  A missing or damaged file means no entries."""
-    global KNOWN, KNOWN_TAG
-    import hashlib
+    global KNOWN
     out = []
     try:
         with open(path or KNOWN_FILE) as f:
@@ -307,7 +312,6 @@ def load_known(path=None):
     except (OSError, ValueError, TypeError, AttributeError):
         out = []
     KNOWN = out
-    KNOWN_TAG = hashlib.sha1(json.dumps(out, sort_keys=True).encode()).hexdigest()[:8] if out else ""
     return len(out)
 
 

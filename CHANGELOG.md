@@ -3,7 +3,7 @@
 ## Unreleased
 
 - tools/firstbyte.py: lists the first byte of the 130-byte frames per satellite Identify named, to test whether that byte identifies the transmitter.
-- Identify: `known-sats.json` lists satellites known for a channel (and optionally a frame layout), e.g. KOSAR 1.5's `TINYGS` frames the CSTP pairs seen on 436.905, 436.550 and 437.890 MHz, and 2026-257D's 130-byte `4D` frames on 436.36 MHz. A pass on such a channel keeps those satellites among its candidates even when others fit a short arc better, and is named "resolved from close calls" when one fits within 300 Hz ("one of A / B" when several do). Provisional names, never offered for SatNOGS upload. `--known FILE` picks another list. Fit cache keyed on the list.
+- Identify: `known-sats.json` lists satellites known for a channel (and optionally a frame layout), e.g. KOSAR 1.5's `TINYGS` frames the CSTP pairs seen on 436.905, 436.550 and 437.890 MHz, and 2026-257D's 130-byte `4D` frames on 436.36 MHz. A pass on such a channel keeps those satellites among its candidates even when others fit a short arc better, and is named "resolved from close calls" when one fits within 300 Hz ("one of A / B" when several do). Provisional names, never offered for SatNOGS upload. `--known FILE` picks another list. Editing the list refits only the passes on the channels it names.
 
 - TinyGS names follow the band: a satellite TinyGS lists once per band (KOSAR 1.5 433 and KOSAR 1.5 868 share NORAD 67264) is now named after the band it was heard on. Identify and the Review page showed the last entry, "KOSAR 1.5 868", for a 436.1 MHz signal.
 
