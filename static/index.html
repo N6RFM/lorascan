@@ -44,7 +44,7 @@
        border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); }
   td { padding:6px 12px; border-bottom:1px solid #1d2532; vertical-align:top; }
   tr.row { cursor:pointer; } tr.row:hover td { background:#18202c; }
-  tr.sel td { background:#1c2838; }
+  tr.sel td { background:#24456b; }
   .tablewrap { max-height:420px; overflow:auto; }
   .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11.5px; font-weight:600; }
   .st-detected { background:#1b3556; color:var(--blue); }
@@ -359,6 +359,7 @@ function select(id) {
   selected = id;
   document.querySelectorAll('#dets tr').forEach(t => t.classList.toggle('sel', +t.dataset.id === id));
   showDetail(dets.get(id));
+  $('#detail-sec').scrollIntoView({block: 'nearest', behavior: 'smooth'});   // the pane sits below the table; bring it into view
 }
 function closeDetail() {
   selected = null; $('#detail-sec').style.display = 'none';
