@@ -179,7 +179,7 @@ def build_batches(identify_json, tianqi, ledger_keys, resolver=None):
     return sorted(out, key=lambda s: (-len(s["frames"]), s["name"]))
 
 
-def preview_text(batches, callsign, lat, lon):
+def preview_text(batches, callsign, lat, lon, identify_json=None):
     ok = [b for b in batches if b["ok"] and b["frames"]]
     held = [b for b in batches if not b["ok"]]
     n = sum(len(b["frames"]) for b in ok)
@@ -193,7 +193,12 @@ def preview_text(batches, callsign, lat, lon):
             L.append(f"  {b['name'][:21]:<22}{(b['db_name'] or '?')[:25]:<26}{b['norad']:>8}  {len(b['frames']):>4}  "
                      f"{b['skipped']:>11}  {b['how']}" + (f"; {b['note']}" if b["note"] else ""))
     elif not held:
-        return "Nothing to upload: no positively identified satellites yet (run identification, or wait for Tianqi frames).", 0
+        if not (identify_json and os.path.exists(identify_json)):
+            why = "no Identify result saved yet: press Identify (or Report + identify) first, its result is what gets uploaded"
+        else:
+            why = "the last Identify run found no CONFIRMED satellite with CRC-ok frames"
+        return (f"Nothing to upload: {why}. Tianqi satellites are added once one candidate is confirmed on 2 or more "
+                f"passes (the TIANQI section of the report shows which)."), 0
     if held:
         L += ["", "Held back (not uploaded):"]
         for b in held:

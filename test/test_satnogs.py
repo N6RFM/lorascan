@@ -145,6 +145,10 @@ assert n == 2 and "98999" in txt and "Held back" in txt and "NORAD 12345" in txt
 sent = []
 S.upload(bb, "N6RFM/5", 32.94, -97.13, os.path.join(d, "l2.jsonl"), pause=0,
          send=lambda norad, *a, **k: (sent.append(norad) or True, "ok"))
+empty, n0 = S.preview_text([], "N6RFM/5", 32.94, -97.13, os.path.join(d, "nope.json"))
+assert n0 == 0 and "press Identify" in empty and "Tianqi" in empty and "wait for" not in empty, empty
+empty2, _ = S.preview_text([], "N6RFM/5", 32.94, -97.13, idj)
+assert "no CONFIRMED satellite" in empty2, empty2
 assert sorted(sent) == [64882, 98999]                              # the temporary id goes out as itself, 12345 never
 n_calls = len(calls)
 S.build_batches(idj, None, set(), resolver=S.cached_resolver(cache, get=fakedb))
