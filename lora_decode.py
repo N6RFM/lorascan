@@ -126,7 +126,7 @@ def retime(y, ppm):
     return CubicSpline(n, y)(np.clip(n * (1.0 + ppm * 1e-6), 0, n[-1])).astype(np.complex64)
 
 
-def try_ppm(y, sf, bw, f_est, opts, tried):
+def try_ppm(y, sf, bw, f_est, opts, tried, ldro=False):
     """The header decoded but the CRC failed: retry with small clock corrections.  A frame counts only if the CRC is
     then valid.  Returns (best, ppm) or (None, None)."""
     for ppm in PPM_GRID:
@@ -134,11 +134,18 @@ def try_ppm(y, sf, bw, f_est, opts, tried):
             z = retime(y, ppm)
         except Exception:                                   # noqa: BLE001
             return None, None
-        best, _ = _try(z, sf, bw, f_est, opts, [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")], [], None)
+        if ldro:
+            best = None
+            for alg in ("xhonneux", "gr-lora-sdr"):
+                best = try_ldro(z, sf, bw, f_est, [], alg)
+                if best is not None and best[0].crc_valid:
+                    break
+        else:
+            best, _ = _try(z, sf, bw, f_est, opts, [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")], [], None)
         if best is not None and best[0].crc_valid:
-            tried.append(f"{ppm:+d} ppm: CRC ok")
+            tried.append(f"{ppm:+d} ppm{', LDRO' if ldro else ''}: CRC ok")
             return best, ppm
-    tried.append("clock grid: CRC still bad")
+    tried.append("clock grid%s: CRC still bad" % (" with LDRO" if ldro else ""))
     return None, None
 
 
@@ -182,13 +189,23 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
                 best, used = b2, u2
             if best is not None and best[0].crc_valid:
                 break
-    if (best is None or not best[0].crc_valid) and sf >= 10 and opts.get("ldro", True):
-        b3 = try_ldro(y, sf, bw, f_est, out["tried"])
-        if b3 is not None and b3[0].crc_valid:
-            best, used = b3, (sf, bw)
-            out["ldro"] = True
+    # LDRO forced on: always tried from SF10 up; below that only when a header decoded (so noise is not retried)
+    header_ok = best is not None and used == (sf, bw)
+    if (best is None or not best[0].crc_valid) and (sf >= 10 or header_ok) and opts.get("ldro", True):
+        for alg in ("xhonneux", "gr-lora-sdr"):
+            b3 = try_ldro(y, sf, bw, f_est, out["tried"], alg)
+            if b3 is not None and b3[0].crc_valid:
+                best, used = b3, (sf, bw)
+                out["ldro"] = True
+                break
+            if b3 is not None and best is None:
+                best, used = b3, (sf, bw)
     if best is not None and not best[0].crc_valid and used == (sf, bw) and opts.get("ppm", True):
         b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"])      # header fine, CRC bad: a clock a little off?
+        if b4 is None and opts.get("ldro", True):
+            b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"], ldro=True)
+            if b4 is not None:
+                out["ldro"] = True
         if b4 is not None:
             best, out["ppm"] = b4, ppm
     bw = used[1]

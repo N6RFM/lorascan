@@ -197,6 +197,40 @@ def _utc(s):
     return datetime.fromisoformat(s.replace("Z", "")).replace(tzinfo=timezone.utc)
 
 
+def update_log(log_path, rescued):
+    """Rewrite the log entries these frames came from (same time within 2 s, carrier within 30 kHz) as decoded, with the
+    rescued payload and a note.  The old log is kept as <log>.bak.  Returns how many entries changed."""
+    import shutil
+    lines = open(log_path).read().splitlines()
+    recs = []
+    for ln in lines:
+        try:
+            recs.append(json.loads(ln))
+        except ValueError:
+            recs.append(None)
+    changed = 0
+    for fr in rescued:
+        ft = datetime.fromisoformat(fr["t"].replace("Z", "+00:00")).timestamp()
+        for r in recs:
+            if not r or r.get("state") == "decoded":
+                continue
+            try:
+                rt = datetime.fromisoformat(r["t"].replace("Z", "+00:00")).timestamp()
+            except (KeyError, ValueError):
+                continue
+            if abs(rt - ft) <= 2.0 and abs(float(r["f_hz"]) - fr["f_hz"]) <= 30e3:
+                r.update(state="decoded", crc_ok=True, payload_hex=fr["payload_hex"], sf=fr["sf"], bw=fr["bw"], note=fr["note"])
+                r["payload_text"] = bytes.fromhex(fr["payload_hex"]).decode("latin-1", "replace")
+                changed += 1
+                break
+    if changed:
+        shutil.copyfile(log_path, log_path + ".bak")
+        with open(log_path, "w") as f:
+            for ln, r in zip(lines, recs):
+                f.write((json.dumps(r) if r else ln) + "\n")
+    return changed
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="+", help="snippet .npy files or folders of them")
@@ -207,6 +241,8 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true", help="also decode snippets the scanner already decoded with a good CRC")
     ap.add_argument("--no-ppm", action="store_true", help="skip the clock-error grid (faster)")
     ap.add_argument("--verbose", action="store_true", help="print every variant for every snippet")
+    ap.add_argument("--update-log", action="store_true",
+                    help="mark the rescued frames as decoded in the detection log (stop the scanner first; old log kept as .bak)")
     ap.add_argument("--limit", type=int, help="only the first N snippets")
     ap.add_argument("--out", help="write the rescued frames to this .jsonl file (detection-log format)")
     a = ap.parse_args(argv)
@@ -258,6 +294,10 @@ def main(argv=None):
             for r in rescued:
                 f.write(json.dumps(r) + "\n")
         print(f"wrote {len(rescued)} rescued frame(s) to {a.out}")
+    if a.update_log and rescued:
+        n = update_log(a.log, rescued)
+        print(f"{n} entr{'y' if n == 1 else 'ies'} in {a.log} now decoded (old log kept as {a.log}.bak)" if n else
+              f"no matching entry found in {a.log}; nothing changed")
 
 
 if __name__ == "__main__":
