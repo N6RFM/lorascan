@@ -174,7 +174,9 @@ def make_handler(engine, ident):
                 arch = engine.clear(archive=body.get("archive", True))
                 return self._send(200, json.dumps({"ok": True, "archived": arch}))
             if path == "/api/identify":
-                return self._send(200, json.dumps(job.start(engine, ident)))
+                return self._send(200, json.dumps(job.start(engine, ident, refit=body.get("refit") is True)))
+            if path == "/api/identify/stop":
+                return self._send(200, json.dumps(job.stop()))
             if path == "/api/satnogs/preview":
                 return self._send(200, json.dumps(sjob.preview(engine, ident, body.get("callsign"))))
             if path == "/api/satnogs/upload":
@@ -292,11 +294,26 @@ class IdentJob:
         self.t0 = 0.0
         self.text = ""
         self.rc = None
+        self.stopped = False
 
-    def start(self, engine, ident):
+    def stop(self):
+        with self.lock:
+            p = self.proc
+            if p is None or p.poll() is not None:
+                return self.status()
+            self.stopped = True
+        p.terminate()
+        try:
+            p.wait(5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+        return self.get()
+
+    def start(self, engine, ident, refit=False):
         with self.lock:
             if self.proc is not None and self.proc.poll() is None:
                 return self.status()
+            self.stopped = False
             if not ident.get("elements") or ident.get("lat") is None:
                 self.proc, self.rc, self.text = None, 2, ("Start the scanner with --elements <catalog> --lat <deg> "
                                                           "--lon <deg> to enable identification.")
@@ -307,7 +324,10 @@ class IdentJob:
             argv = [sys.executable, "-u", os.path.join(HERE, "identify.py"), "--detections", engine.cfg.log_path,
                     "--elements", ident["elements"], "--lat", str(ident["lat"]), "--lon", str(ident["lon"]),
                     "--alt", str(ident.get("alt", 0)), "--top", "4",
-                    "--json", identify_json_path(engine)]
+                    "--json", identify_json_path(engine),
+                    "--reuse", os.path.join(os.path.dirname(identify_json_path(engine)), "identify-fits.json")]
+            if refit:
+                argv.append("--refit")
             self.text, self.rc, self.t0 = "", None, time.time()
             self.proc = subprocess.Popen(argv, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                          text=True, bufsize=1)
@@ -327,7 +347,7 @@ class IdentJob:
         detail, _, summary = self.text.partition(SUMMARY_MARK + "\n")
         return dict(running=running, elapsed=round(time.time() - self.t0, 1) if self.t0 else 0,
                     text=self.text, detail=detail.strip("\n"), summary=summary.strip("\n"),
-                    ok=(self.rc in (0, None)), started=self.proc is not None or self.rc is not None)
+                    ok=(self.rc in (0, None)), stopped=self.stopped, started=self.proc is not None or self.rc is not None)
 
     def get(self):
         with self.lock:
