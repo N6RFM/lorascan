@@ -4,6 +4,7 @@
 import contextlib
 import io
 import json
+from datetime import datetime
 import os
 import queue
 import tempfile
@@ -113,6 +114,8 @@ def make_handler(engine, ident):
             if path == "/review":
                 with open(os.path.join(HERE, "static", "review.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/api/log/range":
+                return self._logrange()
             if path.startswith("/api/review/"):
                 return self._review(path)
             if path == "/api/state":
@@ -136,6 +139,32 @@ def make_handler(engine, ident):
             if path == "/events":
                 return self._events()
             self._send(404, json.dumps({"error": "not found"}))
+
+        def _logrange(self):
+            """Detections of a time window read back from the log (and its archives) in the live table's format."""
+            import review
+            from urllib.parse import parse_qs, urlparse
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                lo = datetime.fromisoformat(q["from"][0].replace("Z", "")).strftime("%Y-%m-%dT%H:%M:%S")
+                hi = datetime.fromisoformat(q["to"][0].replace("Z", "")).strftime("%Y-%m-%dT%H:%M:%S")
+                limit = max(1, min(int(q.get("max", ["3000"])[0]), 20000))
+            except (KeyError, ValueError) as e:
+                return self._send(400, json.dumps({"error": f"need from= and to= as UTC YYYY-MM-DDTHH:MM:SS ({e})"}))
+            recs, trunc = review.log_records(engine.cfg.log_path, lo, hi, q.get("crc", ["0"])[0] == "1", limit)
+            rows = []
+            for i, rec in enumerate(recs):
+                try:
+                    d = dict(id=-(i + 1), t=datetime.fromisoformat(rec["t"].replace("Z", "+00:00")).timestamp(), iso=rec["t"],
+                             f_hz=rec["f_hz"], f_src=rec.get("f_src") or "chan", sf=rec["sf"], bw=rec["bw"],
+                             ratio=rec.get("ratio") or 1.0, snr=rec.get("snr"), crc_ok=rec.get("crc_ok"),
+                             payload_hex=rec.get("payload_hex"), payload_text=rec.get("payload_text"),
+                             state=rec.get("state") or "detected", note=rec.get("note"), history=True)
+                    d["who"] = classify.quick_label(d)
+                except Exception:                                  # noqa: BLE001
+                    continue
+                rows.append(d)
+            return self._send(200, json.dumps(dict(rows=rows, truncated=trunc, n=len(rows))))
 
         def _review(self, path):
             import review
