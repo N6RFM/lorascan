@@ -30,6 +30,10 @@ d = tempfile.mkdtemp()
 json.dump(fits, open(os.path.join(d, "identify-fits.json"), "w"))
 ps = U.passes(fits, 435, 438, 1)
 assert [round(v["fmid"] / 1e6, 4) for v in ps] == [436.5586, 436.5613, 437.0044], ps
+# a pass the last run named (the fit still says ambiguous: the database resolved it) is not listed
+named = U.named_keys([dict(t0="2026-12-05T16:20:00", f_mhz=437.0044)])
+ps2 = U.passes(fits, 435, 438, 1, named)
+assert [round(v["fmid"] / 1e6, 4) for v in ps2] == [436.5586, 436.5613], ps2
 gs = U.group(ps, 0.05)
 assert [len(g) for g in gs] == [2, 1]
 buf = io.StringIO()
