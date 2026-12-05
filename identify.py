@@ -22,6 +22,7 @@ margin to the runner-up and the Doppler span covered. Decoded payload text is pr
 """
 import argparse
 import json
+import time
 import os
 import sys
 from datetime import datetime, timezone
@@ -105,7 +106,7 @@ def load_fit_cache(path):
 
 
 def save_fit_cache(path, cache):
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.{time.time_ns()}.tmp"
     with open(tmp, "w") as f:
         json.dump(cache, f, default=_jsonable)
     os.replace(tmp, path)

@@ -426,7 +426,8 @@ def run_identify(engine, ident):
         return {"ok": False, "text": f"identify.py unavailable: {e}"}
     argv = ["--detections", engine.cfg.log_path, "--elements", ident["elements"],
             "--lat", str(ident["lat"]), "--lon", str(ident["lon"]), "--alt", str(ident.get("alt", 0)),
-            "--top", "4"]
+            "--top", "4",
+            "--reuse", os.path.join(os.path.dirname(identify_json_path(engine)), "identify-fits.json")]
     out, err = io.StringIO(), io.StringIO()
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

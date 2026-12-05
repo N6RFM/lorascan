@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Scanner page: "Report + identify" no longer just turns into "…" for a minute. The button shows "Working… N s" while it runs, both report buttons are disabled meanwhile, and it reuses the passes fitted earlier (the same saved fits as the Review page), so it is quick after the first run. If the browser refuses to copy once the wait is over (it only allows copying right after a click), the text now opens in a box with a Copy button instead of being lost.
+
 - Review page: drag the divider between the satellite table and the detail pane to make either side wider or narrower (double-click resets; the width is remembered). Scroll bars are dark.
 
 - Review page: the satellite table has a MHz column (the frequency of each pass, a range when it was heard on several; hover for every pass), and a MHz from/to filter, which also applies to the All passes tab. The name box also matches frequencies, e.g. 437.7.
