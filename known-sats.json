@@ -94,7 +94,7 @@
    "norad": [
     64895
    ],
-   "note": "CSTP-4.1 (2025-155V) (guess): 130-byte frames start 3C, by counting from a known neighbour"
+   "note": "CSTP-4.1 (2025-155V): 130-byte frames start 3C (confirmed by Doppler fit, 2026-12-05)"
   },
   {
    "len": 130,
@@ -102,7 +102,7 @@
    "norad": [
     64883
    ],
-   "note": "CSTP-4.2 (2025-155H) (guess): 130-byte frames start 3D, by counting from a known neighbour"
+   "note": "CSTP-4.2 (2025-155H): 130-byte frames start 3D (confirmed by Doppler fit, 2026-12-05)"
   },
   {
    "len": 130,
@@ -110,7 +110,7 @@
    "norad": [
     64884
    ],
-   "note": "CSTP-4.4 (2025-155J) (guess): 130-byte frames start 3F, by counting from a known neighbour"
+   "note": "CSTP-4.4 (2025-155J): 130-byte frames start 3F (confirmed by Doppler fit, 2026-12-05)"
   },
   {
    "len": 130,
