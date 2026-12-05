@@ -238,62 +238,115 @@ def annotate(results, db, tg=None):
             continue
         lora = [i for i, row in enumerate(r["rows"]) if lora_ok(row) and row["rms"] <= RMS_DB_MAX]
         best = r["rows"][0]
+        if r["grade"] == "probable" and lora_ok(best):
+            r["was"], r["grade"] = "probable", "identified"      # a listed LoRa satellite on a good fit counts as verified
         if r["grade"] == "identified":
             if not lora_ok(best):
-                r["grade"] = "unlisted"
+                r["was"], r["grade"] = "identified", "unlisted"
         elif len(lora) == 1:
             r["grade"], r["best"] = "dbresolved", lora[0]
         elif r["grade"] == "probable" and not lora_ok(best):
-            r["grade"] = "unlisted"
+            r["was"], r["grade"] = "probable", "unlisted"
     return results
 
 
+NOT_LORA = ("STARLINK", "KUIPER", "ONEWEB", "IRIDIUM", "GLOBALSTAR", "ORBCOMM", "MERIDIAN", "COSMOS", "GPS ", "NAVSTAR",
+            "GALILEO", "BEIDOU", "GLONASS", "NOAA", "METEOR", "GOES", "INTELSAT", "SES-", "O3B", "YAOGAN")
+
+
+def not_lora_name(name):
+    n = (name or "").upper()
+    return any(n.startswith(p) for p in NOT_LORA)
+
+
+def best_row(r):
+    return r["rows"][r["best"]]
+
+
+def listed_as(b):
+    """The name people know the satellite by: the TinyGS name, else the SatNOGS name (unless that is just the
+    object letter, 'Object AG'), else the catalogue designation."""
+    tg = b.get("tg", {})
+    if tg.get("listed") and tg.get("name"):
+        return tg["name"]
+    d = b.get("dbname", "") or ""
+    if d and not d.lower().startswith("object "):
+        return d
+    return b["name"]
+
+
 def summarize(results, n_det, n_obj, checked=()):
-    """Plain-language summary of every group: who was identified, who is probably who, what cannot be told."""
+    """The ID list: which satellites were heard, named the way TinyGS / SatNOGS name them, sorted by how sure we are."""
     db_loaded = bool(checked)
     L = [f"IDENTIFY SUMMARY  ({n_det} detections in {len(results)} groups, {n_obj} catalog objects; "
          + (" and ".join(checked) + " checked)" if checked else "SatNOGS DB and TinyGS NOT checked, so non-LoRa objects "
             "are not filtered out)"), ""]
     by = {}
     for r in results:
-        by.setdefault(r["grade"], []).append(r)
+        k = r["grade"]
+        if k == "unlisted":
+            k = "unlisted_" + r.get("was", "probable")
+        by.setdefault(k, []).append(r)
 
-    def objtable(title, note, items):
+    def objtable(title, note, items, why=None):
         L.append(f"{title}  ({note})")
         if not items:
             L.extend(["  none", ""])
             return
         agg = {}
         for r in items:
-            b = r["rows"][r["best"]]
-            tg = b.get("tg", {})
-            a = agg.setdefault(b["norad"], dict(name=b["name"], dbname=b.get("dbname", "") or tg.get("name", ""),
-                                                db=b.get("db", {}).get("text", "") if b.get("db", {}).get("status") != "unknown" else "",
-                                                tg=tg.get("name", "") if tg.get("listed") else "",
-                                                f=[], passes=0, dets=0, rms=[], t1=r["t1"]))
+            b = best_row(r)
+            a = agg.setdefault(b["norad"], dict(b=b, f=[], passes=0, dets=0, rms=[], t1=r["t1"], beat=[], was=r.get("was", "")))
             a["f"].append(b["A"] / 1e6 if not isinstance(b["A"], list) else b["A"][0] / 1e6)
             a["passes"] += 1
             a["dets"] += r["n"]
             a["rms"].append(b["rms"])
             a["t1"] = max(a["t1"], r["t1"])
-        L.append(f"  {'object':<22}{'NORAD':>7}  {'SatNOGS name':<14}{'MHz':>9}  {'passes':>6}  {'frames':>6}  "
-                 f"{'fit Hz':>7}  {'last heard':<11}  checked against")
+            a["beat"] += [x["name"] for x in r["rows"] if x is not b and x["rms"] <= RMS_DB_MAX][:2]
+        L.append(f"  {'listed as':<22}{'heard as':<16}{'NORAD':>7}  {'MHz':>8}  {'passes':>6}  {'frames':>6}  {'fit Hz':>6}  "
+                 f"{'last heard':<11}  notes")
         for norad, a in sorted(agg.items(), key=lambda kv: -kv[1]["dets"]):
+            b = a["b"]
             f = sum(a["f"]) / len(a["f"])
-            L.append(f"  {a['name'][:21]:<22}{norad:>7}  {a['dbname'][:13]:<14}{f:>9.3f}  {a['passes']:>6}  {a['dets']:>6}  "
-                     f"{max(a['rms']):>7.0f}  {a['t1']:%m-%d %H:%M}  "
-                     + "; ".join(x for x in (a["db"] and "SatNOGS: " + a["db"], a["tg"] and "TinyGS: " + a["tg"]) if x))
+            note = why(b, a) if why else ""
+            L.append(f"  {listed_as(b)[:21]:<22}{b['name'][:15]:<16}{norad:>7}  {f:>8.3f}  {a['passes']:>6}  {a['dets']:>6}  "
+                     f"{max(a['rms']):>6.0f}  {a['t1']:%m-%d %H:%M}  {note}")
         L.append("")
 
-    objtable("IDENTIFIED", "3+ frames, tight Doppler fit with a clear winner"
-             + (", and SatNOGS lists LoRa there or TinyGS tracks the satellite" if db_loaded else ""), by.get("identified", []))
+    def sources(b):
+        tg = b.get("tg", {})
+        has_db = b.get("db", {}).get("status") == "lora"
+        s = [x for x in ("TinyGS" if tg.get("listed") else "", "SatNOGS LoRa" if has_db else "") if x]
+        out = "listed by " + " + ".join(s) if s else ""
+        d = b.get("db", {})
+        if d.get("status") == "other":          # SatNOGS knows its transmitters, none here: a new or unlisted downlink
+            out += "; SatNOGS has " + d.get("text", "").replace("listed: ", "").replace(" (no LoRa here)", "") + " only"
+        return out
+
+    def why_unlisted(b, a):
+        if not_lora_name(b["name"]) or not_lora_name(b.get("dbname", "")):
+            return "not a LoRa satellite"
+        d = b.get("db", {})
+        if d.get("status") == "other":
+            return "SatNOGS lists other modes only: " + d.get("text", "")
+        if b.get("dbname") and b["dbname"].lower().startswith("object "):
+            return "unnamed object in SatNOGS"
+        return "in neither list as LoRa"
+
     if db_loaded:
-        objtable("FOUND BY THE DB", "Doppler could not separate the candidates, but only one of them is listed with LoRa "
-                 "on this frequency (SatNOGS) or tracked by TinyGS; not offered for upload", by.get("dbresolved", []))
-    objtable("PROBABLE", "good fit, but few frames or a looser fit", by.get("probable", []))
-    if db_loaded:
-        objtable("DOUBTFUL", "fits the Doppler curve, but neither SatNOGS (LoRa on this frequency) nor TinyGS lists it: "
-                 "a different object, a satellite they do not know yet, or not LoRa", by.get("unlisted", []))
+        objtable("CONFIRMED", "tight Doppler fit with a clear winner, and TinyGS tracks it or SatNOGS lists LoRa there; "
+                 "or a good fit (150 Hz) on a satellite they list; offered for the SatNOGS upload", by.get("identified", []),
+                 lambda b, a: sources(b) + ("; looser fit, verified by the list" if a["was"] == "probable" else ""))
+        objtable("FIT IS GOOD BUT NOT LISTED", "same quality of fit, but neither list has it as LoRa: a satellite they do not "
+                 "know yet, or the wrong object in the same orbit", by.get("unlisted_identified", []), why_unlisted)
+        objtable("PROBABLE, NOT LISTED", "treat as a false match or an unknown object", by.get("unlisted_probable", []),
+                 why_unlisted)
+        objtable("RESOLVED FROM CLOSE CALLS", "Doppler could not separate the candidates; only one is known as LoRa here. "
+                 "Not offered for upload", by.get("dbresolved", []),
+                 lambda b, a: sources(b) + (("; beat " + ", ".join(sorted(set(a["beat"]))[:2])) if a["beat"] else ""))
+    else:
+        objtable("IDENTIFIED", "3+ frames, tight Doppler fit with a clear winner", by.get("identified", []))
+        objtable("PROBABLE", "good fit, but few frames or a looser fit", by.get("probable", []))
     amb = [r for r in by.get("ambiguous", []) if r["n"] >= 3]
     L.append("WORTH A LOOK  (3+ frames but several objects fit equally well; the Doppler curve cannot separate them)")
     if amb:
