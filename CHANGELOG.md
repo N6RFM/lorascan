@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Identify gives a summary instead of a wall of text: IDENTIFIED (3+ frames, tight fit, clear winner), PROBABLE, WORTH A LOOK (3+ frames but several objects fit equally) and NOT USABLE (single frames, Tianqi). The same object heard on several passes is one row. The per-group detail is behind a "Show per-group detail" button, and "Report + identify" uses the summary.
+- Elements buttons in the Identify panel: "Update elements" downloads the CelesTrak active catalog (JSON, CSV or TLE to match the file the scanner was started with) and "Upload elements…" installs a file from your computer. Either is checked first, the old file is kept as `.bak`, and the Tianqi naming and the age banner pick the new elements up without a restart (a new Identify run reads them fresh).
 - Identify panel shows progress: the run happens in the background, the button greys out while it runs, and the panel shows elapsed time, "group k of N" and each group's result as it finishes (before, the page said "running…" with no sign of life until the very end). `identify.py` prints the group count.
 - Live Tianqi naming (`tianqi_id.py`): the "who" column and the report name the satellite behind each CRC-ok Tianqi frame, from byte 7 and the orbital elements (`TIANQI-18` confirmed over two or more passes, `TIANQI-18?` one pass, `TIANQI-27|35` neighbours that cannot be separated). Frames that fail the Tianqi layout check are marked "odd layout (CRC may be false)". The report gets a TIANQI section; what was learnt is rebuilt from the log at start-up.
 ## 0.2.0 (2026-12-04)

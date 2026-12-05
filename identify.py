@@ -181,6 +181,87 @@ def payload_text(d):
     return s
 
 
+SUMMARY_MARK = "=== SUMMARY ==="
+
+
+def is_tianqi(g):
+    """Tianqi's carrier jumps by tens of kHz between frames, so a Doppler fit means nothing there."""
+    f = sum(d["f_hz"] for d in g) / len(g)
+    return g[0]["sf"] == 10 and g[0]["bw"] == 125000 and 400.15e6 <= f <= 400.40e6
+
+
+def grade(g, rows):
+    """identified / probable / ambiguous / single / tianqi / nofit for one group and its ranked candidates."""
+    if is_tianqi(g):
+        return "tianqi"
+    if len(g) < 2:
+        return "single"
+    if not rows:
+        return "nofit"
+    best = rows[0]["rms"]
+    run = rows[1]["rms"] if len(rows) > 1 else 1e9
+    ratio = run / max(best, 1.0)
+    if rows[0]["span"] < 100:
+        return "ambiguous"
+    if len(g) >= 3 and best <= 50 and ratio >= 3:
+        return "identified"
+    if best <= 150 and ratio >= 2:
+        return "probable"
+    return "ambiguous"
+
+
+def summarize(results, n_det, n_obj):
+    """Plain-language summary of every group: who was identified, who is probably who, what cannot be told."""
+    L = [f"IDENTIFY SUMMARY  ({n_det} detections in {len(results)} groups, {n_obj} catalog objects)", ""]
+    by = {}
+    for r in results:
+        by.setdefault(r["grade"], []).append(r)
+
+    def objtable(title, note, items):
+        L.append(f"{title}  ({note})")
+        if not items:
+            L.extend(["  none", ""])
+            return
+        agg = {}
+        for r in items:
+            b = r["rows"][0]
+            a = agg.setdefault(b["norad"], dict(name=b["name"], f=[], passes=0, dets=0, rms=[], t0=r["t0"], t1=r["t1"]))
+            a["f"].append(b["A"] / 1e6)
+            a["passes"] += 1
+            a["dets"] += r["n"]
+            a["rms"].append(b["rms"])
+            a["t0"], a["t1"] = min(a["t0"], r["t0"]), max(a["t1"], r["t1"])
+        L.append(f"  {'object':<24}{'NORAD':>7}  {'MHz':>9}  {'passes':>6}  {'frames':>6}  {'fit rms Hz':>10}   last heard (UTC)")
+        for norad, a in sorted(agg.items(), key=lambda kv: -kv[1]["dets"]):
+            f = sum(a["f"]) / len(a["f"])
+            L.append(f"  {a['name'][:23]:<24}{norad:>7}  {f:>9.3f}  {a['passes']:>6}  {a['dets']:>6}  "
+                     f"{min(a['rms']):>5.0f}-{max(a['rms']):<4.0f}   {a['t1']:%m-%d %H:%M}")
+        L.append("")
+
+    objtable("IDENTIFIED", "3+ frames, fit within 50 Hz, runner-up at least 3x worse", by.get("identified", []))
+    objtable("PROBABLE", "good fit, but few frames or a looser fit", by.get("probable", []))
+    amb = [r for r in by.get("ambiguous", []) if r["n"] >= 3]
+    L.append(f"WORTH A LOOK  (3+ frames but several objects fit equally well; the Doppler curve cannot separate them)")
+    if amb:
+        for r in amb:
+            a, b = r["rows"][0], r["rows"][1] if len(r["rows"]) > 1 else None
+            L.append(f"  {r['fmid'] / 1e6:9.3f} MHz  SF{r['sf']}/{r['bw'] / 1e3:g}k  {r['n']:>2} frames  "
+                     f"{r['t0']:%m-%d %H:%M}  {a['name'][:20]} ({a['rms']:.0f} Hz)"
+                     + (f" vs {b['name'][:20]} ({b['rms']:.0f} Hz)" if b else ""))
+    else:
+        L.append("  none")
+    L.append("")
+    nt = by.get("tianqi", [])
+    L.append("NOT USABLE")
+    L.append(f"  {len(by.get('single', []))} groups with a single frame (one point cannot define a Doppler curve)")
+    if nt:
+        L.append(f"  {len(nt)} Tianqi groups at 400.2 MHz (the carrier jumps by tens of kHz between frames; the "
+                 f"satellite is named from byte 7, see the TIANQI section of the report)")
+    n2 = len([r for r in by.get("ambiguous", []) if r["n"] < 3]) + len(by.get("nofit", []))
+    L.append(f"  {n2} other groups with 2 frames and no clear winner")
+    return "\n".join(L)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--detections", required=True)
@@ -212,6 +293,7 @@ def main(argv=None):
         print(f"(could not check element age: {e})", file=sys.stderr)
 
     groups = group_detections(dets)
+    results = []
     print(f"{len(groups)} groups to fit", file=sys.stderr)
     for gi, g in enumerate(groups, 1):
         t0, t1 = g[0]["_t"], g[-1]["_t"]
@@ -224,6 +306,8 @@ def main(argv=None):
             if p and d.get("crc_ok"):
                 print(f"    decoded @ {d['_t']:%H:%M:%S}: {p}")
         rows, n_ok, n_rej = identify_group(g, elements, obs, ts, a.min_el, a.top)
+        results.append(dict(rows=rows, n=len(g), sf=g[0]["sf"], bw=g[0]["bw"], t0=t0, t1=t1,
+                            fmid=float(fs.mean()), grade=grade(g, rows)))
         if not rows:
             print("    no candidate above the horizon fits")
             continue
@@ -266,6 +350,9 @@ def main(argv=None):
             if len(rows) > 1 and rows[1]["rms"] < 1.5 * max(rows[0]["rms"], 1.0):
                 print("    caution: runner-up within 1.5x of the best: not separable")
 
+
+    print("\n" + SUMMARY_MARK)
+    print(summarize(results, len(dets), len(elements)))
 
 if __name__ == "__main__":
     main()
