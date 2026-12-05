@@ -84,3 +84,11 @@ The same views are in the web page: open `http://<host>:8080/review` (or the "Re
 - **First byte of the 130-byte frames as a satellite number.** Confirmed by Doppler fit on nine satellites: `36` CSTP-2.1, `3c` CSTP-4.1, `3d` CSTP-4.2, `3e` CSTP-4.3, `3f` CSTP-4.4, `40` SM-3.1, `43` VM-3.1, `4d` 2026-257D (and `46` 2025-313AA, whose passes Identify marks as not fitting the Grifon layout). Still guesses in `known-sats.json`, marked "(guess)": `4a`/`4b`/`4c` as 2026-257A/B/C (NORAD 101388 for A is itself a guess). A guess is confirmed when a pass with the byte also fits that satellite's Doppler curve (`tools/firstbyte.py` lists the pairs after an Identify run); a wrong one is deleted. `3b`, `41`, `42`, `44`, `47` and `49` have no candidate yet. The CSTP-4.x numbering followed the names (4.1 to 4.4 = `3c` to `3f`), but CSTP-2.x and the 2025-313 satellites do not count that way, so the rest cannot be guessed from names alone.
 - **436.995 MHz** shows first bytes `47` and `49` on the same channel as 2025-313V: two satellites, or the byte is not a satellite number there.
 - **Surve-260827-K4KDR / 61747 at 437.786 MHz** looks like a wrong TinyGS mapping (that object is a Polytech Universe).
+
+- **The CSTP telemetry beacon (`cstp-tlm`, header `00027ec03e`, 436.72-436.73 MHz) is shared by the CSTP-4.x satellites and
+  carries no satellite number that we have found.**  Doppler fits put the 12-03, 12-04 and 12-05 10:35 passes on
+  CSTP-4.4 (2025-155J, 64884) and the 12-05 21:09-21:13 pass on CSTP-4.3 (2025-155G, 64882).  Byte 8 is a shared clock
+  byte, bytes 10-11 and 14-15 are counters that do not run on across passes, and the rest is clock and sensor values.
+  Only the last 8 bytes differ a little by satellite (155J ends `...0200040000`/`...0800040000`, earlier 155G passes
+  `...0305030000`/`...0905030000`), too thin to name from.  So there is no channel or first-byte entry for it in
+  `known-sats.json`: it is named from the Doppler fit alone, and the live "Who (hint)" shows `cstp-tlm`.
