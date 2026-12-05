@@ -40,7 +40,8 @@ for rows_, n, g in [([row("2025-155G", 64882, 6.7), row("S", 5, 168)], 6, "ident
     res.append(dict(rows=rows_, n=n, sf=8, bw=62500, t0=T0, t1=T0, fmid=437.16e6, grade=g, best=0))
 res.append(dict(rows=[], n=5, sf=10, bw=125000, t0=T0, t1=T0, fmid=400.27e6, grade="tianqi", best=0))
 txt = I.summarize(res, 23, 16928)
-assert "2025-155G" in txt and "2 " in txt.split("2025-155G")[1].split("\n")[0]      # two passes merged into one row
+row55 = [l for l in txt.split("\n") if "2025-155G" in l]
+assert len(row55) == 1 and " 2 " in row55[0]                      # two passes merged into one row
 assert "STARLINK-1" in txt.split("WORTH A LOOK")[1] and "1 groups with a single frame" in txt
 assert "1 Tianqi groups" in txt
 print(txt)
@@ -113,7 +114,8 @@ I.annotate(rs, db)
 assert [r["grade"] for r in rs] == ["identified", "unlisted", "dbresolved", "ambiguous", "ambiguous"], [r["grade"] for r in rs]
 assert rs[2]["best"] == 1 and rs[0]["rows"][0]["dbname"] == "CSTP-4.3"
 out = I.summarize(rs, 25, 99, ["SatNOGS DB"])
-assert "CSTP-4.3" in out and "DOUBTFUL" in out and "FOUND BY THE DB" in out and "SatNOGS DB checked" in out, out
+assert "CSTP-4.3" in out and "FIT IS GOOD BUT NOT LISTED" in out and "RESOLVED FROM CLOSE CALLS" in out and "SatNOGS DB checked" in out, out
+assert out.index("CONFIRMED") < out.index("CSTP-4.3") < out.index("FIT IS GOOD BUT NOT LISTED")   # confirmed list comes first, name first
 assert "NOT checked" in I.summarize(rs, 25, 99, [])
 # without the DB nothing changes
 rs2 = [mk([R(64882, 6.0), R(1, 200.0)], "identified")]
@@ -152,8 +154,17 @@ rs3 = [mk([R(46494, 6.0, 437.5e6), R(1, 200.0)], "identified"),      # in TinyGS
 I.annotate(rs3, db, tg)
 assert [r["grade"] for r in rs3] == ["identified", "unlisted", "dbresolved"], [r["grade"] for r in rs3]
 out3 = I.summarize(rs3, 9, 9, ["SatNOGS DB", "TinyGS"])
-assert "TinyGS: Norbi" in out3 and "SatNOGS DB and TinyGS checked" in out3, out3
+assert "listed by TinyGS" in out3 and "Norbi" in out3 and "SatNOGS DB and TinyGS checked" in out3, out3
 rs4 = [mk([R(46494, 6.0, 437.5e6), R(1, 200.0)], "identified")]
 I.annotate(rs4, db, None)                                           # without TinyGS the same winner is doubtful
 assert rs4[0]["grade"] == "unlisted"
+# the ID list: names first, constellations flagged as not LoRa, probable split by whether the lists know it
+rs5 = [mk([dict(R(57345, 20.0), name="STARLINK-6373"), R(1, 400.0)], "probable"),
+       mk([dict(R(64882, 20.0), name="2025-155G"), R(1, 400.0)], "probable")]
+I.annotate(rs5, db, tg)
+o5 = I.summarize(rs5, 9, 9, ["SatNOGS DB", "TinyGS"])
+assert "PROBABLE, LISTED" in o5 and "PROBABLE, NOT LISTED" in o5 and "not a LoRa satellite" in o5, o5
+assert I.listed_as(dict(name="2025-313AG", dbname="Object AG", tg={})) == "2025-313AG"
+assert I.listed_as(dict(name="2025-155G", dbname="CSTP-4.3", tg={})) == "CSTP-4.3"
+assert I.listed_as(dict(name="2025-155G", dbname="CSTP-4.3", tg=dict(listed=True, name="CSTP-4.3 TG"))) == "CSTP-4.3 TG"
 print("identify summary / elements OK")

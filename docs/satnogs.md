@@ -37,11 +37,11 @@ reachable from a script.
 ## Identification is cross-checked with the DB too
 
 Identify looks every candidate up in the SatNOGS DB (names and transmitters, downloaded once a day) and shows the
-SatNOGS name beside the CelesTrak designator. A satellite is only IDENTIFIED, and so only offered for upload, when the
+SatNOGS name beside the CelesTrak designator. A satellite is only CONFIRMED (graded IDENTIFIED), and so only offered for upload, when the
 DB also lists a **LoRa** transmitter within 60 kHz of where it was heard. A good Doppler fit whose DB entry lists no
-LoRa there is shown as DOUBTFUL (a neighbour in the same orbit, a satellite not in the DB yet, or not LoRa at all).
+LoRa there is shown as FIT IS GOOD BUT NOT LISTED (a neighbour in the same orbit, a satellite not in the DB yet, or not LoRa at all).
 When the Doppler fit cannot separate several objects but only one is listed with LoRa on that frequency, it appears
-under FOUND BY THE DB, which is shown but never uploaded.
+under RESOLVED FROM CLOSE CALLS, which is shown but never uploaded.
 
 ## The SatNOGS ids are checked first
 
