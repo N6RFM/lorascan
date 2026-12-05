@@ -41,7 +41,7 @@ with contextlib.redirect_stdout(buf):
     U.main(["--dir", d, "--mhz", "435", "438"])
 out = buf.getvalue()
 assert "3 unnamed pass(es) in 2 frequency group(s)" in out and "00027ec03e" in out and "68 bytes x3" in out, out
-assert "CSTP #61747 in 2 pass(es)" in out and "400.3" not in out and "436.9000" not in out, out
+assert "CSTP #61747 in 1 pass(es)" in out and "no fit (one detection)" in out and "400.3" not in out and "436.9000" not in out, out
 with contextlib.redirect_stdout(io.StringIO()):
     U.main(["--dir", d, "--min-frames", "2"])
 # Starlink candidates are left out of the lists unless asked for
