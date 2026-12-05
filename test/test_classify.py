@@ -130,3 +130,18 @@ assert "cells #" in classify.kosar_line(k)
 assert any("KOSAR 1.5" in h[0] for h in classify.channel_hints(436.1075e6, 125000))
 assert not any("KOSAR" in h[0] for h in classify.channel_hints(436.1075e6, 62500))
 print("kosar OK")
+
+# live label: the first byte of a 130-byte frame names the satellite (known-sats.json), a guess carries a "?"
+def frame130(first, tag=b"Q32"):
+    return (bytes([first, 0, 0x83, 0x0c, 0xff, 0xff, 0, 0, 0x24, 0, 0x26, 0, 2]) + tag).ljust(130, b"\0")
+
+def live(first, f=435.4876e6, ok=True, tag=b"Q32"):
+    p = frame130(first, tag)
+    return classify.quick_label(dict(f_hz=f, sf=8, bw=62500, crc_ok=ok, payload_hex=p.hex(), t=1.0))
+
+assert live(0x3d) == "CSTP-4.2 (2025-155H) (tag-Q32)", live(0x3d)
+assert live(0x4a, 435.41e6) == "2026-257A? (tag-Q32)", live(0x4a, 435.41e6)
+assert live(0x3e, ok=False) == "" or "CSTP-4.3" not in live(0x3e, ok=False)           # CRC bad: no label from the payload
+assert "CSTP-4" not in live(0x70) and live(0x70).endswith("tag-Q32")                  # first byte not in the list: as before
+assert classify.quick_label(dict(f_hz=436.725e6, sf=8, bw=62500, crc_ok=True, payload_hex="00027ec03e" + "00" * 63, t=1.0)).endswith("cstp-tlm")     # 68-byte frames: unchanged
+print("live first-byte label OK")

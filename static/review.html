@@ -74,7 +74,7 @@
     <h2><span id="d-title">Pick a satellite</span>
       <span class="bar"><label class="dim"><input type="checkbox" id="d-dets"> detections</label>
       <label class="dim"><input type="checkbox" id="d-cand"> other passes it fits</label>
-      <button id="d-copy">Copy CSV</button> <a id="d-dl" href="#" download="lorascan.csv">Download CSV</a></span></h2>
+      <button id="d-copy">Copy CSV</button><button id="d-clear" title="Empty this pane and unselect the satellite">Clear</button> <a id="d-dl" href="#" download="lorascan.csv">Download CSV</a></span></h2>
     <div class="scroll" style="max-height:62vh"><pre id="detail" class="dim">Click a satellite on the left.</pre></div>
   </section>
   <section style="grid-column:1/-1;display:none" id="idsec">
@@ -195,6 +195,10 @@ async function loadDetail() {
   detailText = L.join('\n'); const pre = $('#detail'); pre.className = ''; pre.textContent = detailText || '(nothing)';
 }
 $('#d-dets').onchange = $('#d-cand').onchange = loadDetail;
+$('#d-clear').onclick = () => {
+  cur = null; detailText = ''; $('#d-title').textContent = 'Pick a satellite'; $('#d-dl').href = '#';
+  const pre = $('#detail'); pre.className = 'dim'; pre.textContent = 'Click a satellite on the left.'; render();
+};
 $('#d-copy').onclick = async () => { if (cur == null) return; copyText(await (await fetch('/api/review/csv?norad=' + cur)).text(), 'CSV'); };
 
 // drag the divider between the table and the detail pane

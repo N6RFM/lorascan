@@ -62,6 +62,32 @@ def match(f_hz, hexes=()):
     return (e["norad"], e["note"]) if e else None
 
 
+_loaded = dict(path=None, mtime=None)
+
+
+def ensure(path=None):
+    """Load the list the first time, and again whenever the file changes (the live page reads it while the scanner runs)."""
+    p = path or KNOWN_FILE
+    try:
+        m = os.stat(p).st_mtime
+    except OSError:
+        m = None
+    if _loaded["path"] != p or _loaded["mtime"] != m:
+        load(p)
+        _loaded.update(path=p, mtime=m)
+
+
+def layout_name(payload_hex):
+    """Short name for a frame whose length and first bytes match a layout entry without a channel (the first byte of the
+    130-byte frames), e.g. "CSTP-4.2"; a trailing "?" marks an entry still marked "(guess)".  "" when none fits."""
+    h = (payload_hex or "").lower()
+    for e in KNOWN:
+        if e["mhz"] is None and (e["prefix"] or e.get("len")) and _fits(e, [h]):
+            head = e["note"].split(":")[0].strip() or "NORAD " + ",".join(map(str, e["norad"]))
+            return head.replace(" (guess)", "") + "?" if "(guess)" in head else head
+    return ""
+
+
 def tag(f_hz, hexes=()):
     """Short hash of the entry that applies to this pass, so editing the list refits only the passes it touches."""
     e = entry(f_hz, hexes)
