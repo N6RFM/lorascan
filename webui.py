@@ -6,7 +6,10 @@ import io
 import json
 import os
 import queue
+import subprocess
+import sys
 import threading
+import time
 import classify
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -14,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def make_handler(engine, ident):
+    job = IdentJob()
     bus = engine.bus
 
     class Handler(BaseHTTPRequestHandler):
@@ -50,6 +54,8 @@ def make_handler(engine, ident):
                 p = engine.cfg.log_path
                 data = open(p, "rb").read() if os.path.exists(p) else b""
                 return self._send(200, data, "application/x-ndjson")
+            if path == "/api/identify":
+                return self._send(200, json.dumps(job.get()))
             if path == "/api/report":
                 text = make_report(engine, ident, with_identify="identify=1" in self.path)
                 return self._send(200, text, "text/plain; charset=utf-8")
@@ -97,10 +103,58 @@ def make_handler(engine, ident):
                 arch = engine.clear(archive=body.get("archive", True))
                 return self._send(200, json.dumps({"ok": True, "archived": arch}))
             if path == "/api/identify":
-                return self._send(200, json.dumps(run_identify(engine, ident)))
+                return self._send(200, json.dumps(job.start(engine, ident)))
             self._send(404, json.dumps({"error": "not found"}))
 
     return Handler
+
+
+class IdentJob:
+    """identify.py run as a child process so the page can show progress instead of a silent wait."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.proc = None
+        self.t0 = 0.0
+        self.text = ""
+        self.rc = None
+
+    def start(self, engine, ident):
+        with self.lock:
+            if self.proc is not None and self.proc.poll() is None:
+                return self.status()
+            if not ident.get("elements") or ident.get("lat") is None:
+                self.proc, self.rc, self.text = None, 2, ("Start the scanner with --elements <catalog> --lat <deg> "
+                                                          "--lon <deg> to enable identification.")
+                return self.status()
+            if not os.path.exists(engine.cfg.log_path):
+                self.proc, self.rc, self.text = None, 2, "No detections logged yet."
+                return self.status()
+            argv = [sys.executable, "-u", os.path.join(HERE, "identify.py"), "--detections", engine.cfg.log_path,
+                    "--elements", ident["elements"], "--lat", str(ident["lat"]), "--lon", str(ident["lon"]),
+                    "--alt", str(ident.get("alt", 0)), "--top", "4"]
+            self.text, self.rc, self.t0 = "", None, time.time()
+            self.proc = subprocess.Popen(argv, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                         text=True, bufsize=1)
+            threading.Thread(target=self._read, args=(self.proc,), daemon=True, name="identify").start()
+            return self.status()
+
+    def _read(self, proc):
+        for line in proc.stdout:
+            with self.lock:
+                self.text += line
+        proc.wait()
+        with self.lock:
+            self.rc = proc.returncode
+
+    def status(self):
+        running = self.proc is not None and self.proc.poll() is None
+        return dict(running=running, elapsed=round(time.time() - self.t0, 1) if self.t0 else 0,
+                    text=self.text, ok=(self.rc in (0, None)), started=self.proc is not None or self.rc is not None)
+
+    def get(self):
+        with self.lock:
+            return self.status()
 
 
 def make_report(engine, ident, with_identify=False):

@@ -211,10 +211,12 @@ def main(argv=None):
     except Exception as e:                        # noqa: BLE001
         print(f"(could not check element age: {e})", file=sys.stderr)
 
-    for gi, g in enumerate(group_detections(dets), 1):
+    groups = group_detections(dets)
+    print(f"{len(groups)} groups to fit", file=sys.stderr)
+    for gi, g in enumerate(groups, 1):
         t0, t1 = g[0]["_t"], g[-1]["_t"]
         fs = np.array([d["f_hz"] for d in g])
-        print(f"\n=== group {gi}: {len(g)} detections  SF{g[0]['sf']} BW{g[0]['bw']/1e3:g}k  "
+        print(f"\n=== group {gi}/{len(groups)}: {len(g)} detections  SF{g[0]['sf']} BW{g[0]['bw']/1e3:g}k  "
               f"{t0:%Y-%m-%d %H:%M:%S}..{t1:%H:%M:%S} UTC  "
               f"{fs.min()/1e6:.4f}-{fs.max()/1e6:.4f} MHz")
         for d in g:

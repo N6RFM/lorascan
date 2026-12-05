@@ -394,9 +394,19 @@ async function post(url, body) {
   return r.json();
 }
 $('#resume').onclick = () => post('/api/control', {mode: 'sweep'});
+let identTimer = null;
+function identShow(r) {
+  const o = $('#identout'), b = $('#ident'); o.style.display = '';
+  const m = r.text.match(/=== group (\d+)\/(\d+)/g), last = m ? m[m.length - 1].match(/(\d+)\/(\d+)/) : null;
+  const prog = last ? ` (group ${last[1]} of ${last[2]})` : '';
+  o.textContent = (r.running ? `running… ${Math.round(r.elapsed)} s${prog}. Loading the catalog and fitting each group takes a minute or more; results appear below as each group finishes.\n\n` : '') + r.text;
+  b.disabled = r.running; b.textContent = r.running ? 'Running…' : 'Run identification';
+  if (!r.running && identTimer) { clearInterval(identTimer); identTimer = null; if (!r.text) o.textContent = '(no output)'; }
+}
+async function identPoll() { try { identShow(await (await fetch('/api/identify')).json()); } catch (e) { /* keep polling */ } }
 $('#ident').onclick = async () => {
-  const o = $('#identout'); o.style.display = ''; o.textContent = 'running…';
-  const r = await post('/api/identify'); o.textContent = r.text;
+  identShow(await post('/api/identify'));
+  if (!identTimer) identTimer = setInterval(identPoll, 1000);
 };
 
 // ---- copy / export / clear
