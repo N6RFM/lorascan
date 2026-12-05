@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""Are the CRC-bad frames really bad?  Decode each saved snippet every plausible way and say which one works.
+
+    .venv/bin/python tools/crctriage.py iq/ --mhz 435.9 437.1                  # snippets of a carrier range
+    .venv/bin/python tools/crctriage.py iq/ --since "2026-12-05 16:20" --until "2026-12-05 16:40"
+    .venv/bin/python tools/crctriage.py iq/det_0016_20261205T163632_SF8_BW62500.npy --verbose --ppm
+
+For every snippet (the channel the scanner saved with --save-iq) it tries
+  * low data rate optimisation (LDRO) off and forced on: a transmitter can force it at any SF (the Tianqi satellites do,
+    at SF10/125k) and then the header decodes fine but the payload is wrong, so the frame shows as CRC bad;
+  * the same chirp slope read as a narrower SF/BW pair (SF8/62.5k = SF6/31.25k): a wider pair cannot be tried here
+    because the snippet only holds the detected bandwidth (the scanner already tries those live);
+  * both sync algorithms; with --ppm also a small clock-error grid (a crystal that is a little off).
+Per snippet it prints a verdict: RESCUED (a variant gives a valid CRC), HEADER OK BUT CRC BAD EVERYWHERE (what the header
+claims, and the CRC sent against the CRC computed: noise or drift rather than a setting), or NO HEADER (a false or very
+weak detection).  A candidate counts only when the CRC is valid.
+"""
+import argparse
+import contextlib
+import glob
+import io
+import json
+import os
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+import lora_decode  # noqa: E402
+
+ALGS = ["xhonneux", "gr-lora-sdr"]
+PPM = [0, 10, -10, 20, -20, 40, -40, 80, -80]
+
+
+def variants(sf, bw):
+    """(sf, bw, label, decimation) pairs the snippet can be read as: as detected, and narrower same-slope aliases."""
+    out = [(sf, bw, "as detected", 1)]
+    for sf2, bw2 in lora_decode.alias_pairs(sf, bw):
+        if bw2 < bw:
+            out.append((sf2, bw2, f"alias SF{sf2}/{bw2 / 1e3:g}k", int(round(bw / bw2))))
+    return out
+
+
+def _decimate(y, q):
+    if q == 1:
+        return y
+    from scipy.signal import decimate
+    return decimate(y, q, ftype="fir", zero_phase=True).astype(np.complex64)
+
+
+def _info(best):
+    """What a decode attempt shows: CRC state, header contents, CRC sent and computed, SNR."""
+    pk = best[0]
+    d = dict(crc_ok=bool(pk.crc_valid), alg=best[1], payload=bytes(np.asarray(pk.payload_bytes, dtype=np.uint8)),
+             snr=None if getattr(pk, "snr_est", None) is None else float(pk.snr_est))
+    try:
+        import iqrescue
+        d["header"] = iqrescue.header_info(pk)
+    except Exception:                                        # noqa: BLE001
+        d["header"] = {}
+    return d
+
+
+def run_variants(y, sf, bw, f0, ppm=False, algs=ALGS, decode=None, retime=None):
+    """Every (variant, LDRO) decode of one snippet.  Returns [dict(label, ldro, ppm, found, ...)]; `decode` and `retime`
+    can be replaced (tests)."""
+    decode = decode or _decode
+    rows = []
+    grid = PPM if ppm else [0]
+    for sf2, bw2, label, q in variants(sf, bw):
+        yv = _decimate(y, q)
+        for ldro in (False, True):
+            hit = None
+            for p in grid:
+                z = (retime or _retime)(yv, p)
+                for alg in algs:
+                    best = decode(z, sf2, bw2, f0, alg, ldro)
+                    if best is not None and (hit is None or (best[0].crc_valid and not hit[0][0].crc_valid)):
+                        hit = (best, p)
+                    if hit is not None and hit[0][0].crc_valid:
+                        break
+                if hit is not None and hit[0][0].crc_valid:
+                    break
+            row = dict(label=label, ldro=ldro, sf=sf2, bw=bw2, found=hit is not None)
+            if hit is not None:
+                row.update(_info(hit[0]), ppm=hit[1])
+            rows.append(row)
+    return rows
+
+
+def _retime(y, ppm):
+    import iqrescue
+    return iqrescue.retime(y, ppm)
+
+
+def _decode(z, sf, bw, f0, alg, ldro):
+    tried = []
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        if ldro:
+            return lora_decode.try_ldro(z, sf, bw, f0, tried, alg)
+        best, _ = lora_decode._try(z, sf, bw, f0, {}, [(alg, 8, "hard")], tried, None)
+    return best
+
+
+def verdict(rows):
+    """(code, text) for one snippet from run_variants()."""
+    for r in rows:
+        if r["found"] and r["crc_ok"]:
+            how = r["label"] + (", LDRO forced on" if r["ldro"] else ", LDRO off") + (f", {r['ppm']:+d} ppm" if r.get("ppm") else "")
+            return "rescued", f"RESCUED: valid CRC as {how}; {len(r['payload'])} bytes, {r['alg']}"
+    seen = [r for r in rows if r["found"]]
+    if seen:
+        h = next((r["header"] for r in seen if r["header"].get("len")), seen[0]["header"])
+        same = Counter((r["header"].get("crc_rx"), r["header"].get("crc_expected")) for r in seen if r["header"].get("crc_rx"))
+        txt = (f"HEADER OK BUT CRC BAD EVERYWHERE ({len(seen)} of {len(rows)} variants decoded a header)"
+               f"; header says {h.get('len')} bytes, CRC flag {h.get('has_crc')}, CR 4/{(h.get('cr') or 0) + 4}")
+        if same:
+            (rx, exp), _ = same.most_common(1)[0]
+            txt += f"; CRC sent {rx} vs computed {exp}"
+        txt += ": not a setting problem; noise, interference or clock drift (try --ppm, or tools/iqrescue.py)"
+        return "crcbad", txt
+    return "nohdr", "NO HEADER in any variant: a false or very weak detection"
+
+
+def snippet_time(path):
+    import re
+    m = re.search(r"(\d{8})T(\d{6})", os.path.basename(path))
+    return datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc) if m else None
+
+
+def select(paths, mhz=None, since=None, until=None, limit=None):
+    files = []
+    for p in paths:
+        files += sorted(glob.glob(os.path.join(p, "*.npy"))) if os.path.isdir(p) else [p]
+    keep = []
+    for p in files:
+        try:
+            meta = json.load(open(p[:-4] + ".json"))
+        except Exception:                                    # noqa: BLE001
+            continue
+        f0 = float(meta["f_est_hz"])
+        t = snippet_time(p)
+        if mhz and not (mhz[0] * 1e6 <= f0 <= mhz[1] * 1e6):
+            continue
+        if t and ((since and t < since) or (until and t > until)):
+            continue
+        keep.append(p)
+    return keep[:limit] if limit else keep
+
+
+def _utc(s):
+    return datetime.fromisoformat(s.replace("Z", "")).replace(tzinfo=timezone.utc)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("paths", nargs="+", help="snippet .npy files or folders of them")
+    ap.add_argument("--mhz", type=float, nargs=2, metavar=("LO", "HI"), help="only snippets whose carrier is in this range")
+    ap.add_argument("--since", type=_utc, help="only snippets from this UTC time on, e.g. '2026-12-05 16:20'")
+    ap.add_argument("--until", type=_utc, help="only snippets up to this UTC time")
+    ap.add_argument("--ppm", action="store_true", help="also try a small clock-error grid (slower)")
+    ap.add_argument("--verbose", action="store_true", help="print every variant for every snippet")
+    ap.add_argument("--limit", type=int, help="only the first N snippets")
+    a = ap.parse_args(argv)
+    if not lora_decode.HAVE_SOFTLORA:
+        sys.exit("softlora not importable: run with .venv/bin/python")
+    files = select(a.paths, a.mhz, a.since, a.until, a.limit)
+    print(f"{len(files)} snippet(s){' with a clock-error grid' if a.ppm else ''}")
+    tally = Counter()
+    for i, p in enumerate(files, 1):
+        meta = json.load(open(p[:-4] + ".json"))
+        y = np.load(p).astype(np.complex64)
+        sf, bw, f0 = int(meta["sf"]), int(meta["bw"]), float(meta["f_est_hz"])
+        rows = run_variants(y, sf, bw, f0, a.ppm)
+        code, text = verdict(rows)
+        t = snippet_time(p)
+        tally[code] += 1
+        print(f"[{i}/{len(files)}] {t:%H:%M:%S} UTC  {f0 / 1e6:.4f} MHz  SF{sf}/{bw / 1e3:g}k  {os.path.basename(p)}\n    {text}")
+        if a.verbose:
+            for r in rows:
+                s = "nothing" if not r["found"] else ("CRC OK" if r["crc_ok"] else f"CRC bad, {len(r['payload'])} bytes")
+                print(f"      {r['label']:<22} LDRO {'on ' if r['ldro'] else 'off'}  {s}")
+    print("\nsummary: " + ", ".join(f"{n} {k}" for k, n in sorted(tally.items())) if tally else "\nno snippets matched")
+
+
+if __name__ == "__main__":
+    main()
