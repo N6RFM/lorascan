@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import classify
+import elements_src
 import identhint
 import known
 import satnogs
@@ -21,7 +22,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUMMARY_MARK = "=== SUMMARY ==="
-CELESTRAK = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=%s"
 MAX_ELEMENTS_BYTES = 64 * 1024 * 1024
 
 
@@ -81,10 +81,28 @@ def install_elements(engine, ident, data):
                                    + (st["text"] if st else ""))
 
 
-def fetch_celestrak(kind):
-    req = urllib.request.Request(CELESTRAK % kind, headers={"User-Agent": "lorascan"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read(MAX_ELEMENTS_BYTES + 1)
+def update_elements(engine, ident):
+    """Update button: download what is due from the configured sources (elements_src, which keeps to CelesTrak's rules), merge, install.
+    Needs a JSON elements file (the default active.json); with a .csv or .txt file there is nothing safe to merge into, so upload one."""
+    folder = os.path.dirname(os.path.abspath(engine.cfg.log_path))
+    path = ident.get("elements") or default_elements_path(engine)
+    if elements_kind(path) != "json":
+        return dict(ok=False, text=f"Update elements works on a JSON elements file, but this one is {path}. Start the scanner with "
+                                   f"--elements active.json, or upload a file.")
+    with _UPDATE_LOCK:
+        r = elements_src.refresh(folder, existing_file=path)
+    if not r["ok"]:
+        return dict(ok=False, text="No elements: " + r["text"] + ". Upload a file, or check the sources.", sources=r["rows"])
+    if not any("downloaded" in x["msg"] and "ago" not in x["msg"] for x in r["rows"]):
+        # nothing new came in: do not rewrite the file (and its .bak) with the same data
+        return dict(ok=True, text="Nothing to download yet. " + r["text"] + ".", sources=r["rows"])
+    res = install_elements(engine, ident, json.dumps(r["objects"]).encode())
+    res["sources"] = r["rows"]
+    res["text"] = (res.get("text") or "").rstrip() + " Sources: " + r["text"] + "."
+    return res
+
+
+_UPDATE_LOCK = threading.Lock()
 
 
 def make_handler(engine, ident):
@@ -128,6 +146,12 @@ def make_handler(engine, ident):
                     return self._send(200, f.read(), "text/html; charset=utf-8")
             if path == "/api/passes":
                 return self._passes()
+            if path == "/api/elements/sources":
+                folder = os.path.dirname(os.path.abspath(engine.cfg.log_path))
+                f = ident.get("elements") or default_elements_path(engine)
+                return self._send(200, json.dumps(dict(sources=elements_src.status(folder), presets=elements_src.PRESETS, file=f,
+                                                       json_file=elements_kind(f) == "json",
+                                                       file_age_h=round((time.time() - os.path.getmtime(f)) / 3600.0, 2) if os.path.exists(f) else None)))
             if path == "/api/log/range":
                 return self._logrange()
             if path.startswith("/api/review/"):
@@ -339,12 +363,13 @@ def make_handler(engine, ident):
                     return self._send(200, json.dumps(dict(ok=False, text="Not confirmed.")))
                 return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"), body.get("only"), body.get("force"))))
             if path == "/api/elements/refresh":
+                return self._send(200, json.dumps(update_elements(engine, ident)))
+            if path == "/api/elements/sources":
                 try:
-                    data = fetch_celestrak(elements_kind(ident.get("elements") or default_elements_path(engine)))
-                except Exception as e:                      # noqa: BLE001
-                    return self._send(200, json.dumps(dict(ok=False, text=f"Download from CelesTrak failed: "
-                                                           f"{type(e).__name__}: {e}. Upload a file instead.")))
-                return self._send(200, json.dumps(install_elements(engine, ident, data)))
+                    rows = elements_src.save_sources(os.path.dirname(os.path.abspath(engine.cfg.log_path)), self._body().get("sources"))
+                except ValueError as e:
+                    return self._send(200, json.dumps(dict(ok=False, text=str(e))))
+                return self._send(200, json.dumps(dict(ok=True, text=f"Saved {len(rows)} source(s).")))
             if path == "/api/elements/upload":
                 return self._send(200, json.dumps(install_elements(engine, ident, self._raw_body)))
             self._send(404, json.dumps({"error": "not found"}))

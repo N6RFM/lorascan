@@ -60,7 +60,23 @@
   <button id="elem-update" title="Download the CelesTrak active catalog (needs this computer to reach celestrak.org) and use it for the predictions">Update elements</button>
   <button id="elem-upload" title="Use an elements file from your computer (CelesTrak JSON, CSV or TLE text)">Upload elements…</button>
   <input type="file" id="elem-file" style="display:none">
+  <button id="src-open" title="Choose where the orbital elements come from">Sources…</button>
   <span class="dim" id="msg"></span>
+</div>
+<div id="srcpanel" class="bar" style="display:none; flex-direction:column; align-items:stretch; gap:8px">
+  <div class="dim">Orbital element sources. Update elements downloads each enabled source that is due, merges them (the newest epoch wins per satellite) and installs the result.
+    A source is not downloaded again before its minimum wait (CelesTrak allows each file once every 2 hours); a refused or failed download falls back to the copy kept from last time.
+    Sources need an elements file in JSON form (the default <span class="mono">active.json</span>).</div>
+  <table id="srctbl"></table>
+  <div class="bar" style="padding:0">
+    <label class="dim">Add <select id="src-preset"><option value="">choose a ready-made source…</option></select></label>
+    <span class="dim">or</span>
+    <input type="text" id="src-name" placeholder="name" style="width:150px">
+    <input type="text" id="src-url" placeholder="https://… (CelesTrak JSON/CSV, TLE text, or SatNOGS DB TLE list)" style="width:420px">
+    <button id="src-add">Add</button>
+    <button id="src-save">Save</button>
+    <span class="dim" id="src-msg"></span>
+  </div>
 </div>
 <main>
   <section>
@@ -164,6 +180,36 @@ $('#preset').onchange = () => { $('#customwrap').style.display = $('#preset').va
 ['#hours', '#minel', '#beamon', '#baz', '#bel', '#bw'].forEach(i => $(i).onchange = load);
 $('#custom').onkeydown = e => { if (e.key === 'Enter') load(); };
 $('#go').onclick = load;
+// ---- element sources
+let srcs = [], presets = [];
+function srcDraw(info) {
+  let h = '<tr><th>On</th><th>Name</th><th>URL</th><th>Min. hours</th><th>Last download</th><th>Next allowed</th><th>Objects</th><th></th></tr>';
+  srcs.forEach((x, i) => { h += `<tr><td><input type="checkbox" data-i="${i}" data-f="enabled" ${x.enabled ? 'checked' : ''}></td>`
+    + `<td><input type="text" data-i="${i}" data-f="name" value="${x.name.replace(/"/g, '&quot;')}" style="width:190px"></td>`
+    + `<td><input type="text" data-i="${i}" data-f="url" value="${x.url.replace(/"/g, '&quot;')}" style="width:440px"></td>`
+    + `<td><input type="number" data-i="${i}" data-f="min_hours" value="${x.min_hours}" min="${x.rule ? 2.1 : 0}" step="0.5" style="width:70px" title="${x.rule ? 'CelesTrak updates every 2 hours; it blocks IPs that download more often' : ''}"></td>`
+    + `<td class="dim">${x.fetched || ''}</td><td class="dim">${x.blocked ? 'refused, waiting ' : ''}${x.next_in > 0 ? 'in ' + (x.next_in >= 5400 ? (x.next_in / 3600).toFixed(1) + ' h' : Math.ceil(x.next_in / 60) + ' min') : 'now'}</td><td class="dim">${x.n != null ? x.n : ''}</td><td><button data-del="${i}">Remove</button></td></tr>`; });
+  $('#srctbl').innerHTML = h;
+  document.querySelectorAll('#srctbl [data-f]').forEach(el => el.onchange = () => {
+    const x = srcs[+el.dataset.i], f = el.dataset.f; x[f] = el.type === 'checkbox' ? el.checked : f === 'min_hours' ? +el.value : el.value; });
+  document.querySelectorAll('#srctbl [data-del]').forEach(b => b.onclick = () => { srcs.splice(+b.dataset.del, 1); srcDraw(); });
+  if (info && !info.json_file) $('#src-msg').textContent = 'The elements file is not JSON, so these sources are not used. Start the scanner with --elements active.json, or upload a file.';
+}
+async function srcLoad() {
+  const r = await (await fetch('/api/elements/sources')).json();
+  srcs = r.sources; presets = r.presets;
+  $('#src-preset').innerHTML = '<option value="">choose a ready-made source…</option>' + presets.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+  srcDraw(r);
+}
+$('#src-open').onclick = async () => { const p = $('#srcpanel'); const open = p.style.display === 'none'; p.style.display = open ? 'flex' : 'none'; if (open) await srcLoad(); };
+$('#src-preset').onchange = () => { const i = $('#src-preset').value; if (i === '') return; const p = presets[+i];
+  if (srcs.some(x => x.name === p.name)) { $('#src-msg').textContent = 'Already in the list.'; return; } srcs.push(Object.assign({}, p)); srcDraw(); $('#src-preset').value = ''; };
+$('#src-add').onclick = () => { const n = $('#src-name').value.trim(), u = $('#src-url').value.trim();
+  if (!n || !u) { $('#src-msg').textContent = 'Give the source a name and a URL.'; return; }
+  srcs.push({name: n, url: u, min_hours: 2, enabled: true}); $('#src-name').value = $('#src-url').value = ''; srcDraw(); };
+$('#src-save').onclick = async () => { try {
+  const r = await (await fetch('/api/elements/sources', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({sources: srcs})})).json();
+  $('#src-msg').textContent = r.text; $('#src-msg').style.color = r.ok ? '' : '#f5b1b1'; if (r.ok) await srcLoad(); } catch (x) { $('#src-msg').textContent = 'Save failed: ' + x; } };
 function elemMsg(r) { $('#msg').textContent = r.text; $('#msg').style.color = r.ok ? '' : '#f5b1b1'; }
 $('#elem-update').onclick = async e => { const b = e.target; b.disabled = true; elemMsg({ok: true, text: 'Downloading from CelesTrak…'});
   try { const r = await (await fetch('/api/elements/refresh', {method: 'POST'})).json(); elemMsg(r); if (r.ok) await load(), elemMsg(r); }
