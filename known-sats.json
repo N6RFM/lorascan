@@ -1,0 +1,11 @@
+{
+  "_help": "Satellites whose channel (and optionally frame layout) is known before Doppler can tell them apart. mhz = channel centre, tol_khz = how far a pass may sit from it (default 12), prefix = hex the frames start with (optional), norad = candidate NORAD IDs. A pass on the channel keeps those satellites among its candidates and is named when one fits within 300 Hz ('one of A / B' when several do). Provisional names: never uploaded to SatNOGS.",
+  "sats": [
+    {"mhz": 436.100, "prefix": "54494e594753", "norad": [67264], "note": "KOSAR 1.5 (frames start with TINYGS)"},
+    {"mhz": 436.905, "norad": [61777, 101393], "note": "2024-199AU (PV5-tag frames) / 2026-257F (CSTP frames)"},
+    {"mhz": 436.550, "norad": [57191, 101395], "note": "Polytech Universe-3 / 2026-257H"},
+    {"mhz": 437.890, "norad": [101391, 61745], "note": "2026-257D / Polytech Universe-5"},
+    {"mhz": 436.355, "prefix": "4d", "norad": [101391], "note": "2026-257D, 130-byte frames starting 4D (provisional: one pass, first byte unverified)"},
+    {"mhz": 436.995, "norad": [67267], "note": "2025-313V"}
+  ]
+}
