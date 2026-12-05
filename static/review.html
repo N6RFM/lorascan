@@ -15,7 +15,7 @@
   header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 18px; background:var(--panel);
            border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
   header h1 { font-size:15px; margin:0 8px 0 0; }
-  a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+  a, a:visited { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
   button, select, input[type=text] { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; }
   button { cursor:pointer; } button:hover:not(:disabled) { border-color:var(--teal); } button:disabled { opacity:.5; cursor:default; }
   button.primary { background:#1d4f4a; border-color:var(--teal); }
@@ -49,6 +49,9 @@
   <button id="id-run" class="primary" title="Fits only passes that are new or changed; passes fitted before are reused">Run identification</button>
   <button id="id-stop" style="display:none">Stop</button>
   <label class="dim" style="white-space:nowrap"><input type="checkbox" id="id-refit"> Fit every pass again</label>
+  <button id="elem-update" title="Download the CelesTrak active catalog and replace the elements file">Update elements</button>
+  <button id="elem-upload" title="Replace the elements file with one from your computer (CelesTrak JSON/CSV or TLE text)">Upload elements…</button>
+  <input type="file" id="elem-file" style="display:none">
   <span id="id-msg" class="dim"></span>
 </header>
 <main>
@@ -67,8 +70,15 @@
       <button id="d-copy">Copy CSV</button> <a id="d-dl" href="#" download="lorascan.csv">Download CSV</a></span></h2>
     <div class="scroll" style="max-height:62vh"><pre id="detail" class="dim">Click a satellite on the left.</pre></div>
   </section>
+  <section style="grid-column:1/-1;display:none" id="idsec">
+    <h2><span>Identification output</span><span class="bar"><button id="id-more">Show per-group detail</button>
+      <button id="id-copy">Copy</button><button id="id-clear">Clear</button></span></h2>
+    <pre id="identout"></pre><pre id="identdetail" style="display:none"></pre>
+  </section>
   <section style="grid-column:1/-1">
-    <h2><span>Send to SatNOGS DB</span><span class="dim" id="sn-sel">nothing ticked</span></h2>
+    <h2><span>Send to SatNOGS DB</span><span class="bar"><span class="dim" id="sn-sel">nothing ticked</span>
+      <button id="sn-copy">Copy</button><button id="sn-clear">Clear</button></span></h2>
+    <div class="pad dim" style="padding-bottom:0">Sends the decoded frames of <b>positively identified</b> satellites (Doppler fit with a clear winner, or a Tianqi satellite named on two or more passes) to db.satnogs.org. Nothing is sent until you press Upload; frames already sent are skipped. The DB shows your callsign and a grid square.</div>
     <div class="pad bar">
       <label class="dim">callsign <input type="text" id="sn-call" size="12" placeholder="N6RFM/5"></label>
       <button id="sn-all">Tick all with unsent frames</button><button id="sn-none">Untick all</button>
@@ -179,6 +189,11 @@ let idTimer = null;
 function idShow(r) {
   const m = r.text.match(/=== group (\d+)\/(\d+)/g), last = m ? m[m.length - 1].match(/(\d+)\/(\d+)/) : null;
   const reused = (r.text.match(/not fitted again/g) || []).length;
+  const o = $('#identout'), det = $('#identdetail'); $('#idsec').style.display = r.started ? '' : 'none';
+  if (r.running) { o.textContent = `Running… ${Math.round(r.elapsed)} s` + (last ? ` (group ${last[1]} of ${last[2]})` : ' (loading the catalog)') + '\nA summary appears here when it finishes.'; det.style.display = 'none'; }
+  else if (r.stopped) o.textContent = 'Stopped. Passes fitted so far are kept: run identification again to carry on from here.';
+  else { o.textContent = r.summary || r.text || '(no output)'; det.textContent = r.detail || ''; }
+  $('#id-more').style.display = !r.running && !r.stopped && r.summary ? '' : 'none';
   if (r.running) $('#id-msg').textContent = `running ${Math.round(r.elapsed)} s` + (last ? `, group ${last[1]} of ${last[2]}` : ', loading') + (reused ? `, ${reused} reused` : '');
   else if (r.stopped) $('#id-msg').textContent = 'stopped; fitted passes are kept';
   else if (r.started) $('#id-msg').textContent = r.ok ? 'finished' + (reused ? `, ${reused} pass(es) reused` : '') : 'failed: see the scanner page';
@@ -186,6 +201,18 @@ function idShow(r) {
   if (!r.running && idTimer) { clearInterval(idTimer); idTimer = null; loadAll(); }
 }
 $('#id-run').onclick = async () => { idShow(await post('/api/identify', {refit: $('#id-refit').checked})); if (!idTimer) idTimer = setInterval(async () => idShow(await get('/api/identify')), 1000); };
+$('#id-more').onclick = () => { const d = $('#identdetail'), s = d.style.display === 'none'; d.style.display = s ? '' : 'none'; $('#id-more').textContent = s ? 'Hide per-group detail' : 'Show per-group detail'; };
+$('#id-copy').onclick = () => copyText($('#identout').textContent + ($('#identdetail').style.display === 'none' ? '' : '\n\n' + $('#identdetail').textContent), 'identification output');
+$('#id-clear').onclick = () => { $('#identout').textContent = ''; $('#identdetail').textContent = ''; $('#idsec').style.display = 'none'; };
+function elemMsg(r) { $('#id-msg').textContent = r.text; $('#id-msg').style.color = r.ok ? '' : '#f5b1b1'; }
+$('#elem-update').onclick = async e => { const b = e.target; b.disabled = true; elemMsg({ok: true, text: 'Downloading from CelesTrak…'});
+  try { elemMsg(await post('/api/elements/refresh')); } catch (x) { elemMsg({ok: false, text: 'Request failed: ' + x}); } b.disabled = false; };
+$('#elem-upload').onclick = () => $('#elem-file').click();
+$('#elem-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; elemMsg({ok: true, text: `Uploading ${f.name}…`});
+  try { const r = await fetch('/api/elements/upload', {method: 'POST', headers: {'X-Filename': f.name}, body: f}); elemMsg(await r.json()); } catch (x) { elemMsg({ok: false, text: 'Upload failed: ' + x}); } e.target.value = ''; };
+$('#sn-copy').onclick = () => copyText([$('#sn-msg').textContent, $('#sn-out').style.display === 'none' ? '' : $('#sn-out').textContent,
+  Array.from(document.querySelectorAll('#sn-alts label')).map(l => (l.querySelector('input').checked ? '[x]' : '[ ]') + l.textContent).join('\n')].filter(x => x).join('\n\n'), 'SatNOGS upload output');
+$('#sn-clear').onclick = () => { const o = $('#sn-out'); o.textContent = ''; o.style.display = 'none'; snMsg(''); snShowAlts([]); snBase = 0; $('#sn-go').style.display = 'none'; };
 $('#id-stop').onclick = async () => idShow(await post('/api/identify/stop'));
 
 // SatNOGS
