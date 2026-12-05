@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-05)
 
 - Docs: how-it-works describes the LDRO and clock retries; files lists crctriage.
 
