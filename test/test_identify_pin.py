@@ -88,10 +88,18 @@ rs = [mk([R(1, 4.0), R(2, 5.0), R(67264, 120.0)], [K, K]),                 # the
       mk([R(1, 4.0), R(2, 5.0), R(3, 120.0)], [K, K]),                     # the layout's satellite is not among the rows
       mk([R(67264, 6.0), R(1, 200.0)], [K], grade="identified")]           # already identified: left alone
 I.annotate(rs, None, TG())
-assert rs[0]["grade"] == "dbresolved" and rs[0]["best"] == 2 and rs[0]["was"] == "ambiguous" and "KOSAR 1.5" in rs[0]["why"], rs[0]
+assert rs[0]["grade"] == "dbresolved" and rs[0]["best"] == 2, rs[0]     # listed as LoRa: the normal check resolves it too
 assert rs[1]["grade"] == "ambiguous" and rs[2]["grade"] == "ambiguous" and rs[3]["grade"] == "identified"
 assert rs[0]["rows"][2]["tg"]["name"] == "KOSAR 1.5 433"
-assert rs[0]["alts"] == [67264] and "KOSAR 1.5" in rs[0]["why"]
+# neither list knows it: only the known-sats entry names it
+ru = [mk([R(1, 4.0), R(2, 5.0), R(67264, 120.0)], [K, K])]
+I.annotate(ru, None, TG2())
+assert ru[0]["grade"] == "dbresolved" and ru[0]["best"] == 2 and ru[0]["was"] == "ambiguous", ru[0]
+assert ru[0]["alts"] == [67264] and "KOSAR 1.5" in ru[0]["why"]
+# a pass the normal checks already promote must not be demoted by the list (KOSAR 04:29 and 2026-257D were)
+rp = [mk([R(67264, 17.0), R(1, 900.0)], [K, K], grade="probable")]
+I.annotate(rp, None, TG())
+assert rp[0]["grade"] == "identified", rp[0]
 
 # two satellites on one channel: both fit -> "one of"; only one fits -> that one; none fits -> unchanged
 def mk2(a, b):
