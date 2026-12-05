@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- known-sats.json: the first-byte guesses for CSTP-4.1, 4.2 and 4.4 (`3c`, `3d`, `3f`) are confirmed by Doppler fits from the focused 435-437 MHz scan; only 2026-257A/B/C stay guesses.
 ## 0.6.0 (2026-12-05)
 
 - known-sats.json: six first-byte entries marked "(guess)" (CSTP-4.1/4.2/4.4 as `3c`/`3d`/`3f`, 2026-257A/B/C as `4a`/`4b`/`4c`), to be confirmed or deleted; see the open items in docs/identification.md.
