@@ -215,22 +215,30 @@ $('#elem-upload').onclick = () => $('#elem-file').click();
 $('#elem-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; elemMsg({ok: true, text: `Uploading ${f.name}…`});
   try { const r = await fetch('/api/elements/upload', {method: 'POST', headers: {'X-Filename': f.name}, body: f}); elemMsg(await r.json()); } catch (x) { elemMsg({ok: false, text: 'Upload failed: ' + x}); } e.target.value = ''; };
 $('#sn-copy').onclick = () => copyText([$('#sn-msg').textContent, $('#sn-out').style.display === 'none' ? '' : $('#sn-out').textContent,
-  Array.from(document.querySelectorAll('#sn-alts label')).map(l => (l.querySelector('input').checked ? '[x]' : '[ ]') + l.textContent).join('\n')].filter(x => x).join('\n\n'), 'SatNOGS upload output');
-$('#sn-clear').onclick = () => { const o = $('#sn-out'); o.textContent = ''; o.style.display = 'none'; snMsg(''); snShowAlts([]); snBase = 0; $('#sn-go').style.display = 'none'; };
+  Array.from(document.querySelectorAll('#sn-alts > div')).map(l => l.textContent).join('\n')].filter(x => x).join('\n\n'), 'SatNOGS upload output');
+$('#sn-clear').onclick = () => { const o = $('#sn-out'); o.textContent = ''; o.style.display = 'none'; snMsg(''); snShowHeld([]); snBase = 0; $('#sn-go').style.display = 'none'; };
 $('#id-stop').onclick = async () => idShow(await post('/api/identify/stop'));
 
 // SatNOGS
 let snTimer = null, snBase = 0, snAlts = [];
 const snCall = () => $('#sn-call').value.trim();
 function snMsg(t, bad) { const e = $('#sn-msg'); e.textContent = t; e.style.color = bad ? '#f5b1b1' : ''; }
-function snAltPicked() { const o = {}; let n = 0; document.querySelectorAll('#sn-alts input:checked').forEach(c => { const a = snAlts[+c.dataset.i]; o[a.our_norad] = a.use_id; n += a.n; }); return [o, n]; }
-function snButton() { const n = snBase + snAltPicked()[1], g = $('#sn-go'); g.textContent = `Upload ${n} frame${n === 1 ? '' : 's'}`; g.style.display = n > 0 ? '' : 'none'; }
-function snShowAlts(alts) {
-  snAlts = alts || []; const d = $('#sn-alts'); d.textContent = ''; d.style.display = snAlts.length ? '' : 'none';
-  if (!snAlts.length) return;
-  d.append(el('div', {className: 'dim'}, 'The SatNOGS DB files these under a different id, with no link to the NORAD number. Tick the ones you are sure are the same satellite:'));
-  snAlts.forEach((a, i) => { const c = el('input', {type: 'checkbox'}); c.dataset.i = i; c.onchange = snButton;
-    d.append(el('label', {style: 'display:block;margin:3px 0'}, c, ` ${a.name} (NORAD ${a.our_norad}) as SatNOGS '${a.db_name}' id ${a.use_id}: ${a.n} frame${a.n === 1 ? '' : 's'}`)); });
+let snHeld = [];
+function snForce() { const o = {}; document.querySelectorAll('#sn-alts input[data-n]').forEach(i => { const v = i.value.trim(); if (/^\d+$/.test(v)) o[i.dataset.n] = +v; }); return o; }
+function snButton() { const n = snBase, g = $('#sn-go'); g.textContent = `Upload ${n} frame${n === 1 ? '' : 's'}`; g.style.display = n > 0 ? '' : 'none'; }
+function snShowHeld(held) {
+  const keep = snForce(); snHeld = held || []; const d = $('#sn-alts'); d.textContent = ''; d.style.display = snHeld.length ? '' : 'none';
+  if (!snHeld.length) return;
+  d.append(el('div', {className: 'dim', style: 'margin:6px 0'}, 'Held back, or sent under an id you chose: the SatNOGS DB has no entry under these NORAD numbers. If you know the SatNOGS id they are filed under, type it in the box and press Preview ticked again; the preview then shows which DB entry that id is and how many frames would go there. Only use an id whose entry you are sure is the same satellite.'));
+  for (const h of snHeld) {
+    const inp = el('input', {type: 'text', size: 8, placeholder: 'SatNOGS id', value: keep[h.our_norad] || ''}); inp.dataset.n = h.our_norad;
+    inp.oninput = () => $('#sn-go').style.display = 'none';
+    const row = el('div', {style: 'margin:4px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center'},
+      el('b', {}, h.name), el('span', {className: 'dim mono'}, `NORAD ${h.our_norad}`), el('span', {className: 'dim'}, `${h.frames} frame(s)`),
+      el('span', {className: h.forced ? 'x-ok' : 'x-absent'}, h.reason), el('span', {}, 'send as id'), inp);
+    if (h.cand) { const b = el('button', {}, `Use ${h.cand.use_id} ('${h.cand.db_name}')`); b.onclick = () => { inp.value = h.cand.use_id; $('#sn-go').style.display = 'none'; }; row.append(b); }
+    d.append(row);
+  }
 }
 const only = () => [...ticked];
 $('#sn-ok').onclick = () => { ticked.clear(); sats.filter(s => s.unsent > 0 && s.x.code === 'ok').forEach(s => ticked.add(s.norad)); render(); };
@@ -240,10 +248,10 @@ $('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', 
 async function snPreview(keep) {
   if (!only().length) { snMsg('Tick at least one satellite in the table first.', true); return; }
   if (!keep) snMsg('Checking what is ready…'); $('#sn-go').style.display = 'none';
-  const r = await post('/api/satnogs/preview', {callsign: snCall(), only: only()});
+  const r = await post('/api/satnogs/preview', {callsign: snCall(), only: only(), force: snForce()});
   if (!keep || !r.ok) snMsg(r.ok ? '' : r.text, !r.ok);
   const o = $('#sn-out'); o.style.display = r.ok ? '' : 'none'; o.textContent = r.ok ? r.text : '';
-  snBase = r.ok ? r.n : 0; snShowAlts(r.ok ? r.alts : []); snButton();
+  snBase = r.ok ? r.n : 0; snShowHeld(r.ok ? r.held : []); snButton();
 }
 $('#sn-preview').onclick = () => snPreview(false);
 async function snPoll() {
@@ -253,7 +261,7 @@ async function snPoll() {
 }
 $('#sn-go').onclick = async () => {
   $('#sn-go').style.display = 'none'; $('#sn-preview').disabled = true;
-  const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true, alt: snAltPicked()[0], only: only()});
+  const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true, force: snForce(), only: only()});
   if (!r.ok) { snMsg(r.text, true); $('#sn-preview').disabled = false; return; }
   snTimer = setInterval(snPoll, 1000);
 };

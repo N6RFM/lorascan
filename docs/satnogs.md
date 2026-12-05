@@ -88,3 +88,7 @@ A satellite with no DB entry under its NORAD number is held back. If the DB has 
 temporary id and the preview offers it: a checkbox per satellite under the preview, with the id, the DB name and the
 number of frames. Nothing goes there unless you tick it. An entry that follows a *different* NORAD number is never
 offered, and neither is a name with several matches.
+
+## Held-back satellites: sending under an id you choose
+
+A satellite the DB has no entry for under its NORAD number is held back. On the Review page it gets a "send as id" box. If you know the SatNOGS id the DB files it under (for example `98290` for 'PROVES - Electra'; the DB's own suggestion is offered as a button), type it and press Preview ticked again. The preview names the DB entry behind that id and counts the frames; Upload then sends them under that id. The id must exist in the DB and must not be listed as decayed. Only use an id whose entry you are sure is the same satellite: the DB does not link the two numbers, and frames sent to the wrong entry are wrong data for everyone.
