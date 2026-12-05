@@ -23,7 +23,9 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("sats", nargs="+", type=int, help="TIANQI numbers, e.g. 37 38")
+    ap.add_argument("sats", nargs="*", type=int, help="TIANQI numbers, e.g. 37 38 (satellites named beyond doubt)")
+    ap.add_argument("--byte7", nargs="+", type=int, default=[], metavar="N",
+                    help="the byte-7 values shown in the live table ('Tianqi byte 7=29'), named or not")
     ap.add_argument("--detections", default="detections.jsonl")
     ap.add_argument("--elements", required=True, help="orbital elements (CelesTrak JSON/CSV or TLE text)")
     ap.add_argument("--lat", type=float, required=True)
@@ -49,6 +51,34 @@ def main():
             if p:
                 frames.setdefault(p["sid"], []).append((r, pb, p))
     conf = {c["n"]: c for c in tq.confirmed()}
+    if not a.sats and not a.byte7:
+        sys.exit("Give TIANQI numbers (e.g. 37 38) or --byte7 values (e.g. 29).")
+    for b7 in a.byte7:
+        L = sorted(frames.get(b7, []), key=lambda x: x[0]["t"])
+        cand = tq.candidates(b7)
+        st = tq.state.get(b7)
+        if not L:
+            print(("# " if a.csv else "") + f"byte 7 = {b7}: no CRC-ok frames in the Tianqi layout.")
+            continue
+        verdict = (f"{tq.name(b7)}  ({'confirmed' if len(cand) == 1 and st['passes'] >= 2 else 'not named beyond doubt'}; "
+                   f"candidates {', '.join('TIANQI-%d' % n for n in cand) or 'none'}; {st['passes']} pass(es))")
+        if a.csv:
+            print(f"# byte 7 = {b7}: {verdict}")
+            for r, pb, p in L:
+                snr = "" if r.get("snr") is None else f"{r['snr']:.1f}"
+                print(f"byte7={b7},{r['t']},{r['f_hz'] / 1e6:.4f},{snr},{pb.hex()}")
+            continue
+        print("=" * 100)
+        print(f"byte 7 = {b7} (0x{b7:02x}): {len(L)} CRC-ok frames; {verdict}")
+        print(f"  {'UTC':<23}{'MHz':>9}{'SNR':>8}  {'b1-2':>5} {'clock':>9} grp  elevation of each candidate")
+        for r, pb, p in L:
+            t = datetime.fromisoformat(r["t"].replace("Z", "+00:00"))
+            tt = tq._ts.from_datetime(t)
+            els = "  ".join(f"TQ-{n}:{max(float((s - tq._obs).at(tt).altaz()[0].degrees) for s in tqs[n]):.0f}"
+                            for n in (cand or sorted(tqs)[:0]) if n in tqs)
+            snr = "" if r.get("snr") is None else f"{r['snr']:.1f}dB"
+            print(f"  {r['t'][:23]:<23}{r['f_hz'] / 1e6:>9.4f}{snr:>8}  {pb[1:3].hex():>5} {p['clock']:>9}  0x{p['grp']:02x} {els}")
+            print(f"    {pb.hex()}")
     for n in a.sats:
         sid = next((s for s in tq.state if tq.candidates(s) == [n] and tq.state[s]["passes"] >= 2), None)
         if not a.csv:

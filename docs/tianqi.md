@@ -68,7 +68,7 @@ Byte 7 does not equal the CelesTrak number for these. The candidates are two nei
 | `TIANQI-18` | one candidate, seen on two or more passes (confirmed) |
 | `TIANQI-18?` | one candidate, one pass so far |
 | `TIANQI-27\|35` | neighbours in one orbit, cannot be separated |
-| `Tianqi sat #18` | no elements, or too many candidates |
+| `Tianqi byte 7=18 (unnamed)` | no elements, or too many candidates so far. 18 is the byte value in the frame, **not** a satellite number; the label is not updated when later frames narrow it down, the TIANQI section of the report is |
 
 ## Frames of one satellite
 
@@ -78,3 +78,7 @@ satellite at that moment, and the frame in hex. Only satellites named beyond dou
 the candidates.
 
 Add `--csv` for one `satellite,UTC,MHz,SNR,hex` line per frame (full hex), e.g. `... --csv > tianqi-37-38.csv`.
+
+To see the frames behind a label, use the byte value: `tools/tianqi_sat.py --byte7 29 --elements active.json --lat 32.94 --lon -97.13 --alt 210`
+prints the frames with byte 7 = 29, the satellites they can be (one elevation column each) and whether the passes narrow
+it down. A TIANQI number such as `37` only works for a satellite that is named beyond doubt.

@@ -48,7 +48,7 @@ t2 = Fake({1000: {18}, 2000: {99}})
 t2.label(F18a, 1000.0)
 assert t2.label(F18b, 2000.0) in ("TIANQI-18?", "TIANQI-18") and t2.state[18]["conflict"] == 1
 # without elements the label still works
-assert T.Tianqi().label(F18a, 5.0) == "Tianqi sat #18"
+assert T.Tianqi().label(F18a, 5.0) == "Tianqi byte 7=18 (unnamed)"
 # the live table and the report use it
 classify._tianqi = t
 lab = classify.quick_label(dict(f_hz=400.2718e6, sf=10, bw=125000, crc_ok=True, payload_bytes=F18b, t=8000.0))
