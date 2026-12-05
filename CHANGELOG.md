@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New `tools/unid.py`: lists the passes Identify could not name, grouped by frequency (`--mhz 435 438`), with settings, frame lengths and first bytes, and the orbit candidates that keep coming up across passes.
+
 ## 0.5.0 (2026-12-05)
 
 - Docs: how-it-works describes the LDRO and clock retries; files lists crctriage.
