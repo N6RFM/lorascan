@@ -31,7 +31,7 @@ assert I.load_known(kf) == 3 and I.known_tag(436.55e6) == tag
 g1 = [dict(sf=8, bw=62500, _t=datetime(2026, 12, 5, tzinfo=timezone.utc), f_hz=436.55e6)]
 g2 = [dict(sf=8, bw=62500, _t=datetime(2026, 12, 5, tzinfo=timezone.utc), f_hz=437.9e6)]
 k1, k2 = I.group_key(g1), I.group_key(g2)
-I.KNOWN.append(dict(mhz=436.55, tol=12000.0, prefix="", norad=[7], note=""))
+I.KNOWN[1]["norad"] = [57191, 101395, 7]
 assert I.group_key(g1) != k1 and I.group_key(g2) == k2
 I.load_known(kf)
 F = 436.1075e6
@@ -40,9 +40,12 @@ assert I.known_match(F, [K, "00027ec03e00", "00027ec03e01"]) == ([5], "channel o
 assert I.known_match(436.5571e6, ["00"]) == ([57191, 101395], "pair") and I.known_match(436.7e6, [K]) is None
 assert I.known_match(F, []) == ([5], "channel only")
 shipped = I.load_known(I.KNOWN_FILE)
-assert shipped >= 6 and I.known_match(436.1075e6, [K])[0] == [67264]                          # the file that ships
+assert shipped >= 10 and I.known_match(436.1075e6, [K])[0] == [67264]                          # the file that ships
 assert I.known_match(436.9134e6, [])[0] == [61777, 101393]
-assert I.known_match(436.3595e6, ["4d04800cffff"])[0] == [101391] and I.known_match(436.3595e6, ["4a04800cffff"]) is None
+assert I.known_match(436.226e6, ["4302810c" + "00" * 126, "4305820c" + "00" * 126])[0] == [67276]       # VM-3.1 by its first byte
+assert I.known_match(436.348e6, ["4d06810c" + "00" * 126])[0] == [101391]
+I.load_known(I.KNOWN_FILE)
+assert I.known_match(436.3595e6, ["4d04800c" + "00" * 126])[0] == [101391] and I.known_match(436.3595e6, ["4a04800c" + "00" * 126]) is None
 I.load_known(kf)
 
 # identify_group keeps the pinned satellite in the rows even when twelve others fit better

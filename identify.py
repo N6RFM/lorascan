@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 import numpy as np
 from skyfield.api import load, wgs84
 
+import known
 from retune_scheduler import load_elements   # TLE / OMM loader
 
 C_KM_S = 299792.458
@@ -80,17 +81,10 @@ def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=200.0, cap_hz
 CACHE_VERSION = 3          # 3: pinned format satellites kept in the rows; 2: robust fit
 
 
-def known_tag(f_hz):
-    """Short hash of the known-sats entries for this channel, so editing the list refits only the passes on those channels."""
-    import hashlib
-    es = [e for e in KNOWN if abs(f_hz - e["mhz"] * 1e6) <= e["tol"]]
-    return hashlib.sha1(json.dumps(es, sort_keys=True).encode()).hexdigest()[:8] if es else ""
-
-
 def group_key(g):
     """Identity of one pass for the fit cache: same detections, same fit."""
     import hashlib
-    t = f"{CACHE_VERSION}{known_tag(sum(d['f_hz'] for d in g) / len(g))}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
+    t = f"{CACHE_VERSION}{known_tag(sum(d['f_hz'] for d in g) / len(g), [d.get('payload_hex') for d in g if d.get('crc_ok')])}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
         f"{round(sum(d['f_hz'] for d in g) / len(g))}"
     return hashlib.sha1(t.encode()).hexdigest()[:16]
 
@@ -287,48 +281,16 @@ def lora_ok(row):
 # enough when the frames themselves look different (the Grifon satellites all send 143 bytes starting 8E FF FF FF FF 0A 06 01).
 FORMATS = {"grifon": ("8effffffff0a0601", "Grifon")}
 
-# Satellites whose channel (and, optionally, frame layout) is known before the Doppler fit can tell them apart: entries of
-# known-sats.json, next to this file.  A pass on such a channel keeps those satellites among its candidates, and is named
-# when one of them fits within RMS_PIN_MAX (or "one of A / B" when several do).  These names are provisional: never offered
-# for SatNOGS upload.
+# Satellites known for a channel and/or frame layout: known-sats.json (see known.py).  A pass that fits an entry keeps those
+# satellites among its candidates, and is named when one of them fits within RMS_PIN_MAX (or "one of A / B" when several do).
+# These names are provisional: never offered for SatNOGS upload.
 RMS_PIN_MAX = 300.0
-KNOWN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats.json")
-KNOWN = []          # normalised entries: dict(mhz, tol, prefix, norad [ints], note)
+KNOWN_FILE, KNOWN = known.KNOWN_FILE, known.KNOWN
+load_known, known_match = known.load, known.match
 
 
-def load_known(path=None):
-    """Read known-sats.json into KNOWN; returns the number of entries.  A missing or damaged file means no entries."""
-    global KNOWN
-    out = []
-    try:
-        with open(path or KNOWN_FILE) as f:
-            raw = json.load(f)
-        for e in raw.get("sats", []) if isinstance(raw, dict) else raw:
-            ids = [int(n) for n in e.get("norad", [])]
-            if ids and "mhz" in e:
-                out.append(dict(mhz=float(e["mhz"]), tol=float(e.get("tol_khz", 12.0)) * 1e3,
-                                prefix=str(e.get("prefix", "")).lower().replace(" ", ""),
-                                norad=ids, note=str(e.get("note", ""))))
-    except (OSError, ValueError, TypeError, AttributeError):
-        out = []
-    KNOWN = out
-    return len(out)
-
-
-def known_match(f_hz, hexes):
-    """(norad list, note) of the entry for this channel and frames, else None.  Entries that name a frame layout win
-    over channel-only ones; a layout entry needs most of the CRC-ok frames to start with it."""
-    hexes = [h.lower() for h in hexes if h]
-    best = None
-    for e in KNOWN:
-        if abs(f_hz - e["mhz"] * 1e6) > e["tol"]:
-            continue
-        if e["prefix"]:
-            if not (hexes and sum(h.startswith(e["prefix"]) for h in hexes) * 2 > len(hexes)):
-                continue
-        if best is None or (e["prefix"] and not best["prefix"]):
-            best = e
-    return (best["norad"], best["note"]) if best else None
+def known_tag(f_hz, hexes=()):
+    return known.tag(f_hz, hexes)
 
 
 def format_check(names, frames):
