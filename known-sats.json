@@ -87,6 +87,54 @@
     67272
    ],
    "note": "2025-313AA (Grifon-2 in TinyGS): 130-byte frames start 46 (first byte seen on its passes)"
+  },
+  {
+   "len": 130,
+   "prefix": "3c",
+   "norad": [
+    64895
+   ],
+   "note": "CSTP-4.1 (2025-155V) (guess): 130-byte frames start 3C, by counting from a known neighbour"
+  },
+  {
+   "len": 130,
+   "prefix": "3d",
+   "norad": [
+    64883
+   ],
+   "note": "CSTP-4.2 (2025-155H) (guess): 130-byte frames start 3D, by counting from a known neighbour"
+  },
+  {
+   "len": 130,
+   "prefix": "3f",
+   "norad": [
+    64884
+   ],
+   "note": "CSTP-4.4 (2025-155J) (guess): 130-byte frames start 3F, by counting from a known neighbour"
+  },
+  {
+   "len": 130,
+   "prefix": "4a",
+   "norad": [
+    101388
+   ],
+   "note": "2026-257A (guess): 130-byte frames start 4A, by counting from a known neighbour"
+  },
+  {
+   "len": 130,
+   "prefix": "4b",
+   "norad": [
+    101389
+   ],
+   "note": "2026-257B (guess): 130-byte frames start 4B, by counting from a known neighbour"
+  },
+  {
+   "len": 130,
+   "prefix": "4c",
+   "norad": [
+    101390
+   ],
+   "note": "2026-257C (guess): 130-byte frames start 4C, by counting from a known neighbour"
   }
  ]
 }

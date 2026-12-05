@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- known-sats.json: six first-byte entries marked "(guess)" (CSTP-4.1/4.2/4.4 as `3c`/`3d`/`3f`, 2026-257A/B/C as `4a`/`4b`/`4c`), to be confirmed or deleted; see the open items in docs/identification.md.
 - Identify: detections are chained into one pass when the frequency step fits 300 Hz/s of Doppler drift (was 200). A transmitter that beacons once a minute drifts about 213 Hz/s at closest approach, so passes like VM-3.1's 17:24-17:31 track were cut in two and the tail could not be fitted.
 - known-sats.json entries can name a frame layout without a channel (`len` = frame length, `prefix` = first bytes): the first byte of the 130-byte frames identifies the transmitter on the six satellites seen so far (CSTP-2.1, CSTP-4.3, SM-3.1, VM-3.1, 2026-257D, 2025-313AA). Identify keeps those satellites among a pass's candidates and names the pass when one fits; `tools/unid.py` prints the list's entry under each unnamed pass, and no longer shows chance "best candidates" (LES-5 at 0 Hz and the like) for single-detection passes. The list code moved to `known.py`.
 - tools/firstbyte.py: lists the first byte of the 130-byte frames per satellite Identify named, to test whether that byte identifies the transmitter.

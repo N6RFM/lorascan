@@ -45,7 +45,7 @@ assert I.known_match(436.9134e6, [])[0] == [61777, 101393]
 assert I.known_match(436.226e6, ["4302810c" + "00" * 126, "4305820c" + "00" * 126])[0] == [67276]       # VM-3.1 by its first byte
 assert I.known_match(436.348e6, ["4d06810c" + "00" * 126])[0] == [101391]
 I.load_known(I.KNOWN_FILE)
-assert I.known_match(436.3595e6, ["4d04800c" + "00" * 126])[0] == [101391] and I.known_match(436.3595e6, ["4a04800c" + "00" * 126]) is None
+assert I.known_match(436.3595e6, ["4d04800c" + "00" * 126])[0] == [101391] and I.known_match(436.3595e6, ["5a04800c" + "00" * 126]) is None
 I.load_known(kf)
 
 # identify_group keeps the pinned satellite in the rows even when twelve others fit better
