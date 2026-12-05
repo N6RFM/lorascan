@@ -69,3 +69,10 @@ Byte 7 does not equal the CelesTrak number for these. The candidates are two nei
 | `TIANQI-18?` | one candidate, one pass so far |
 | `TIANQI-27\|35` | neighbours in one orbit, cannot be separated |
 | `Tianqi sat #18` | no elements, or too many candidates |
+
+## Frames of one satellite
+
+`tools/tianqi_sat.py 37 38 --elements active.json --lat 32.94 --lon -97.13 --alt 210` lists every logged frame of the named
+satellites: receive time, frequency, SNR, bytes 1-2, the clock, the group byte, the elevation, azimuth and range of that
+satellite at that moment, and the frame in hex. Only satellites named beyond doubt are listed; for another number it shows
+the candidates.
