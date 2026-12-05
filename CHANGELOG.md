@@ -4,6 +4,7 @@
 
 ## 0.6.1 (2026-12-05)
 
+- known-sats.json: first byte `41` (tag Q40) is 2025-313AG (67278), a guess from one pass (Doppler fit 14 Hz); the scanner page shows `2025-313AG?`.
 - Scanner page: a row whose frame carries no satellite number (the CSTP telemetry beacon `cstp-tlm`, for one) takes the name Identify gave its pass, e.g. `CSTP-4.3 (2025-155G)? (Doppler, cstp-tlm)`; "?" marks a pass that was only probable or resolved from the lists. It reads `identify-last.json` (new `identhint.py`), so it shows for rows loaded from the log or arriving after an Identify run, and rows named by their first byte are left alone.
 - Scanner page: Copy report and Load are styled like the other buttons (they stayed green).
 - Scanner page: clicking a row scrolls the detail pane (with the hex) into view and the selected row is highlighted more clearly; this was the cause of rows "not responding" when the pane opened below the visible part of the page.

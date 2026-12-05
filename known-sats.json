@@ -135,6 +135,14 @@
     101390
    ],
    "note": "2026-257C (guess): 130-byte frames start 4C, by counting from a known neighbour"
+  },
+  {
+   "len": 130,
+   "prefix": "41",
+   "norad": [
+    67278
+   ],
+   "note": "2025-313AG (guess): 130-byte frames start 41, tag Q40; seen on one pass (2026-12-05 04:44-04:48, Doppler fit 14 Hz)"
   }
  ]
 }
