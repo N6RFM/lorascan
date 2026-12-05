@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live Tianqi naming (`tianqi_id.py`): the "who" column and the report name the satellite behind each CRC-ok Tianqi frame, from byte 7 and the orbital elements (`TIANQI-18` confirmed over two or more passes, `TIANQI-18?` one pass, `TIANQI-27|35` neighbours that cannot be separated). Frames that fail the Tianqi layout check are marked "odd layout (CRC may be false)". The report gets a TIANQI section; what was learnt is rebuilt from the log at start-up.
 ## 0.2.0 (2026-12-04)
 
 - `docs/tianqi.md`: Tianqi satellites decoded and the LoRa settings (SF10/125k, LDRO on) that decode them.

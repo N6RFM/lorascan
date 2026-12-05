@@ -16,6 +16,9 @@ import re
 import struct
 from datetime import datetime, timezone
 from version import __version__
+import tianqi_id
+
+_tianqi = tianqi_id.Tianqi()      # scan.py replaces it with one that has elements and a station
 
 DOPPLER_TOL_HZ = 12000.0        # +-10 kHz Doppler at 437 MHz plus receiver error
 
@@ -226,6 +229,8 @@ def quick_label(d):
         if _last_proves[1] and 0 <= t - _last_proves[0] <= PROVES_PASS_GAP_S:
             return "PROVES-%s? (this pass)" % _last_proves[1]
         return "PROVES? (no ID yet)"
+    if d.get("crc_ok") and pb and d.get("sf") == 10 and 400.15e6 <= d["f_hz"] <= 400.40e6 and d.get("t"):
+        return _tianqi.label(pb, d["t"])
     hints = channel_hints(d["f_hz"], d.get("bw"))
     names = "/".join(dict.fromkeys(h[0] for h in hints[:2]))
     if fam and fam != "-":
@@ -314,6 +319,7 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
                          f"{('PROVES-' + nm) if nm else '-':<16} [{how}] {note}")
         L.append("  [frame] and [header] are read from the packet; [pass] is inferred (one ID in the pass) and "
                  "fails if two PROVES satellites are in view together.")
+    L += _tianqi.report_lines()
     L += ["", f"CRC-OK FRAMES  (newest {max_frames}; [cluster] time MHz SNR hex, then decode)"]
     idx = {id(r): i for i, c in enumerate(cl, 1) for r in c}
     for r in ok[-max_frames:]:
