@@ -76,3 +76,5 @@ The Identify panel has a **Stop** button while a run is going. Each pass is save
 ```
 
 It lists only what the last Identify run named, so run Identify first. Passes recorded before update73 lack the start/end/SF/BW columns until the next run.
+
+The same views are in the web page: open `http://<host>:8080/review` (or the "Review & submit" link in the Identify panel). It lists the satellites named by the last run, shows a satellite's passes and frames when you click it, and lets you tick satellites and send only those to the SatNOGS DB. Frames sent earlier are never sent again.

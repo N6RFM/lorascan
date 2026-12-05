@@ -541,7 +541,7 @@ def main(argv=None):
                    frames=[dict(t=d["_t"].isoformat(), hex=d["payload_hex"]) for d in g
                            if d.get("crc_ok") and d.get("payload_hex")])
         if a.reuse:                                    # the raw fit, before the database checks change the rows
-            saved[key] = json.loads(json.dumps(res, default=_jsonable))
+            saved[key] = json.loads(json.dumps(dict(res, t0=t0.isoformat(), t1=t1.isoformat()), default=_jsonable))
             try:
                 save_fit_cache(a.reuse, saved)
             except OSError as e:
