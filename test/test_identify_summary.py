@@ -181,4 +181,22 @@ I.annotate(rs7, db, tg)
 assert [r["grade"] for r in rs7] == ["identified", "unlisted"], [r["grade"] for r in rs7]
 o7 = I.summarize(rs7, 9, 9, ["SatNOGS DB", "TinyGS"])
 assert "looser fit, verified by the list" in o7 and o7.index("CONFIRMED") < o7.index("CSTP 4.3") < o7.index("PROBABLE, NOT LISTED"), o7
+# frame layout and modem checks: a Grifon-named winner whose frames lack the Grifon header is not confirmed
+GR = "8effffffff0a0601" + "00" * 8
+fm, why = I.format_check(("Grifon-2",), [dict(hex="46028" + "00cffff0000"), dict(hex="4605850cffff")])
+assert fm == "mismatch" and "8EFFFFFFFF0A0601" in why, (fm, why)
+assert I.format_check(("Grifon-2",), [dict(hex=GR), dict(hex=GR), dict(hex="46aa")])[0] == "match"
+assert I.format_check(("CSTP-4.3",), [dict(hex="46aa")]) == ("", "") and I.format_check(("Grifon-2",), []) == ("", "")
+rs8 = [mk([dict(R(46494, 6.0, 436.815e6), name="Grifon-9"), R(1, 200.0)], "identified")]
+rs8[0]["frames"] = [dict(t="x", hex="46aa0c")]
+I.annotate(rs8, db, tg)
+assert rs8[0]["grade"] == "mismatch" and rs8[0]["was"] == "identified", rs8[0]["grade"]
+o8 = I.summarize(rs8, 9, 9, ["SatNOGS DB", "TinyGS"])
+assert "LISTED, BUT THE FRAMES DO NOT FIT" in o8 and "8EFFFFFFFF0A0601" in o8, o8
+# SatNOGS modem settings: SF/BW the transmitter states must agree with the group
+assert I.modem_check(dict(db=dict(status="lora", sf=10, bw=125000.0)), 8, 62500) == "SF8 heard, SatNOGS lists SF10; BW 62.5k heard, SatNOGS lists 125k"
+assert I.modem_check(dict(db=dict(status="lora", sf=None, bw=None)), 8, 62500) == "" and I.modem_check(dict(db=dict(status="other")), 8, 1) == ""
+import satnogs_db as SD   # noqa: E402
+assert SD._modem(dict(description="LoRa 2W 401,315 MHz SF=10 BW=125 kHz", baud=125000)) == (10, 125000.0)
+assert SD._modem(dict(description="LoRa", baud=62500)) == (None, 62500.0) and SD._modem(dict(description="x")) == (None, None)
 print("identify summary / elements OK")

@@ -217,6 +217,40 @@ def lora_ok(row):
     return row.get("db", {}).get("status") == "lora" or row.get("tg", {}).get("listed", False)
 
 
+# Frame layouts known for a satellite family: the start of every frame.  A Doppler or frequency match is not
+# enough when the frames themselves look different (the Grifon satellites all send 143 bytes starting 8E FF FF FF FF 0A 06 01).
+FORMATS = {"grifon": ("8effffffff0a0601", "Grifon")}
+
+
+def format_check(names, frames):
+    """('match' | 'mismatch' | '', why) for a candidate's name(s) and the group's CRC-ok frames; '' = no known layout
+    for that name, or no frames."""
+    low = " ".join(n for n in names if n).lower()
+    for key, (hdr, label) in FORMATS.items():
+        if key in low:
+            hexes = [f["hex"].lower() for f in frames if f.get("hex")]
+            if not hexes:
+                return "", ""
+            ok = sum(h.startswith(hdr) for h in hexes)
+            if ok * 2 > len(hexes):
+                return "match", f"frames carry the {label} header"
+            return "mismatch", f"frames do not start with the {label} header {hdr.upper()} (they start {hexes[0][:16].upper()})"
+    return "", ""
+
+
+def modem_check(row, sf, bw):
+    """Text when the SatNOGS transmitter near this frequency states a spreading factor or bandwidth the group does not use."""
+    d = row.get("db", {})
+    if d.get("status") not in ("lora", "lora-inactive"):
+        return ""
+    bad = []
+    if d.get("sf") and int(d["sf"]) != int(sf):
+        bad.append(f"SF{sf} heard, SatNOGS lists SF{d['sf']}")
+    if d.get("bw") and abs(float(d["bw"]) - float(bw)) > 1:
+        bad.append(f"BW {bw / 1e3:g}k heard, SatNOGS lists {d['bw'] / 1e3:g}k")
+    return "; ".join(bad)
+
+
 def annotate(results, db, tg=None):
     """Check every candidate against the SatNOGS DB (name, LoRa transmitter near the frequency) and the list of
     satellites TinyGS tracks.  This can confirm a Doppler winner, rescue a group the Doppler fit could not separate
@@ -238,6 +272,7 @@ def annotate(results, db, tg=None):
             continue
         lora = [i for i, row in enumerate(r["rows"]) if lora_ok(row) and row["rms"] <= RMS_DB_MAX]
         best = r["rows"][0]
+        r["fmt"] = ""
         if r["grade"] == "probable" and lora_ok(best):
             r["was"], r["grade"] = "probable", "identified"      # a listed LoRa satellite on a good fit counts as verified
         if r["grade"] == "identified":
@@ -247,6 +282,14 @@ def annotate(results, db, tg=None):
             r["grade"], r["best"] = "dbresolved", lora[0]
         elif r["grade"] == "probable" and not lora_ok(best):
             r["was"], r["grade"] = "probable", "unlisted"
+        if r["grade"] in ("identified", "dbresolved"):
+            # a name from the lists is only believed when the frames and the modem settings fit it as well
+            b = r["rows"][r["best"]]
+            r["fmt"], fwhy = format_check((b["name"], b.get("dbname", ""), b.get("tg", {}).get("name", "")),
+                                          r.get("frames", []))
+            why = fwhy if r["fmt"] == "mismatch" else modem_check(b, r["sf"], r["bw"])
+            if why:
+                r["was"], r["grade"], r["why"] = r["grade"], "mismatch", why
     return results
 
 
@@ -296,7 +339,8 @@ def summarize(results, n_det, n_obj, checked=()):
         agg = {}
         for r in items:
             b = best_row(r)
-            a = agg.setdefault(b["norad"], dict(b=b, f=[], passes=0, dets=0, rms=[], t1=r["t1"], beat=[], was=r.get("was", "")))
+            a = agg.setdefault(b["norad"], dict(b=b, f=[], passes=0, dets=0, rms=[], t1=r["t1"], beat=[], was=r.get("was", ""),
+                                                  fmt=r.get("fmt", ""), why=r.get("why", "")))
             a["f"].append(b["A"] / 1e6 if not isinstance(b["A"], list) else b["A"][0] / 1e6)
             a["passes"] += 1
             a["dets"] += r["n"]
@@ -336,7 +380,11 @@ def summarize(results, n_det, n_obj, checked=()):
     if db_loaded:
         objtable("CONFIRMED", "tight Doppler fit with a clear winner, and TinyGS tracks it or SatNOGS lists LoRa there; "
                  "or a good fit (150 Hz) on a satellite they list; offered for the SatNOGS upload", by.get("identified", []),
-                 lambda b, a: sources(b) + ("; looser fit, verified by the list" if a["was"] == "probable" else ""))
+                 lambda b, a: sources(b) + ("; looser fit, verified by the list" if a["was"] == "probable" else "")
+                 + ("; frame layout matches" if a["fmt"] == "match" else ""))
+        objtable("LISTED, BUT THE FRAMES DO NOT FIT", "the name comes from the lists, but the frame layout or the modem settings "
+                 "(SF, bandwidth) differ from what is known for that satellite; treat as unidentified. Not offered for upload",
+                 by.get("mismatch", []), lambda b, a: a["why"])
         objtable("FIT IS GOOD BUT NOT LISTED", "same quality of fit, but neither list has it as LoRa: a satellite they do not "
                  "know yet, or the wrong object in the same orbit", by.get("unlisted_identified", []), why_unlisted)
         objtable("PROBABLE, NOT LISTED", "treat as a false match or an unknown object", by.get("unlisted_probable", []),

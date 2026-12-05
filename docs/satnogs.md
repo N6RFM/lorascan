@@ -78,3 +78,5 @@ your callsign with a Maidenhead grid square, not the exact position.
 Frames are sent exactly as received (for Tianqi that is the full 100-byte frame including the zero padding).
 
 A PROBABLE fit (within 150 Hz, runner-up at least 2 times worse) on a satellite that TinyGS tracks or SatNOGS lists as LoRa there counts as verified: it is shown under CONFIRMED, marked as a looser fit, and offered like any other.
+
+Frame layout and modem settings are checked as well: a Grifon winner whose frames lack the Grifon header (8E FF FF FF FF 0A 06 01), or a group whose SF or bandwidth differs from the nearby SatNOGS LoRa transmitter, is shown under LISTED, BUT THE FRAMES DO NOT FIT and never uploaded.
