@@ -63,6 +63,23 @@ def decode_once(z, sf, bw, f0, algs):
     return best
 
 
+def header_info(pk):
+    """What the packet header says, and the CRC it carried against the CRC of the payload we decoded."""
+    out = {}
+    try:
+        hi = getattr(pk, "header_info", None) or {}
+        out = dict(len=hi.get("payload_len"), has_crc=hi.get("has_crc"), cr=hi.get("cr"), mode=hi.get("mode"))
+        rx = getattr(pk, "crc_bytes", None)
+        pay = np.asarray(pk.payload_bytes, dtype=np.uint8)
+        if rx is not None and len(rx) == 2:
+            from softlora.coding import calc_lora_crc16
+            out["crc_rx"] = bytes(np.asarray(rx, dtype=np.uint8)).hex()
+            out["crc_expected"] = bytes(np.asarray(calc_lora_crc16(pay), dtype=np.uint8)).hex()
+    except Exception as e:                                 # noqa: BLE001
+        out["error"] = f"{type(e).__name__}: {e}"
+    return out
+
+
 def rescue(path, quick, algs, verbose=False):
     meta = json.load(open(path[:-4] + ".json"))
     y = np.load(path).astype(np.complex64)
@@ -71,7 +88,7 @@ def rescue(path, quick, algs, verbose=False):
     plan = [(p, 0.0) for p in PPM_QUICK]
     if not quick:
         plan += [(p, b * binhz) for b in BINS[1:] for p in (0, 20, -20, 40, -40)]
-    nbad = 0
+    nbad, info = 0, None
     for ppm, off in plan:
         z = shift(retime(y, ppm), off, fs)
         best = decode_once(z, sf, bw, f0, algs)
@@ -80,12 +97,15 @@ def rescue(path, quick, algs, verbose=False):
         if best is None:
             continue
         pk = best[0]
-        if pk.crc_valid:
+        if info is None:
+            info = header_info(pk)
+        no_crc = (getattr(pk, "header_info", None) or {}).get("has_crc") is False
+        if pk.crc_valid or no_crc:
             return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=ppm, off_hz=off,
                         payload_hex=bytes(np.asarray(pk.payload_bytes, dtype=np.uint8)).hex(),
-                        alg="%s/%s" % (best[1], best[3]))
+                        alg="%s/%s" % (best[1], best[3]), no_crc=bool(no_crc and not pk.crc_valid), header=info)
         nbad += 1
-    return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=None, tried=len(plan), crc_bad_candidates=nbad)
+    return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=None, tried=len(plan), crc_bad_candidates=nbad, header=info)
 
 
 def main():
@@ -97,6 +117,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=3, help="snippets decoded in parallel (default 3)")
     ap.add_argument("--verbose", action="store_true", help="print every attempt")
     ap.add_argument("--chase", action="store_true", help="also try soft (chase) decoding: slower, finds weaker frames")
+    ap.add_argument("--limit", type=int, help="only the first N snippets (a quick look)")
     ap.add_argument("--out", help="write the rescued frames to this .jsonl file")
     a = ap.parse_args()
     if not lora_decode.HAVE_SOFTLORA:
@@ -114,6 +135,8 @@ def main():
         if a.mhz and not (a.mhz[0] * 1e6 <= f0 <= a.mhz[1] * 1e6):
             continue
         keep.append(p)
+    if a.limit:
+        keep = keep[:a.limit]
     print(f"{len(keep)} snippets; {'timing grid only' if a.quick else 'timing grid + fractions of a bin'}"
           f"{' + chase' if a.chase else ''}")
     t0, got, ppms = time.time(), [], []
@@ -122,10 +145,13 @@ def main():
         for i, fu in enumerate(concurrent.futures.as_completed(futs), 1):
             r = fu.result()
             if r["ppm"] is None:
-                print(f"[{i}/{len(keep)}] {r['file']}: not rescued ({r['tried']} tries, {r['crc_bad_candidates']} decoded with bad CRC)")
+                h = r.get("header") or {}
+                hs = (f"; header says {h.get('len')} bytes, CRC flag {h.get('has_crc')}, CR 4/{(h.get('cr') or 0) + 4}"
+                      + (f", CRC sent {h['crc_rx']} / computed {h['crc_expected']}" if "crc_rx" in h else "")) if h else ""
+                print(f"[{i}/{len(keep)}] {r['file']}: not rescued ({r['tried']} tries, {r['crc_bad_candidates']} decoded with bad CRC){hs}")
                 continue
             got.append(r); ppms.append(r["ppm"])
-            print(f"[{i}/{len(keep)}] {r['file']}: CRC OK at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, "
+            print(f"[{i}/{len(keep)}] {r['file']}: {'NO CRC IN HEADER' if r.get('no_crc') else 'CRC OK'} at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, "
                   f"{len(r['payload_hex'])//2} bytes  {r['payload_hex'][:40]}")
     print(f"\nrescued {len(got)} of {len(keep)} in {time.time()-t0:.0f} s")
     if got:
