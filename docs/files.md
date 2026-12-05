@@ -33,6 +33,7 @@
 | `tools/iqrescue.py` | retry CRC-bad snippets with small timing (ppm) and fractional-bin frequency corrections; consensus of the rescued payloads |
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
 | `tools/firstbyte.py` | first byte of the 130-byte frames per named satellite (is it a transmitter ID?) |
+| `known.py` | reads known-sats.json and matches passes against it |
 | `known-sats.json` | satellites known for a channel / frame layout, used by Identify (see identification.md) |
 | `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |
 | `test/` | detector, pipeline, classifier, radio and protocol tests; run each file directly, e.g. `python3 test/test_classify.py` (`selftest_decode.py` needs softlora) |

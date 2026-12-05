@@ -1,11 +1,92 @@
 {
-  "_help": "Satellites whose channel (and optionally frame layout) is known before Doppler can tell them apart. mhz = channel centre, tol_khz = how far a pass may sit from it (default 12), prefix = hex the frames start with (optional), norad = candidate NORAD IDs. A pass on the channel keeps those satellites among its candidates and is named when one fits within 300 Hz ('one of A / B' when several do). Provisional names: never uploaded to SatNOGS.",
-  "sats": [
-    {"mhz": 436.100, "prefix": "54494e594753", "norad": [67264], "note": "KOSAR 1.5 (frames start with TINYGS)"},
-    {"mhz": 436.905, "norad": [61777, 101393], "note": "2024-199AU (PV5-tag frames) / 2026-257F (CSTP frames)"},
-    {"mhz": 436.550, "norad": [57191, 101395], "note": "Polytech Universe-3 / 2026-257H"},
-    {"mhz": 437.890, "norad": [101391, 61745], "note": "2026-257D / Polytech Universe-5"},
-    {"mhz": 436.355, "prefix": "4d", "norad": [101391], "note": "2026-257D, 130-byte frames starting 4D (provisional: one pass, first byte unverified)"},
-    {"mhz": 436.995, "norad": [67267], "note": "2025-313V"}
-  ]
+ "_help": "Satellites known before Doppler can tell them apart. mhz (+ tol_khz, default 12) = channel; prefix = hex the frames start with; len = frame length in bytes; norad = candidate NORAD IDs; note = shown in unid.py. A pass that fits an entry keeps those satellites among its candidates and is named when one fits within 300 Hz ('one of A / B' when several do). With a prefix and/or len and no mhz the entry applies on any channel (first-byte IDs of the 130-byte frames). A layout entry beats a channel-only one. Provisional names: never uploaded to SatNOGS.",
+ "sats": [
+  {
+   "mhz": 436.1,
+   "prefix": "54494e594753",
+   "norad": [
+    67264
+   ],
+   "note": "KOSAR 1.5 (frames start with TINYGS)"
+  },
+  {
+   "mhz": 436.905,
+   "norad": [
+    61777,
+    101393
+   ],
+   "note": "2024-199AU (PV5-tag frames) / 2026-257F (CSTP frames)"
+  },
+  {
+   "mhz": 436.55,
+   "norad": [
+    57191,
+    101395
+   ],
+   "note": "Polytech Universe-3 / 2026-257H"
+  },
+  {
+   "mhz": 437.89,
+   "norad": [
+    101391,
+    61745
+   ],
+   "note": "2026-257D / Polytech Universe-5"
+  },
+  {
+   "mhz": 436.995,
+   "norad": [
+    67267
+   ],
+   "note": "2025-313V"
+  },
+  {
+   "len": 130,
+   "prefix": "36",
+   "norad": [
+    61777
+   ],
+   "note": "CSTP-2.1 (2024-199AU): 130-byte frames start 36 (first byte seen on its passes)"
+  },
+  {
+   "len": 130,
+   "prefix": "3e",
+   "norad": [
+    64882
+   ],
+   "note": "CSTP-4.3 (2025-155G): 130-byte frames start 3E (first byte seen on its passes)"
+  },
+  {
+   "len": 130,
+   "prefix": "40",
+   "norad": [
+    67275
+   ],
+   "note": "SM-3.1 (2025-313AD): 130-byte frames start 40 (first byte seen on its passes)"
+  },
+  {
+   "len": 130,
+   "prefix": "43",
+   "norad": [
+    67276
+   ],
+   "note": "VM-3.1 (2025-313AE): 130-byte frames start 43 (first byte seen on its passes)"
+  },
+  {
+   "len": 130,
+   "prefix": "4d",
+   "norad": [
+    101391
+   ],
+   "note": "2026-257D: 130-byte frames start 4D (first byte seen on its passes)"
+  },
+  {
+   "len": 130,
+   "prefix": "46",
+   "norad": [
+    67272
+   ],
+   "note": "2025-313AA (Grifon-2 in TinyGS): 130-byte frames start 46 (first byte seen on its passes)"
+  }
+ ]
 }

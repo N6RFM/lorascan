@@ -54,4 +54,11 @@ with contextlib.redirect_stdout(b1):
 with contextlib.redirect_stdout(b2):
     U.main(["--dir", d, "--starlink"])
 assert "STARLINK" not in b1.getvalue() and "REAL-SAT #7" in b1.getvalue() and "STARLINK-1234" in b2.getvalue()
+# a pass whose frames start with a known first byte shows what the list says
+fits["v"] = p(436.2261, "ambiguous", ["4302810c" + "00" * 126, "4305820c" + "00" * 126], name="OTHER", norad=64091)
+json.dump(fits, open(os.path.join(d, "identify-fits.json"), "w"))
+b3 = io.StringIO()
+with contextlib.redirect_stdout(b3):
+    U.main(["--dir", d, "--mhz", "436.2", "436.3"])
+assert "known list: VM-3.1 (2025-313AE)" in b3.getvalue(), b3.getvalue()
 print("unid OK")

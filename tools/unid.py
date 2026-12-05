@@ -21,6 +21,7 @@ from collections import Counter
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import classify                                           # noqa: E402
+import known                                              # noqa: E402
 
 NAMED = ("identified", "probable", "dbresolved")
 
@@ -106,6 +107,9 @@ def describe(i, g, starlink=False):
         rows = cands(v, starlink)
         b = f"{rows[0].get('name', '?')} #{rows[0].get('norad')} ({rows[0].get('rms', 0):.0f} Hz, {rows[0].get('max_el', 0):.0f} deg)" if rows else "none"
         print(f"  {t0:<20}{v['fmid'] / 1e6:>10.4f} {v.get('n', 0):>5} {len(v.get('frames', [])):>6}  {v.get('grade', ''):<10} {b}")
+        k = known.match(v["fmid"], [f.get("payload_hex") or f.get("hex") for f in v.get("frames", [])])
+        if k:
+            print(f"  {'':<20}{'':>10} {'':>5} {'':>6}  known list: {k[1] or 'NORAD ' + ', '.join(map(str, k[0]))}")
     # a candidate that keeps coming up across passes is the best lead
     votes = Counter()
     for v in g:
@@ -125,6 +129,7 @@ def main(argv=None):
     ap.add_argument("--starlink", action="store_true", help="keep Starlink in the candidate lists (left out by default)")
     ap.add_argument("--gap", type=float, default=0.05, help="MHz: passes closer than this form one group (default 0.05)")
     a = ap.parse_args(argv)
+    known.load(os.path.join(a.dir, "known-sats.json") if os.path.exists(os.path.join(a.dir, "known-sats.json")) else None)
     fits = load(os.path.join(a.dir, "identify-fits.json"))
     if not fits:
         raise SystemExit("no identify-fits.json here: run Identify once (Review page) first")
