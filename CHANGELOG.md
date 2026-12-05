@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Identify: the Doppler fit now leaves out stray detections (a point more than three robust sigmas, at least 300 Hz, off the median-offset curve) as long as 70% of the pass still agrees. One noise detection or a second transmitter inside a pass used to push the right satellite's rms from about 100 Hz to several kHz; found with KOSAR 1.5 (67264), whose pass followed the predicted Doppler to within 150 Hz of a constant -2.6 kHz transmit offset yet ranked 5th. Saved fits from earlier runs are redone once (fit cache version 2).
+
 - KOSAR 1.5 (NORAD 67264, 2025-313S): its `TINYGS`-prefixed frames at 436.1 MHz SF8/125k get the family `kosar`, a channel hint "KOSAR 1.5 433 (67264, 2025-313S)" (from TinyGS) and, in the report, the battery cell voltages read from the frame (`01 03 <id> <3 x mV>`, matching what TinyGS shows). The other records are described in `docs/how-it-works.md` but not decoded.
 
 - `tools/unid.py` leaves Starlink out of the orbit candidates (chance matches); `--starlink` keeps them.
