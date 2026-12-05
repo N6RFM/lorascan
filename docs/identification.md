@@ -113,3 +113,13 @@ To do:
 - Collect more passes of `46` and `41`; confirm `41` on a second pass.
 - Decode what the frames carry (the tags Q34 and Q40 and the bytes after them) to see whether they name the operator.
 - If still unnamed, propose names to SatNOGS DB (the Doppler fit, the frame layout and the pass times are the evidence).
+
+Also on the list, from the 14 Nov 2026 launch (2026-257, Soyuz Rideshare 17, no database entry for any of its objects):
+
+| Object | NORAD | Channels | Frames | Fit | What the lists say |
+|---|---|---|---|---|---|
+| 2026-257D | 101391 | 436.350 MHz SF8/62.5k; 437.89 MHz SF8/62.5k | 436.35: 130 B, first byte `4d`, tag Q50 (12-05 17:04, SNR -10.1 dB). 437.89: 68 B CSTP telemetry (12-05 04:58, SNR -5.8 dB) | 436.35: 7 Hz (2 frames, one pass). 437.89: 18 Hz (resolved from a close call, beat 2026-257B) and 60 Hz (probable) | SatNOGS lists a LoRa transmitter at 436.350 for it. 437.89 is shared with Polytech Universe-5 (61745, 296 Hz fit), so the Doppler curve alone does not separate them there. |
+
+Three entries claim 436.350 MHz: SatNOGS has it for 2026-257D and for Polytech Universe-6 (temporary 98421), and TinyGS lists a
+`Surve-260213` surveillance entry there.  2025-313AL (Polytech Universe-6, 67282) did not fit that pass, which supports 257D.
+Needs more passes on 436.35 and on 437.89 (the 437.89 telemetry has no satellite number, see above).
