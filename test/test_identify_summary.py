@@ -1,6 +1,7 @@
 # lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Identify summary grading, and installing an elements file from the web UI."""
+import json as _j
 import os
 import shutil
 import sys
@@ -50,7 +51,8 @@ print(txt)
 d = tempfile.mkdtemp()
 dst = os.path.join(d, "elements.txt")
 shutil.copy(os.path.join(ROOT, "test", "cat.tle"), dst)
-eng = types.SimpleNamespace(_elem_cache=(1.0, "x"), elements_state=lambda: dict(text="age ok"))
+eng = types.SimpleNamespace(_elem_cache=(1.0, "x"), elements_state=lambda: dict(text="age ok"),
+                            cfg=types.SimpleNamespace(log_path=os.path.join(d, "detections.jsonl")))
 ident = dict(elements=dst)
 new = open(os.path.join(ROOT, "test", "cat.tle"), "rb").read()
 r = webui.install_elements(eng, ident, new)
@@ -61,7 +63,15 @@ r = webui.install_elements(eng, ident, b"garbage that is not tle\nat all\nreally
 assert not r["ok"], r
 assert open(dst, "rb").read() == new                        # a refused file never replaces the good one
 assert not [f for f in os.listdir(d) if f.startswith(".elements-")]   # temp files cleaned up
-assert not webui.install_elements(eng, dict(elements=None), new)["ok"]
+# without --elements the file goes to active.json next to the log (JSON), so TLE text is refused and JSON is installed and remembered
+ident2 = dict(elements=None)
+assert not webui.install_elements(eng, ident2, new)["ok"] and ident2["elements"] is None
+js = _j.dumps([dict(OBJECT_NAME="OBJECT AA", OBJECT_ID="2025-313AA", EPOCH="2026-12-05T12:00:00.000000", MEAN_MOTION=15.245, ECCENTRICITY=0.0012,
+                    INCLINATION=97.39, RA_OF_ASC_NODE=275.1, ARG_OF_PERICENTER=245.0, MEAN_ANOMALY=114.9, EPHEMERIS_TYPE=0,
+                    CLASSIFICATION_TYPE="U", NORAD_CAT_ID=67272, ELEMENT_SET_NO=999, REV_AT_EPOCH=3000, BSTAR=0.0001,
+                    MEAN_MOTION_DOT=0.0001, MEAN_MOTION_DDOT=0)]).encode()
+r = webui.install_elements(eng, ident2, js)
+assert r["ok"] and ident2["elements"] == os.path.join(d, "active.json") and os.path.exists(ident2["elements"]) and ".bak" not in r["text"], r
 shutil.rmtree(d)
 
 # ---- SatNOGS DB cross-check: names, LoRa listed near the frequency, promotion and demotion
