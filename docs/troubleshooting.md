@@ -24,3 +24,14 @@ Tuning checks on a new setup:
 3. **Format** (spyserver). INT16 by default; UINT8 leaves about 48 dB of range, which a strong carrier eats.
 4. **Retune settle.** The first 1.0 s after each retune is discarded (`retune_discard_s`).
 5. **Clock.** Packet times come from the host clock; keep it NTP-synced. Doppler fits care: 0.5 s of error is about 100 Hz near closest approach.
+
+## CRC-bad frames: really bad, or a setting?
+
+A frame whose header decodes but whose CRC fails is either noise or a transmitter setting the decoder does not follow (low data rate optimisation forced on, a clock a little off, another SF/BW with the same chirp slope). With the scanner started with `--save-iq iq` each decode leaves its channel snippet in `iq/`; then:
+
+```
+.venv/bin/python tools/crctriage.py iq/ --mhz 435.9 437.1
+.venv/bin/python tools/crctriage.py iq/ --since "2026-12-05 16:20" --until "2026-12-05 16:40" --ppm
+```
+
+Each snippet gets a verdict: RESCUED (a variant gives a valid CRC, and which one), HEADER OK BUT CRC BAD EVERYWHERE (the header's length and CR, and the CRC sent against the CRC computed: noise or drift, not a setting), or NO HEADER (a false or very weak detection). `tools/iqrescue.py` goes further on clock error and fractions of a bin.
