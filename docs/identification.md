@@ -92,3 +92,24 @@ The same views are in the web page: open `http://<host>:8080/review` (or the "Re
   Only the last 8 bytes differ a little by satellite (155J ends `...0200040000`/`...0800040000`, earlier 155G passes
   `...0305030000`/`...0905030000`), too thin to name from.  So there is no channel or first-byte entry for it in
   `known-sats.json`: it is named from the Doppler fit alone, and the live "Who (hint)" shows `cstp-tlm`.
+
+## To investigate: 2025-313AA and 2025-313AG
+
+Two objects from the 28 Dec 2025 Soyuz launch (2025-313) are fitted well by Doppler and have no formal name in any list.
+
+| Object | NORAD | Channel | Frames | Fit | What the lists say |
+|---|---|---|---|---|---|
+| 2025-313AA | 67272 | 436.815 MHz SF8/62.5k | 130 B, first byte `46`, tag Q34 | two passes, 7 and 17 Hz, identified | TinyGS tracks 67272 as Grifon-2, but the frames do not start with the Grifon header (they start `4602800CFFFF0000`). No SatNOGS entry; KeepTrack's alternate name SITRO-AIS-59 is unverified. |
+| 2025-313AG | 67278 | 436.550 MHz SF8/62.5k | 130 B, first byte `41` (a guess, one pass), tag Q40 | one pass 12-05 04:44-04:48, 14 Hz | Not in the TinyGS satellite list; SatNOGS lists other modes only. |
+
+Is either a TinyGS "surveillance" entry?  Not settled.  Surveillance entries have no NORAD id and are matched here by channel
+only (the `TinyGS surveillance` rows in `classify.py`, copied from app.tinygs.com/satellitesSurv on 2026-12-05, frequencies
+are last-packet values so Doppler is in them).  None of them is within Doppler range of 436.815 MHz; the nearest to 436.55 is
+`Surve-260605` at 436.520.  But the list is a snapshot and only some entries of the 28 Dec 2025 batch are in it
+(`Surve-251228C-K4KDR` at 436.080), so look at the live page for `251228A`, `251228B` and later letters before ruling it out.
+
+To do:
+- Check app.tinygs.com/satellitesSurv for 2025-12-28 entries and their frequencies.
+- Collect more passes of `46` and `41`; confirm `41` on a second pass.
+- Decode what the frames carry (the tags Q34 and Q40 and the bytes after them) to see whether they name the operator.
+- If still unnamed, propose names to SatNOGS DB (the Doppler fit, the frame layout and the pass times are the evidence).
