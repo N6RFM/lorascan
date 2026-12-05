@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- tools/tianqi_sat.py: every logged frame of named Tianqi satellites with receive time, frequency, SNR, the clock and the satellite's elevation, azimuth and range at that moment.
+- tools/tianqi_sat.py: every logged frame of named Tianqi satellites with receive time, frequency, SNR, the clock and the satellite's elevation, azimuth and range at that moment, and the whole frame in hex; `--csv` gives one satellite,UTC,MHz,SNR,hex line per frame.
 
 ## 0.3.2 (2026-12-05)
 

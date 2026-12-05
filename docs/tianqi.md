@@ -76,3 +76,5 @@ Byte 7 does not equal the CelesTrak number for these. The candidates are two nei
 satellites: receive time, frequency, SNR, bytes 1-2, the clock, the group byte, the elevation, azimuth and range of that
 satellite at that moment, and the frame in hex. Only satellites named beyond doubt are listed; for another number it shows
 the candidates.
+
+Add `--csv` for one `satellite,UTC,MHz,SNR,hex` line per frame (full hex), e.g. `... --csv > tianqi-37-38.csv`.
