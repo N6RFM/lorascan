@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: how-it-works describes the LDRO and clock retries; files lists crctriage.
+
 - Live decoder, more rescues: LDRO forced on is now tried with both sync algorithms (it used only one, which lost an SF10/250k 143-byte frame that gr-lora-sdr decodes), at any SF once a header decoded (it was SF10 and up only), and together with the clock grid (a 130-byte SF8 frame needed LDRO and +40 ppm). The note says what worked.
 
 - `tools/crctriage.py --update-log`: marks the frames it rescued as decoded in the detection log (matched by time and carrier, old log kept as `.bak`; stop the scanner first), so they show on the scanner and Review pages.
