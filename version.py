@@ -5,5 +5,5 @@
 Bump it with the matching CHANGELOG.md heading, then tag the release v<version> (see docs/releasing.md).
 test/test_version.py fails if the two disagree or a source file lacks the author header.
 """
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 __author__ = "N6RFM (code written with the assistance of Claude, Anthropic)"
