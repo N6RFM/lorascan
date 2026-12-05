@@ -167,4 +167,12 @@ assert "PROBABLE, LISTED" in o5 and "PROBABLE, NOT LISTED" in o5 and "not a LoRa
 assert I.listed_as(dict(name="2025-313AG", dbname="Object AG", tg={})) == "2025-313AG"
 assert I.listed_as(dict(name="2025-155G", dbname="CSTP-4.3", tg={})) == "CSTP-4.3"
 assert I.listed_as(dict(name="2025-155G", dbname="CSTP-4.3", tg=dict(listed=True, name="CSTP-4.3 TG"))) == "CSTP-4.3 TG"
+# TinyGS lists it, SatNOGS knows only a transmitter elsewhere (Grifon-2: 401.315 listed, heard at 436.8): stays
+# CONFIRMED on the Doppler fit, with the frequency difference shown in the notes
+db.tx[46494] = [dict(mode="FM", downlink_low=401.315e6, status="active", alive=True)]
+rs6 = [mk([R(46494, 6.0, 436.815e6), R(1, 200.0)], "identified")]
+I.annotate(rs6, db, tg)
+assert rs6[0]["grade"] == "identified"
+o6 = I.summarize(rs6, 9, 9, ["SatNOGS DB", "TinyGS"])
+assert "SatNOGS has FM 401.315 only" in o6 and o6.index("CONFIRMED") < o6.index("Norbi"), o6
 print("identify summary / elements OK")

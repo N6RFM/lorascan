@@ -315,7 +315,11 @@ def summarize(results, n_det, n_obj, checked=()):
         tg = b.get("tg", {})
         has_db = b.get("db", {}).get("status") == "lora"
         s = [x for x in ("TinyGS" if tg.get("listed") else "", "SatNOGS LoRa" if has_db else "") if x]
-        return "listed by " + " + ".join(s) if s else ""
+        out = "listed by " + " + ".join(s) if s else ""
+        d = b.get("db", {})
+        if d.get("status") == "other":          # SatNOGS knows its transmitters, none here: a new or unlisted downlink
+            out += "; SatNOGS has " + d.get("text", "").replace("listed: ", "").replace(" (no LoRa here)", "") + " only"
+        return out
 
     def why_unlisted(b, a):
         if not_lora_name(b["name"]) or not_lora_name(b.get("dbname", "")):
