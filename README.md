@@ -24,6 +24,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
 | [How it works](docs/how-it-works.md) | sweep, detector, decoder, log format, frame decoders |
 | [Example result](docs/results.md) | what the scanner found in two real sessions |
+| [Tianqi satellites](docs/tianqi.md) | satellites decoded and the LoRa settings that work |
 | [What is verified](docs/verified.md) | what was tested on real hardware, and what was not |
 | [Files](docs/files.md) | what each source file does |
 | [Releasing](docs/releasing.md) | version numbers, how to cut a release, author headers |
