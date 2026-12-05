@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-04)
+
 - `docs/tianqi.md`: Tianqi satellites decoded and the LoRa settings (SF10/125k, LDRO on) that decode them.
 - `tools/tianqi.py`: reads the Tianqi frames (clock in seconds, frame counter, byte 7 = satellite number?), checks each named TIANQI-n against its elevation from your station and lists which TIANQI was above the horizon at every frame of each byte-7 value.
 - `tools/iqrescue.py --out` writes detection-format records (time from the snippet name, refined frequency, SNR) so rescued frames can go straight into `tools/ident.sh`.
