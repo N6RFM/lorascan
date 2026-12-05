@@ -85,7 +85,7 @@
       <label class="dim">callsign <input type="text" id="sn-call" size="12" placeholder="N6RFM/5"></label>
       <button id="sn-ok" title="Satellites whose SatNOGS DB entry lists LoRa at the heard frequency, or that TinyGS tracks, and that have unsent frames">Tick cross-checked OK with unsent frames</button><button id="sn-all">Tick all with unsent frames</button><button id="sn-none">Untick all</button>
       <button id="sn-preview">Preview ticked</button>
-      <button id="sn-go" class="primary" style="display:none">Upload</button>
+      <button id="sn-go" class="primary" disabled>Upload (press Preview first)</button>
       <span id="sn-msg" class="dim"></span>
     </div>
     <div class="pad" id="sn-alts" style="display:none;padding-top:0"></div>
@@ -216,7 +216,7 @@ $('#elem-file').onchange = async e => { const f = e.target.files[0]; if (!f) ret
   try { const r = await fetch('/api/elements/upload', {method: 'POST', headers: {'X-Filename': f.name}, body: f}); elemMsg(await r.json()); } catch (x) { elemMsg({ok: false, text: 'Upload failed: ' + x}); } e.target.value = ''; };
 $('#sn-copy').onclick = () => copyText([$('#sn-msg').textContent, $('#sn-out').style.display === 'none' ? '' : $('#sn-out').textContent,
   Array.from(document.querySelectorAll('#sn-alts > div')).map(l => l.textContent).join('\n')].filter(x => x).join('\n\n'), 'SatNOGS upload output');
-$('#sn-clear').onclick = () => { const o = $('#sn-out'); o.textContent = ''; o.style.display = 'none'; snMsg(''); snShowHeld([]); snBase = 0; $('#sn-go').style.display = 'none'; };
+$('#sn-clear').onclick = () => { const o = $('#sn-out'); o.textContent = ''; o.style.display = 'none'; snMsg(''); snShowHeld([]); snBase = 0; snStale(); };
 $('#id-stop').onclick = async () => idShow(await post('/api/identify/stop'));
 
 // SatNOGS
@@ -225,18 +225,24 @@ const snCall = () => $('#sn-call').value.trim();
 function snMsg(t, bad) { const e = $('#sn-msg'); e.textContent = t; e.style.color = bad ? '#f5b1b1' : ''; }
 let snHeld = [];
 function snForce() { const o = {}; document.querySelectorAll('#sn-alts input[data-n]').forEach(i => { const v = i.value.trim(); if (/^\d+$/.test(v)) o[i.dataset.n] = +v; }); return o; }
-function snButton() { const n = snBase, g = $('#sn-go'); g.textContent = `Upload ${n} frame${n === 1 ? '' : 's'}`; g.style.display = n > 0 ? '' : 'none'; }
+let snIsStale = true;
+function snStale() { snIsStale = true; snButton(); }
+function snButton() {
+  const n = snBase, g = $('#sn-go'); g.style.display = '';
+  g.disabled = snIsStale || n < 1;
+  g.textContent = snIsStale ? 'Upload (press Preview first)' : n < 1 ? 'Nothing to upload' : `Upload ${n} frame${n === 1 ? '' : 's'}`;
+}
 function snShowHeld(held) {
   const keep = snForce(); snHeld = held || []; const d = $('#sn-alts'); d.textContent = ''; d.style.display = snHeld.length ? '' : 'none';
   if (!snHeld.length) return;
   d.append(el('div', {className: 'dim', style: 'margin:6px 0'}, 'Held back, or sent under an id you chose: the SatNOGS DB has no entry under these NORAD numbers. If you know the SatNOGS id they are filed under, type it in the box and press Preview ticked again; the preview then shows which DB entry that id is and how many frames would go there. Only use an id whose entry you are sure is the same satellite.'));
   for (const h of snHeld) {
     const inp = el('input', {type: 'text', size: 8, placeholder: 'SatNOGS id', value: keep[h.our_norad] || ''}); inp.dataset.n = h.our_norad;
-    inp.oninput = () => $('#sn-go').style.display = 'none';
+    inp.oninput = snStale; inp.onchange = () => snPreview(false);
     const row = el('div', {style: 'margin:4px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center'},
       el('b', {}, h.name), el('span', {className: 'dim mono'}, `NORAD ${h.our_norad}`), el('span', {className: 'dim'}, `${h.frames} frame(s)`),
       el('span', {className: h.forced ? 'x-ok' : 'x-absent'}, h.reason), el('span', {}, 'send as id'), inp);
-    if (h.cand) { const b = el('button', {}, `Use ${h.cand.use_id} ('${h.cand.db_name}')`); b.onclick = () => { inp.value = h.cand.use_id; $('#sn-go').style.display = 'none'; }; row.append(b); }
+    if (h.cand) { const b = el('button', {}, `Use ${h.cand.use_id} ('${h.cand.db_name}')`); b.onclick = () => { inp.value = h.cand.use_id; snPreview(false); }; row.append(b); }
     d.append(row);
   }
 }
@@ -244,14 +250,14 @@ const only = () => [...ticked];
 $('#sn-ok').onclick = () => { ticked.clear(); sats.filter(s => s.unsent > 0 && s.x.code === 'ok').forEach(s => ticked.add(s.norad)); render(); };
 $('#sn-all').onclick = () => { sats.filter(s => s.unsent > 0).forEach(s => ticked.add(s.norad)); render(); };
 $('#sn-none').onclick = () => { ticked.clear(); render(); };
-$('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', snCall()); } catch (e) {} $('#sn-go').style.display = 'none'; };
+$('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', snCall()); } catch (e) {} snStale(); };
 async function snPreview(keep) {
   if (!only().length) { snMsg('Tick at least one satellite in the table first.', true); return; }
-  if (!keep) snMsg('Checking what is ready…'); $('#sn-go').style.display = 'none';
+  if (!keep) snMsg('Checking what is ready…'); snStale();
   const r = await post('/api/satnogs/preview', {callsign: snCall(), only: only(), force: snForce()});
   if (!keep || !r.ok) snMsg(r.ok ? '' : r.text, !r.ok);
   const o = $('#sn-out'); o.style.display = r.ok ? '' : 'none'; o.textContent = r.ok ? r.text : '';
-  snBase = r.ok ? r.n : 0; snShowHeld(r.ok ? r.held : []); snButton();
+  snBase = r.ok ? r.n : 0; snShowHeld(r.ok ? r.held : []); snIsStale = !r.ok; snButton();
 }
 $('#sn-preview').onclick = () => snPreview(false);
 async function snPoll() {
@@ -260,11 +266,12 @@ async function snPoll() {
   if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; $('#sn-preview').disabled = false; snPreview(true); loadAll(); }
 }
 $('#sn-go').onclick = async () => {
-  $('#sn-go').style.display = 'none'; $('#sn-preview').disabled = true;
+  $('#sn-go').disabled = true; $('#sn-preview').disabled = true;
   const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true, force: snForce(), only: only()});
-  if (!r.ok) { snMsg(r.text, true); $('#sn-preview').disabled = false; return; }
+  if (!r.ok) { snMsg(r.text, true); $('#sn-preview').disabled = false; snButton(); return; }
   snTimer = setInterval(snPoll, 1000);
 };
+snButton();
 (async () => {
   try { const s = await get('/api/satnogs'); let saved = ''; try { saved = localStorage.getItem('lorascan.callsign') || ''; } catch (e) {} $('#sn-call').value = s.callsign || saved; } catch (e) {}
   try { idShow(await get('/api/identify')); } catch (e) {}

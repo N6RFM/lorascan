@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review page: the Upload button is always visible. It reads "Upload (press Preview first)" until a preview is current, "Upload N frames" when there is something to send and "Nothing to upload" otherwise. Typing a SatNOGS id in a held-back satellite's box marks the preview out of date, and leaving the box (or pressing "Use <id>") refreshes the preview by itself.
+
 - Review page, SatNOGS section: a satellite the DB will not take under its NORAD number (for example 2025-313AE, PROVES-ELECTRA) now has a "send as id" box. Type the SatNOGS id it is filed under (the DB's own suggestion has a "Use <id>" button) and press Preview: the preview shows which DB entry that id is and how many frames would go there, then Upload sends them under that id. An id the DB does not have, or lists as decayed, is refused. Replaces the earlier tick box, which only worked when the DB offered exactly one candidate.
 
 - Review page: each named satellite is now cross-checked live against the SatNOGS DB and the TinyGS list and shown by the name people know it by (TinyGS or SatNOGS name; the catalogue designation such as 2025-155G is a separate column). A "cross-check" column says why it is or is not trusted: SatNOGS lists LoRa at the heard frequency and/or TinyGS tracks it (green); SatNOGS lists other modes only, files it under another id, lists no transmitter, or lists it as decayed (amber); not in the SatNOGS DB (red). "Tick cross-checked OK with unsent frames" ticks only the green ones.
