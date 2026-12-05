@@ -26,9 +26,29 @@ PROBABLE matches, ambiguous groups, single frames and anything whose CRC failed 
    number of new frames and the callsign and position that will be sent.
 4. Press **Upload N frames**. Progress is shown; the first errors are listed if any frame is refused.
 
+## The SatNOGS ids are checked first
+
+The SatNOGS DB does not always use the real NORAD number. A new object can sit under a *temporary* id
+(`norad_cat_id`) with the real one in `norad_follow_id` until its identity is settled, and the DB files a frame
+under the entry whose id was sent. So before anything is offered, each satellite is looked up in the DB
+(`/api/satellites/`, public and read-only):
+
+| What the DB has | What lorascan does |
+|---|---|
+| an entry with this NORAD id | sends to that id (the community advice when a temporary entry also follows it) |
+| no such entry, but a temporary entry that follows it | sends to the temporary id and says so in the preview |
+| no entry at all | held back: "not in the SatNOGS DB" |
+| the entry is decayed or re-entered | held back |
+| a Tianqi satellite whose DB entry is not named Tianqi | held back: the DB entry is not what was identified |
+| the DB cannot be reached | held back: "could not check" |
+
+The preview shows, for each satellite, the SatNOGS entry's name and the id that will be sent, and lists what was
+held back with the reason. Lookups are cached for a day in `satnogs-ids.json`. A held-back satellite is never
+uploaded, and a frame is always filed under the id the DB uses.
+
 ## What is sent
 
-One request per frame to `https://db.satnogs.org/api/telemetry/`: the NORAD number, your callsign, the UTC time of
+One request per frame to `https://db.satnogs.org/api/telemetry/`: the NORAD id the DB uses, your callsign, the UTC time of
 reception, the frame as hex, your longitude and latitude, and `lorascan <version>`. No login is used. The DB shows
 your callsign with a Maidenhead grid square, not the exact position.
 
@@ -36,6 +56,6 @@ your callsign with a Maidenhead grid square, not the exact position.
 
 * A ledger, `satnogs-sent.jsonl` next to the detection log, records every frame sent, so no frame goes twice.
 * After five failures in a row the upload stops.
-* The satellite must exist in the SatNOGS DB under that NORAD number, or the DB refuses the frame.
+* A satellite the DB cannot place is never uploaded (see above).
 
 Frames are sent exactly as received (for Tianqi that is the full 100-byte frame including the zero padding).

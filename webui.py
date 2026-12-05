@@ -220,7 +220,9 @@ class SatnogsJob:
 
     def _batches(self, engine, ident):
         keys = satnogs.load_ledger(ledger_path(engine))
-        return satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys)
+        ids = os.path.join(os.path.dirname(ledger_path(engine)), "satnogs-ids.json")
+        return satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys,
+                                     resolver=satnogs.cached_resolver(ids))
 
     def preview(self, engine, ident, callsign):
         try:

@@ -94,4 +94,59 @@ assert sum(len(x["frames"]) for x in b2) == 1 and sum(x["skipped"] for x in b2) 
 r = S.upload(b2 * 6, "N6RFM/5", 32.94, -97.13, led, pause=0, send=lambda *a, **k: (False, "HTTP 500"))
 assert r["stopped"] and r["failed"] == S.MAX_FAILS_IN_A_ROW
 srv.shutdown()
+
+# ---- cross-check against the SatNOGS DB's own ids (fake DB; the follow filter is "unsupported" and returns everything)
+DB = [dict(norad_cat_id=64882, norad_follow_id=None, name="Foo-1", names="", sat_id="AAAA-1111", status="alive", decayed=None),
+      dict(norad_cat_id=98291, norad_follow_id=69794, name="HUCSat", names="", sat_id="BBBB-2222", status="alive", decayed=None),
+      dict(norad_cat_id=69794, norad_follow_id=None, name="HUCSat", names="", sat_id="CCCC-3333", status="alive", decayed=None),
+      dict(norad_cat_id=98999, norad_follow_id=70000, name="NewSat", names="", sat_id="DDDD-4444", status="alive", decayed=None),
+      dict(norad_cat_id=555, norad_follow_id=None, name="Old", names="", sat_id="EEEE-5555", status="re-entered", decayed=None),
+      dict(norad_cat_id=60001, norad_follow_id=None, name="Something-9", names="", sat_id="FFFF-6666", status="alive", decayed=None),
+      dict(norad_cat_id=60002, norad_follow_id=None, name="TIANQI-18", names="", sat_id="GGGG-7777", status="alive", decayed=None)]
+calls = []
+
+
+def fakedb(url):
+    calls.append(url)
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    if "norad_cat_id" in q:
+        return [e for e in DB if e["norad_cat_id"] == int(q["norad_cat_id"][0])]
+    return list(DB)
+
+
+R = lambda n, expect=None: S.resolve(n, expect, get=fakedb)       # noqa: E731
+assert R(64882)["use_id"] == 64882 and R(64882)["sat_id"] == "AAAA-1111" and R(64882)["ok"]
+r = R(69794)                                                      # real id with its own entry: send to it, not to the temp one
+assert r["ok"] and r["use_id"] == 69794 and r["sat_id"] == "CCCC-3333", r
+r = R(70000)                                                      # only a temporary entry follows it: use the temporary id
+assert r["ok"] and r["use_id"] == 98999 and "temporary id 98999 following 70000" in r["note"], r
+assert not R(12345)["ok"] and "not in the SatNOGS DB" in R(12345)["note"]
+assert not R(555)["ok"] and "decayed" in R(555)["note"]
+assert not R(60001, r"tian\s*qi")["ok"] and "not what was identified" in R(60001, r"tian\s*qi")["note"]
+assert R(60002, r"tian\s*qi")["ok"]
+def boom(url):
+    raise OSError("offline")
+rb = S.resolve(1, get=boom)
+assert not rb["ok"] and "could not check" in rb["note"]
+
+# batches follow the DB's id, hold back what the DB cannot place, and never send a held-back frame
+json.dump([dict(grade="identified", norad=70000, name="2026-001A", frames=[dict(t="2026-12-03T22:04:37+00:00", hex="aa")]),
+           dict(grade="identified", norad=12345, name="2026-002A", frames=[dict(t="2026-12-03T22:04:37+00:00", hex="bb")]),
+           dict(grade="identified", norad=64882, name="2025-155G", frames=[dict(t="2026-12-03T22:04:37+00:00", hex="cc")])],
+          open(idj, "w"))
+cache = os.path.join(d, "ids.json")
+res = S.cached_resolver(cache, get=fakedb)
+bb = S.build_batches(idj, None, set(), resolver=res)
+by = {x["our_norad"]: x for x in bb}
+assert by[70000]["norad"] == 98999 and by[70000]["frames"] and by[70000]["note"]
+assert not by[12345]["ok"] and by[12345]["frames"] == [] and by[64882]["norad"] == 64882
+txt, n = S.preview_text(bb, "N6RFM/5", 32.94, -97.13)
+assert n == 2 and "98999" in txt and "Held back" in txt and "NORAD 12345" in txt, txt
+sent = []
+S.upload(bb, "N6RFM/5", 32.94, -97.13, os.path.join(d, "l2.jsonl"), pause=0,
+         send=lambda norad, *a, **k: (sent.append(norad) or True, "ok"))
+assert sorted(sent) == [64882, 98999]                              # the temporary id goes out as itself, 12345 never
+n_calls = len(calls)
+S.build_batches(idj, None, set(), resolver=S.cached_resolver(cache, get=fakedb))
+assert len(calls) == n_calls                                       # second look comes from the cache file
 print("satnogs OK")

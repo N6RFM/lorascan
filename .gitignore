@@ -13,3 +13,4 @@ iq/
 *.npy
 scan.err
 satnogs-sent.jsonl
+satnogs-ids.json
