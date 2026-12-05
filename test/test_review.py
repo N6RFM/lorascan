@@ -32,6 +32,7 @@ json.dump(dict(a=dict(rows=[dict(name="OTHER", norad=99999, rms=30.0), dict(name
 rv = review.Review(d)
 s = {x["norad"]: x for x in rv.sats()}
 assert s[61747]["frames"] == 2 and s[61747]["sent"] == 1 and s[61747]["unsent"] == 1 and s[99999]["frames"] == 0, s
+assert s[61747]["not_eligible"] == 0
 sat = rv.sat(61747, with_dets=True)
 assert len(sat["passes"][0]["dets"]) == 3 and [f["sent"] for f in sat["passes"][0]["frames"]] == [True, False], sat
 assert rv.candidate_passes(61747)[0]["rank"] == 2 and len(rv.passes()) == 1
@@ -88,6 +89,13 @@ try:
 except urllib.error.HTTPError as e:
     assert e.code == 400
 srv.shutdown()
+
+# frames of a pass that is only "probable" / "dbresolved" can never be uploaded: not counted as waiting to be sent
+ident3 = [dict(ident[0], grade="dbresolved"), ident[1]]
+json.dump(ident3, open(os.path.join(d, "identify-last.json"), "w"))
+s3 = {x["norad"]: x for x in review.Review(d).sats()}
+assert s3[61747]["unsent"] == 0 and s3[61747]["not_eligible"] == 1 and s3[61747]["sent"] == 1, s3[61747]
+json.dump(ident, open(os.path.join(d, "identify-last.json"), "w"))
 
 # the review page's tick boxes: only the ticked satellites are previewed / uploaded
 import satnogs                                            # noqa: E402
