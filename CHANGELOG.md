@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Live decoder, more rescues: LDRO forced on is now tried with both sync algorithms (it used only one, which lost an SF10/250k 143-byte frame that gr-lora-sdr decodes), at any SF once a header decoded (it was SF10 and up only), and together with the clock grid (a 130-byte SF8 frame needed LDRO and +40 ppm). The note says what worked.
+
+- `tools/crctriage.py --update-log`: marks the frames it rescued as decoded in the detection log (matched by time and carrier, old log kept as `.bak`; stop the scanner first), so they show on the scanner and Review pages.
+
 - Live decoder: a frame whose header decodes but whose CRC fails is now retried with small clock corrections (up to ±80 ppm, both sync algorithms). It is kept only if the CRC then checks out, and the note says "CRC ok after a -10 ppm clock correction". Found with crctriage: a genuine packet at 437.0044 MHz was lost to a transmitter clock 10 ppm off. Switch off with the `ppm: False` decode option.
 
 - `tools/crctriage.py` reworked: it reads the detection log (`--log`) and by default triages only the snippets the scanner failed on (`--all` for the rest), tries the clock grid by default (`--no-ppm` to skip), prints two lines per snippet plus a summary table (`--verbose` for every variant), flags headers that claim no CRC as likely false, and `--out FILE` writes the rescued frames in log format. Fixed the "as as detected" wording.

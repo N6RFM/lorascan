@@ -36,6 +36,15 @@ def make(good_ppm):
     return fake_try, calls
 
 
+def make_ldro(good_ppm, alg_ok="gr-lora-sdr"):
+    """LDRO stand-in: valid only for the one algorithm, and at the one clock correction (None = never)."""
+    def fake(y, sf, bw, f_est, tried, algorithm="xhonneux"):
+        tried.append(f"LDRO {algorithm}")
+        ok = good_ppm is not None and int(y[0].real) == good_ppm and algorithm == alg_ok
+        return (pkt(ok), algorithm, 8, "hard", sf, bw)
+    return fake
+
+
 L.extract_channel = lambda iq, fs, c, f, out_fs: y0
 L.retime = lambda y, ppm: np.full(64, ppm, dtype=np.complex64) if ppm else y
 
@@ -49,13 +58,29 @@ assert calls[0] == 0 and calls[-1] == -10 and 10 not in calls, calls            
 # nothing helps: still CRC bad, no ppm, and every grid value was tried once
 fake, calls = make(None)
 L._try = fake
+L.try_ldro = make_ldro(None)
 r = L.decode(None, 2.5e6, 436e6, 436.07e6, 8, 62500, {})
-assert r["decoded"] and not r["crc_ok"] and "ppm" not in r and r["tried"][-1] == "clock grid: CRC still bad", r
+assert r["decoded"] and not r["crc_ok"] and "ppm" not in r and r["tried"][-1] == "clock grid with LDRO: CRC still bad", r
 assert sorted(set(calls) - {0}) == sorted(L.PPM_GRID)
+
+# LDRO alone (second algorithm only), at SF8 once the header decoded: found without the clock grid
+fake, calls = make(None)
+L._try = fake
+L.try_ldro = make_ldro(0)
+r = L.decode(None, 2.5e6, 436e6, 436.07e6, 8, 62500, {})
+assert r["crc_ok"] and r["ldro"] and "ppm" not in r and set(calls) == {0}, (r, calls)
+
+# LDRO and a clock correction together (+40 ppm)
+fake, calls = make(None)
+L._try = fake
+L.try_ldro = make_ldro(40)
+r = L.decode(None, 2.5e6, 436e6, 436.07e6, 8, 62500, {})
+assert r["crc_ok"] and r["ldro"] and r["ppm"] == 40 and "+40 ppm, LDRO: CRC ok" in r["tried"][-1], r
 
 # switched off
 fake, calls = make(-10)
 L._try = fake
+L.try_ldro = make_ldro(None)
 r = L.decode(None, 2.5e6, 436e6, 436.07e6, 8, 62500, {"ppm": False})
 assert not r["crc_ok"] and set(calls) == {0}, (r, calls)
 

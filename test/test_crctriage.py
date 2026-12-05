@@ -82,6 +82,16 @@ assert T.live_of(st, dt.datetime(2026, 12, 5, 16, 24, 7, tzinfo=dt.timezone.utc)
 assert T.live_of(st, dt.datetime(2026, 12, 5, 12, 0, 0, tzinfo=dt.timezone.utc), 436.0705e6) is None       # other time
 assert T.live_of(st, None, 1.0) is None
 
+# --update-log marks matching crc_bad entries as decoded and keeps a backup
+lp2 = os.path.join(d, "upd.jsonl")
+open(lp2, "w").write(json.dumps(dict(t="2026-12-05T16:36:32.314Z", f_hz=437.0044e6, state="crc_bad", crc_ok=False, payload_hex="00", note=None)) + "\n"
+                     + json.dumps(dict(t="2026-12-05T10:00:00.000Z", f_hz=437.0044e6, state="crc_bad")) + "\n")
+fr = [dict(t="2026-12-05T16:36:32.000Z", f_hz=437.0044e6, sf=8, bw=62500, payload_hex="414243", note="rescued offline: clock -10 ppm")]
+assert T.update_log(lp2, fr) == 1 and os.path.exists(lp2 + ".bak")
+ents = [json.loads(x) for x in open(lp2)]
+assert ents[0]["state"] == "decoded" and ents[0]["crc_ok"] and ents[0]["payload_text"] == "ABC" and ents[1]["state"] == "crc_bad"
+assert T.update_log(lp2, fr) == 0                                  # already decoded: nothing to do
+
 # the real decoder on noise: no header anywhere
 try:
     import softlora                                         # noqa: F401
