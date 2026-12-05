@@ -26,6 +26,14 @@ PROBABLE matches, ambiguous groups, single frames and anything whose CRC failed 
    number of new frames and the callsign and position that will be sent.
 4. Press **Upload N frames**. Progress is shown; the first errors are listed if any frame is refused.
 
+## Identification is cross-checked with TinyGS too
+
+TinyGS publishes the list of satellites its network tracks (LoRa and FSK). Identify downloads it once a day and treats
+a candidate as a known LoRa satellite when **either** the SatNOGS DB lists LoRa near the frequency **or** TinyGS tracks
+it. The summary names both sources next to each object. The TinyGS list has names and catalogue numbers only, so it
+confirms that a satellite is a LoRa/FSK one, not the frequency; the per-satellite modem settings on TinyGS are not
+reachable from a script.
+
 ## Identification is cross-checked with the DB too
 
 Identify looks every candidate up in the SatNOGS DB (names and transmitters, downloaded once a day) and shows the

@@ -112,11 +112,48 @@ rs = [mk([R(64882, 6.0), R(1, 200.0)], "identified"),                # clear Dop
 I.annotate(rs, db)
 assert [r["grade"] for r in rs] == ["identified", "unlisted", "dbresolved", "ambiguous", "ambiguous"], [r["grade"] for r in rs]
 assert rs[2]["best"] == 1 and rs[0]["rows"][0]["dbname"] == "CSTP-4.3"
-out = I.summarize(rs, 25, 99, True)
+out = I.summarize(rs, 25, 99, ["SatNOGS DB"])
 assert "CSTP-4.3" in out and "DOUBTFUL" in out and "FOUND BY THE DB" in out and "SatNOGS DB checked" in out, out
-assert "SatNOGS DB NOT checked" in I.summarize(rs, 25, 99, False)
+assert "NOT checked" in I.summarize(rs, 25, 99, [])
 # without the DB nothing changes
 rs2 = [mk([R(64882, 6.0), R(1, 200.0)], "identified")]
 I.annotate(rs2, None)
 assert rs2[0]["grade"] == "identified"
+
+# ---- TinyGS list: parsing, Alpha-5 numbers, lookup by number and by name, and its effect on the grades
+import tinygs_list as TG   # noqa: E402
+
+TXT = """Norbi
+1 46494U 20068J   26337.50000000  .00000000  00000-0  00000-0 0  9990
+2 46494  97.0000 100.0000 0001000   0.0000   0.0000 15.00000000    10
+CSTP 4.3
+1 64882U 25155G   26337.50000000  .00000000  00000-0  00000-0 0  9990
+2 64882  97.0000 100.0000 0001000   0.0000   0.0000 15.00000000    10
+Alpha Five
+1 A0001U 26200A   26337.50000000  .00000000  00000-0  00000-0 0  9990
+2 A0001  97.0000 100.0000 0001000   0.0000   0.0000 15.00000000    10
+"""
+assert TG.catalog_number("A0001") == 100001 and TG.catalog_number("B2345") == 112345 and TG.catalog_number("64882") == 64882
+assert TG.parse(TXT) == [("Norbi", 46494), ("CSTP 4.3", 64882), ("Alpha Five", 100001)]
+tgd = tempfile.mkdtemp()
+tg = TG.TinyGS(tgd, get=lambda: TXT)
+assert tg.load()
+assert tg.find(64882)["listed"] and tg.find(64882)["how"] == "norad" and tg.find(100001)["name"] == "Alpha Five"
+assert tg.find(5, "cstp-4.3")["how"] == "name" and not tg.find(5, "XY")["listed"]
+assert not TG.TinyGS(tempfile.mkdtemp(), get=lambda: 1 / 0).load()
+k = []
+TG.TinyGS(tgd, get=lambda: k.append(1) or TXT).load()
+assert not k                                                      # cached for a day
+
+# a Doppler winner with nothing in SatNOGS is still IDENTIFIED when TinyGS tracks it; neither list knowing it: doubtful
+rs3 = [mk([R(46494, 6.0, 437.5e6), R(1, 200.0)], "identified"),      # in TinyGS only (SatNOGS has no entry)
+       mk([R(3, 6.0, 437.1e6), R(1, 200.0)], "identified"),          # known to neither as LoRa
+       mk([R(1, 120.0), R(46494, 130.0)], "ambiguous")]              # TinyGS rescues the ambiguous group
+I.annotate(rs3, db, tg)
+assert [r["grade"] for r in rs3] == ["identified", "unlisted", "dbresolved"], [r["grade"] for r in rs3]
+out3 = I.summarize(rs3, 9, 9, ["SatNOGS DB", "TinyGS"])
+assert "TinyGS: Norbi" in out3 and "SatNOGS DB and TinyGS checked" in out3, out3
+rs4 = [mk([R(46494, 6.0, 437.5e6), R(1, 200.0)], "identified")]
+I.annotate(rs4, db, None)                                           # without TinyGS the same winner is doubtful
+assert rs4[0]["grade"] == "unlisted"
 print("identify summary / elements OK")
