@@ -177,7 +177,8 @@ def crosscheck(sats, freqs, db, tg, namefind=None):
                     best = d
         t = dict(listed=False, name="")
         if tg is not None and getattr(tg, "loaded", False):
-            t = tg.find(n, s["name"], dbname)
+            fl = freqs.get(n) or [s["f_min"]]
+            t = tg.find(n, s["name"], dbname, f_hz=fl[0] * 1e6)
         if not t.get("listed") and s.get("tinygs"):               # the last Identify run found it on the TinyGS list
             t = dict(listed=True, name=s["tinygs"])
         if not dbname and s.get("db_name"):

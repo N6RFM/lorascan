@@ -54,7 +54,7 @@ class FakeDB:
 
 class FakeTG:
     loaded = True
-    def find(self, n, *names): return dict(listed=True, name="SATDOS-X", how="name") if int(n) == 70003 else dict(listed=False, name="", how="")
+    def find(self, n, *names, f_hz=None): return dict(listed=True, name="SATDOS-X", how="name") if int(n) == 70003 else dict(listed=False, name="", how="")
 
 
 mk = lambda n, name, f: dict(norad=n, name=name, f_min=f, f_max=f, freqs=[f])

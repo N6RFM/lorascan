@@ -320,7 +320,7 @@ def annotate(results, db, tg=None):
                 row["dbname"], row["sat_id"], _ = db.name(row["norad"])
             else:
                 row["db"], row["dbname"], row["sat_id"] = dict(status="unknown", text=""), "", ""
-            row["tg"] = tg.find(row["norad"], row["name"], row["dbname"]) if tg is not None and tg.loaded \
+            row["tg"] = tg.find(row["norad"], row["name"], row["dbname"], f_hz=f) if tg is not None and tg.loaded \
                 else dict(listed=False, name="", how="")
         if not have or r["grade"] in ("single", "tianqi", "nofit") or not r["rows"]:
             continue
