@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Identify panel shows progress: the run happens in the background, the button greys out while it runs, and the panel shows elapsed time, "group k of N" and each group's result as it finishes (before, the page said "running…" with no sign of life until the very end). `identify.py` prints the group count.
 - Live Tianqi naming (`tianqi_id.py`): the "who" column and the report name the satellite behind each CRC-ok Tianqi frame, from byte 7 and the orbital elements (`TIANQI-18` confirmed over two or more passes, `TIANQI-18?` one pass, `TIANQI-27|35` neighbours that cannot be separated). Frames that fail the Tianqi layout check are marked "odd layout (CRC may be false)". The report gets a TIANQI section; what was learnt is rebuilt from the log at start-up.
 ## 0.2.0 (2026-12-04)
 
