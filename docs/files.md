@@ -28,6 +28,7 @@
 | `tianqi_id.py` | names the Tianqi satellite behind a decoded frame (byte 7 + which TIANQI was above the horizon) |
 | `docs/tianqi.md` | Tianqi satellites decoded, with the LoRa settings that work (SF10/125k, LDRO on) |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
+| `tools/unid.py` | the passes Identify could not name, grouped by frequency, with frame headers and recurring orbit candidates |
 | `tools/crctriage.py` | are the CRC-bad frames really bad? decodes saved snippets with LDRO, aliases and a clock grid, compares with the log, can mark rescued frames decoded (`--update-log`) |
 | `tools/iqrescue.py` | retry CRC-bad snippets with small timing (ppm) and fractional-bin frequency corrections; consensus of the rescued payloads |
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |

@@ -1,0 +1,43 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""tools/unid.py: unnamed passes grouped by frequency."""
+import contextlib
+import io
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, "tools"))
+import unid as U                                              # noqa: E402
+
+
+def p(f, grade, frames=(), n=3, name="X", norad=1, rms=80.0):
+    return dict(fmid=f * 1e6, grade=grade, n=n, sf=8, bw=62500, t0="2026-12-05T16:20:00",
+                frames=[dict(t="t", payload_hex=h) for h in frames], rows=[dict(name=name, norad=norad, rms=rms, max_el=40.0)])
+
+
+fits = {
+    "a": p(436.5613, "ambiguous", ["00027ec03e" + "00" * 63] * 2, name="CSTP", norad=61747),
+    "b": p(436.5586, "single", ["00027ec03e" + "00" * 63], name="CSTP", norad=61747),
+    "c": p(437.0044, "nofit", ["ab" * 130]),
+    "d": p(436.9, "identified", ["11"]),                         # named: not listed
+    "e": p(400.3, "tianqi", ["22"]),                              # Tianqi: not listed
+    "f": p(430.0, "ambiguous", ["33"]),                           # out of range
+}
+d = tempfile.mkdtemp()
+json.dump(fits, open(os.path.join(d, "identify-fits.json"), "w"))
+ps = U.passes(fits, 435, 438, 1)
+assert [round(v["fmid"] / 1e6, 4) for v in ps] == [436.5586, 436.5613, 437.0044], ps
+gs = U.group(ps, 0.05)
+assert [len(g) for g in gs] == [2, 1]
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    U.main(["--dir", d, "--mhz", "435", "438"])
+out = buf.getvalue()
+assert "3 unnamed pass(es) in 2 frequency group(s)" in out and "00027ec03e" in out and "68 bytes x3" in out, out
+assert "CSTP #61747 in 2 pass(es)" in out and "400.3" not in out and "436.9000" not in out, out
+with contextlib.redirect_stdout(io.StringIO()):
+    U.main(["--dir", d, "--min-frames", "2"])
+print("unid OK")
