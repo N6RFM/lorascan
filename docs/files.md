@@ -14,7 +14,7 @@
 | `lora_tx.py` | synthetic modulator, adapted from softlora's test helpers |
 | `webui.py`, `static/index.html` | web UI, standard library only |
 | `classify.py` | frame decoders (CSTP telemetry, PROVES spacecraft IDs), channel hints, report/CSV builders |
-| `passes.py` | rise/peak/set times of catalog objects for your location |
+| `passes.py` | rise/peak/set times, with azimuth and elevation, of catalog objects (by name or `--norad`) for your location |
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
 | `tools/ident.sh`, `tools/clockcheck.py` | compact identification output; decode reality check |
 | `lora_ldro.py` | decode with low data rate optimisation forced on (a private copy of softlora's decoder; used for Tianqi-style SF10/125k) |
