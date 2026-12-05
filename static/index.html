@@ -153,13 +153,17 @@
       <div class="pad dim" style="padding-bottom:6px">Fits every catalog object's Doppler curve to the logged
         detections and drops objects that were below the horizon.</div>
       <div class="pad" style="padding-top:0">
-        <button id="ident" class="primary">Run identification</button>
-        <a href="/review" target="_blank" class="dim" style="margin:0 8px" title="Browse the log by satellite and send frames to SatNOGS">Review &amp; submit &rarr;</a>
-        <button id="ident-stop" style="display:none" title="Stop the run; passes already fitted are kept and not fitted again next time">Stop</button>
-        <label class="dim" title="By default a pass that was fitted in an earlier run, with the same detections, is not fitted again; the database checks are always redone"><input type="checkbox" id="ident-refit"> fit every pass again</label>
-        <button id="elem-update" title="Download the CelesTrak active catalog and replace the elements file">Update elements</button>
-        <button id="elem-upload" title="Replace the elements file with one from your computer (CelesTrak JSON/CSV or TLE text, same kind as the file the scanner was started with)">Upload elements…</button>
-        <input type="file" id="elem-file" style="display:none">
+        <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center">
+          <button id="ident" class="primary">Run identification</button>
+          <button id="ident-stop" style="display:none" title="Stop the run; passes already fitted are kept and not fitted again next time">Stop</button>
+          <label class="dim" style="white-space:nowrap" title="By default a pass fitted in an earlier run, with the same detections, is not fitted again; the database checks are always redone"><input type="checkbox" id="ident-refit"> Fit every pass again</label>
+          <a href="/review" target="_blank" style="white-space:nowrap;margin-left:auto" title="Browse the log by satellite and send frames to SatNOGS">Review &amp; submit &rarr;</a>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px">
+          <button id="elem-update" title="Download the CelesTrak active catalog and replace the elements file">Update elements</button>
+          <button id="elem-upload" title="Replace the elements file with one from your computer (CelesTrak JSON/CSV or TLE text, same kind as the file the scanner was started with)">Upload elements…</button>
+          <input type="file" id="elem-file" style="display:none">
+        </div>
         <div class="dim" id="elemmsg" style="margin-top:8px"></div>
       </div>
       <pre id="identout" style="display:none"></pre>
