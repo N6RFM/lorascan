@@ -12,8 +12,30 @@ sys.path.insert(0, HERE)
 import identify as I                                          # noqa: E402
 
 K = "54494e594753f2010716e6030022a2020001"
-assert I.pinned_sat([K, K, "00027ec03e00"]) == (67264, "KOSAR 1.5")
-assert I.pinned_sat([K, "00027ec03e00", "00027ec03e01"]) is None and I.pinned_sat([]) is None and I.pinned_sat([None, ""]) is None
+import json
+import tempfile
+
+kf = os.path.join(tempfile.mkdtemp(), "k.json")
+open(kf, "w").write(json.dumps(dict(sats=[
+    dict(mhz=436.100, prefix="54494e594753", norad=[67264], note="KOSAR 1.5"),
+    dict(mhz=436.550, norad=[57191, 101395], note="pair"),
+    dict(mhz=436.100, norad=[5], note="channel only"),
+    dict(norad=[9]), dict(mhz=1.0, norad=[])])))
+assert I.load_known(kf) == 3 and I.KNOWN_TAG
+tag = I.KNOWN_TAG
+assert I.load_known(os.path.join(tempfile.mkdtemp(), "none.json")) == 0 and I.KNOWN_TAG == ""   # missing file: no entries
+open(kf + "x", "w").write("not json")
+assert I.load_known(kf + "x") == 0
+assert I.load_known(kf) == 3 and I.KNOWN_TAG == tag
+F = 436.1075e6
+assert I.known_match(F, [K, K, "00027ec03e00"]) == ([67264], "KOSAR 1.5")                  # layout entry wins
+assert I.known_match(F, [K, "00027ec03e00", "00027ec03e01"]) == ([5], "channel only")       # layout not in most frames
+assert I.known_match(436.5571e6, ["00"]) == ([57191, 101395], "pair") and I.known_match(436.7e6, [K]) is None
+assert I.known_match(F, []) == ([5], "channel only")
+shipped = I.load_known(I.KNOWN_FILE)
+assert shipped >= 5 and I.known_match(436.1075e6, [K])[0] == [67264]                          # the file that ships
+assert I.known_match(436.9134e6, [])[0] == [61777, 101393]
+I.load_known(kf)
 
 # identify_group keeps the pinned satellite in the rows even when twelve others fit better
 fits = {n: 4.0 + n for n in range(1, 13)}
@@ -26,8 +48,10 @@ grp = [dict(_t=t0, f_hz=436.1075e6, payload_hex=K, crc_ok=True), dict(_t=t0, f_h
 rows, n, rej = I.identify_group(grp, elements, None, ts, top=5)
 assert len(rows) == 6 and rows[-1]["norad"] == 67264 and rows[0]["norad"] == 1, [r["norad"] for r in rows]
 grp2 = [dict(d, payload_hex="00027ec03e00") for d in grp]
+I.KNOWN[:] = [e for e in I.KNOWN if e["norad"] != [5]]
 rows2, _, _ = I.identify_group(grp2, elements, None, ts, top=5)
-assert len(rows2) == 5 and 67264 not in {r["norad"] for r in rows2}
+assert len(rows2) == 5 and 67264 not in {r["norad"] for r in rows2}      # no layout match: the channel-only entry names 5 instead
+
 
 
 class TG:
@@ -37,12 +61,17 @@ class TG:
         return dict(listed=int(norad) == 67264, name="KOSAR 1.5 433" if int(norad) == 67264 else "", how="norad")
 
 
+class TG2(TG):
+    def find(self, norad, *names, f_hz=None):
+        return dict(listed=False, name="", how="")
+
+
 def R(norad, rms):
     return dict(name=f"OBJ-{norad}", norad=norad, rms=rms, span=500.0, A=436.1e6)
 
 
 def mk(rows_, hexes, grade="ambiguous"):
-    return dict(rows=rows_, n=5, sf=8, bw=125000, t0="t", t1="t", fmid=436.1e6, grade=grade,
+    return dict(rows=rows_, n=5, sf=8, bw=125000, t0="t", t1="t", fmid=436.1075e6, grade=grade,
                 frames=[dict(t="t", hex=h) for h in hexes])
 
 
@@ -54,4 +83,16 @@ I.annotate(rs, None, TG())
 assert rs[0]["grade"] == "dbresolved" and rs[0]["best"] == 2 and rs[0]["was"] == "ambiguous" and "KOSAR 1.5" in rs[0]["why"], rs[0]
 assert rs[1]["grade"] == "ambiguous" and rs[2]["grade"] == "ambiguous" and rs[3]["grade"] == "identified"
 assert rs[0]["rows"][2]["tg"]["name"] == "KOSAR 1.5 433"
+assert rs[0]["alts"] == [67264] and "KOSAR 1.5" in rs[0]["why"]
+
+# two satellites on one channel: both fit -> "one of"; only one fits -> that one; none fits -> unchanged
+def mk2(a, b):
+    r = mk([R(1, 4.0), R(57191, a), R(101395, b)], ["00"])
+    r["fmid"] = 436.5571e6
+    return r
+rs2 = [mk2(40.0, 90.0), mk2(40.0, 4000.0), mk2(4000.0, 5000.0)]
+I.annotate(rs2, None, TG2())
+assert rs2[0]["grade"] == "dbresolved" and rs2[0]["best"] == 1 and "one of" in rs2[0]["why"] and rs2[0]["alts"] == [57191, 101395]
+assert rs2[1]["grade"] == "dbresolved" and rs2[1]["best"] == 1 and "one of" not in rs2[1]["why"]
+assert rs2[2]["grade"] == "ambiguous"
 print("identify_pin OK")
