@@ -105,7 +105,8 @@ def describe(i, g, starlink=False):
     for v in sorted(g, key=lambda v: v.get("t0") or ""):
         t0 = (v.get("t0") or "")[:19].replace("T", " ")
         rows = cands(v, starlink)
-        b = f"{rows[0].get('name', '?')} #{rows[0].get('norad')} ({rows[0].get('rms', 0):.0f} Hz, {rows[0].get('max_el', 0):.0f} deg)" if rows else "none"
+        single = v.get("grade") == "single"              # one detection fits any curve: its "best candidate" is chance
+        b = "no fit (one detection)" if single else f"{rows[0].get('name', '?')} #{rows[0].get('norad')} ({rows[0].get('rms', 0):.0f} Hz, {rows[0].get('max_el', 0):.0f} deg)" if rows else "none"
         print(f"  {t0:<20}{v['fmid'] / 1e6:>10.4f} {v.get('n', 0):>5} {len(v.get('frames', [])):>6}  {v.get('grade', ''):<10} {b}")
         k = known.match(v["fmid"], [f.get("payload_hex") or f.get("hex") for f in v.get("frames", [])])
         if k:
@@ -113,7 +114,7 @@ def describe(i, g, starlink=False):
     # a candidate that keeps coming up across passes is the best lead
     votes = Counter()
     for v in g:
-        for r in cands(v, starlink)[:3]:
+        for r in ([] if v.get("grade") == "single" else cands(v, starlink)[:3]):
             if r.get("rms", 1e9) <= 400:
                 votes[(r.get("norad"), r.get("name"))] += 1
     if votes:
