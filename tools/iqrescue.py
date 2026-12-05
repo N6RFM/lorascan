@@ -56,9 +56,11 @@ def shift(y, hz, fs):
     return (y * np.exp(2j * np.pi * hz * np.arange(len(y)) / fs)).astype(np.complex64)
 
 
-def decode_once(z, sf, bw, f0, algs):
+def decode_once(z, sf, bw, f0, algs, ldro=False):
     tried = []
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        if ldro:
+            return lora_decode.try_ldro(z, sf, bw, f0, tried)
         best, _ = lora_decode._try(z, sf, bw, f0, {}, algs, tried, None)
     return best
 
@@ -80,7 +82,7 @@ def header_info(pk):
     return out
 
 
-def rescue(path, quick, algs, verbose=False):
+def rescue(path, quick, algs, verbose=False, ldro=False):
     meta = json.load(open(path[:-4] + ".json"))
     y = np.load(path).astype(np.complex64)
     fs, bw, sf, f0 = float(meta["fs"]), int(meta["bw"]), int(meta["sf"]), float(meta["f_est_hz"])
@@ -91,7 +93,7 @@ def rescue(path, quick, algs, verbose=False):
     nbad, info = 0, None
     for ppm, off in plan:
         z = shift(retime(y, ppm), off, fs)
-        best = decode_once(z, sf, bw, f0, algs)
+        best = decode_once(z, sf, bw, f0, algs, ldro)
         if verbose:
             print(f"    {os.path.basename(path)} {ppm:+d} ppm {off:+.0f} Hz: {'CRC bad' if best else 'nothing'}")
         if best is None:
@@ -99,8 +101,8 @@ def rescue(path, quick, algs, verbose=False):
         pk = best[0]
         if info is None:
             info = header_info(pk)
-        no_crc = (getattr(pk, "header_info", None) or {}).get("has_crc") is False
-        if pk.crc_valid or no_crc:
+        no_crc = False          # a header that claims "no CRC" is far more often a misread header than a real one
+        if pk.crc_valid:
             return dict(file=os.path.basename(path), f_hz=f0, sf=sf, bw=bw, ppm=ppm, off_hz=off,
                         payload_hex=bytes(np.asarray(pk.payload_bytes, dtype=np.uint8)).hex(),
                         alg="%s/%s" % (best[1], best[3]), no_crc=bool(no_crc and not pk.crc_valid), header=info)
@@ -117,6 +119,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=3, help="snippets decoded in parallel (default 3)")
     ap.add_argument("--verbose", action="store_true", help="print every attempt")
     ap.add_argument("--chase", action="store_true", help="also try soft (chase) decoding: slower, finds weaker frames")
+    ap.add_argument("--ldro", action="store_true", help="decode with low data rate optimisation forced on (Tianqi SF10/125k)")
     ap.add_argument("--limit", type=int, help="only the first N snippets (a quick look)")
     ap.add_argument("--out", help="write the rescued frames to this .jsonl file")
     a = ap.parse_args()
@@ -141,7 +144,7 @@ def main():
           f"{' + chase' if a.chase else ''}")
     t0, got, ppms = time.time(), [], []
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-        futs = {ex.submit(rescue, p, a.quick, algs, a.verbose): p for p in keep}
+        futs = {ex.submit(rescue, p, a.quick, algs, a.verbose, a.ldro): p for p in keep}
         for i, fu in enumerate(concurrent.futures.as_completed(futs), 1):
             r = fu.result()
             if r["ppm"] is None:
@@ -151,7 +154,7 @@ def main():
                 print(f"[{i}/{len(keep)}] {r['file']}: not rescued ({r['tried']} tries, {r['crc_bad_candidates']} decoded with bad CRC){hs}")
                 continue
             got.append(r); ppms.append(r["ppm"])
-            print(f"[{i}/{len(keep)}] {r['file']}: {'NO CRC IN HEADER' if r.get('no_crc') else 'CRC OK'} at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, "
+            print(f"[{i}/{len(keep)}] {r['file']}: {'CRC OK'}{' (LDRO)' if a.ldro else ''} at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, "
                   f"{len(r['payload_hex'])//2} bytes  {r['payload_hex'][:40]}")
     print(f"\nrescued {len(got)} of {len(keep)} in {time.time()-t0:.0f} s")
     if got:

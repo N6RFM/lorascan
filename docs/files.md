@@ -17,6 +17,7 @@
 | `passes.py` | rise/peak/set times of catalog objects for your location |
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
 | `tools/ident.sh`, `tools/clockcheck.py` | compact identification output; decode reality check |
+| `lora_ldro.py` | decode with low data rate optimisation forced on (a private copy of softlora's decoder; used for Tianqi-style SF10/125k) |
 | `version.py` | the single version number (`scan.py --version`, web page title, report header) |
 | `tools/slice.py` | cut a detection log by frequency and time (one pass of one channel) before fitting |
 | `tools/dopcheck.py` | per-burst Doppler error against chosen satellites |

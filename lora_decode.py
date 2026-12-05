@@ -72,6 +72,24 @@ def alias_pairs(sf, bw):
     return out
 
 
+def try_ldro(y, sf, bw, f_est, tried, algorithm="xhonneux"):
+    """Retry with low data rate optimisation forced on (Tianqi sends SF10/125k that way). Same return as _try."""
+    try:
+        import lora_ldro
+        dec = lora_ldro.make_decoder(sf, bw, 2 * bw, f_est, algorithm)
+        pkts = dec.decode_iq(y)
+    except Exception as e:                      # noqa: BLE001
+        tried.append(f"LDRO {algorithm}: {type(e).__name__}")
+        return None
+    ok = [p for p in pkts if getattr(p, "ok", False)]
+    tried.append(f"LDRO {algorithm}: {len(ok)} pkt")
+    best = None
+    for p in ok:
+        if best is None or (p.crc_valid and not best[0].crc_valid):
+            best = (p, algorithm, 8, "hard", sf, bw)
+    return best
+
+
 def _try(y, sf, bw, f_est, opts, algs, tried, label):
     best = None
     for alg, pre, mode in algs:
@@ -136,6 +154,11 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
                 best, used = b2, u2
             if best is not None and best[0].crc_valid:
                 break
+    if (best is None or not best[0].crc_valid) and sf >= 10 and opts.get("ldro", True):
+        b3 = try_ldro(y, sf, bw, f_est, out["tried"])
+        if b3 is not None and b3[0].crc_valid:
+            best, used = b3, (sf, bw)
+            out["ldro"] = True
     bw = used[1]
     out["ms"] = int((time.time() - t0) * 1000)
     if best is None:
