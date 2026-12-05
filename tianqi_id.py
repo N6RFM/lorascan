@@ -34,6 +34,7 @@ class Tianqi:
         self.elements, self.lat, self.lon, self.alt = elements, lat, lon, alt
         self._lock = threading.Lock()
         self._tq = None                 # {n: [EarthSatellite]} (loaded on first use)
+        self._nor = {}                  # {n: [NORAD numbers]}
         self.state = {}                 # sid -> dict(cand=set|None, frames=int, passes=int, last=float)
         self.seen = set()
         self.suspect = 0
@@ -47,17 +48,18 @@ class Tianqi:
     def _load(self):
         if self._tq is not None:
             return self._tq
-        self._tq = {}
+        self._tq, self._nor = {}, {}
         if self.elements and self.lat is not None:
             try:
                 from skyfield.api import load, wgs84
                 from retune_scheduler import load_elements
                 self._ts = load.timescale()
                 self._obs = wgs84.latlon(self.lat, self.lon, self.alt or 0.0)
-                for _norad, sat in load_elements(self.elements, self._ts).items():
+                for norad, sat in load_elements(self.elements, self._ts).items():
                     m = re.search(r"TIANQI[\s_-]*0*(\d+)", getattr(sat, "name", "") or "", re.I)
                     if m:
                         self._tq.setdefault(int(m.group(1)), []).append(sat)
+                        self._nor.setdefault(int(m.group(1)), []).append(int(norad))
             except Exception:                                   # noqa: BLE001
                 self._tq = {}
         return self._tq
@@ -86,8 +88,9 @@ class Tianqi:
                 return p
             self.seen.add(key)
             ab = self.above(t)
-            s = self.state.setdefault(p["sid"], dict(cand=None, frames=0, passes=0, last=None, conflict=0))
+            s = self.state.setdefault(p["sid"], dict(cand=None, frames=0, passes=0, last=None, conflict=0, hex=[]))
             s["frames"] += 1
+            s["hex"].append((t, bytes(pb).hex()))
             if s["last"] is None or t - s["last"] > PASS_GAP_S:
                 s["passes"] += 1
             s["last"] = t
@@ -107,6 +110,17 @@ class Tianqi:
                 self.add(bytes.fromhex(r["payload_hex"]), t)
             except (ValueError, KeyError):
                 continue
+
+    def confirmed(self):
+        """Satellites named beyond doubt: one candidate, seen on two or more passes.  [dict(n, norad, name, frames)]
+        with frames as (epoch, hex).  Needs the elements (for the NORAD number)."""
+        self._load()
+        out = []
+        for sid, s in sorted(self.state.items()):
+            c = self.candidates(sid)
+            if len(c) == 1 and s["passes"] >= 2 and self._nor.get(c[0]):
+                out.append(dict(n=c[0], norad=self._nor[c[0]][0], name=f"TIANQI-{c[0]}", frames=list(s["hex"])))
+        return out
 
     def candidates(self, sid):
         s = self.state.get(sid)

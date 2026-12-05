@@ -25,6 +25,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [How it works](docs/how-it-works.md) | sweep, detector, decoder, log format, frame decoders |
 | [Example result](docs/results.md) | what the scanner found in two real sessions |
 | [Tianqi satellites](docs/tianqi.md) | satellites decoded and the LoRa settings that work |
+| [SatNOGS DB upload](docs/satnogs.md) | sending frames of positively identified satellites to the SatNOGS DB |
 | [What is verified](docs/verified.md) | what was tested on real hardware, and what was not |
 | [Files](docs/files.md) | what each source file does |
 | [Releasing](docs/releasing.md) | version numbers, how to cut a release, author headers |

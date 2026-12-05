@@ -163,6 +163,20 @@
       <div class="pad" id="identmore" style="display:none;padding-top:0"><button id="ident-detail-btn">Show per-group detail</button></div>
       <pre id="identdetail" style="display:none"></pre>
     </section>
+    <section>
+      <h2><span>SatNOGS DB upload</span></h2>
+      <div class="pad dim" style="padding-bottom:6px">Sends the decoded frames of <b>positively identified</b> satellites
+        (Doppler fit with a clear winner, or a Tianqi satellite named on two or more passes) to db.satnogs.org.
+        Nothing is sent until you press Upload; frames already sent are skipped. The DB shows your callsign and a grid square.</div>
+      <div class="pad" style="padding-top:0">
+        <label class="dim">Callsign <input id="sn-call" size="10" placeholder="N6RFM/5" style="text-transform:uppercase"></label>
+        <span class="dim" id="sn-pos" style="margin-left:10px"></span>
+        <div style="margin-top:8px"><button id="sn-preview">Preview upload</button>
+          <button id="sn-go" class="primary" style="display:none">Upload</button></div>
+        <div class="dim" id="sn-msg" style="margin-top:8px"></div>
+      </div>
+      <pre id="sn-out" style="display:none"></pre>
+    </section>
   </div>
 </main>
 
@@ -443,6 +457,39 @@ $('#elem-file').onchange = async e => {
     elemMsg(await r.json());
   } catch (x) { elemMsg({ok: false, text: 'Upload failed: ' + x}); }
   e.target.value = '';
+};
+
+// ---- SatNOGS DB upload
+let snTimer = null;
+const snCall = () => $('#sn-call').value.trim();
+function snMsg(t, bad) { const e = $('#sn-msg'); e.textContent = t; e.style.color = bad ? '#f5b1b1' : ''; }
+async function snInit() {
+  try {
+    const s = await (await fetch('/api/satnogs')).json();
+    let saved = ''; try { saved = localStorage.getItem('lorascan.callsign') || ''; } catch (e) { /* storage may be blocked */ }
+    $('#sn-call').value = s.callsign || saved;
+    $('#sn-pos').textContent = s.lat == null ? 'no --lat/--lon given: upload unavailable' : `station ${s.lat.toFixed(3)}, ${s.lon.toFixed(3)} (from --lat/--lon)`;
+  } catch (e) { /* page still works without it */ }
+}
+snInit();
+$('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', snCall()); } catch (e) { /* ignore */ } $('#sn-go').style.display = 'none'; };
+$('#sn-preview').onclick = async () => {
+  snMsg('Checking what is ready…'); $('#sn-go').style.display = 'none';
+  const r = await post('/api/satnogs/preview', {callsign: snCall()});
+  const o = $('#sn-out'); snMsg(r.ok ? '' : r.text, !r.ok);
+  o.style.display = r.ok ? '' : 'none'; o.textContent = r.ok ? r.text : '';
+  if (r.ok && r.n > 0) { $('#sn-go').textContent = `Upload ${r.n} frame${r.n === 1 ? '' : 's'}`; $('#sn-go').style.display = ''; }
+};
+async function snPoll() {
+  const s = await (await fetch('/api/satnogs')).json();
+  snMsg(s.running ? `Uploading… ${s.sent + s.failed} of ${s.total}` : s.text + (s.errors.length ? '  First errors: ' + s.errors.join(' | ') : ''), s.failed > 0);
+  if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; $('#sn-preview').disabled = false; }
+}
+$('#sn-go').onclick = async () => {
+  $('#sn-go').style.display = 'none'; $('#sn-preview').disabled = true;
+  const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true});
+  if (!r.ok) { snMsg(r.text, true); $('#sn-preview').disabled = false; return; }
+  snTimer = setInterval(snPoll, 1000);
 };
 
 // ---- copy / export / clear

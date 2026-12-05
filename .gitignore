@@ -17,3 +17,5 @@ identify-*.txt
 split-*.jsonl
 scan.out
 alias-*.txt
+satnogs-sent.jsonl
+satnogs-ids.json
