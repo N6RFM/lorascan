@@ -67,12 +67,14 @@ class Review:
         for norad, gs in by.items():
             fr = [f for g in gs for f in g["frames"]]
             sent = sum(1 for f in fr if self.is_sent(f["t"]))
+            # only passes graded "identified" are offered for upload; the others can never be sent from here
+            unsent = sum(1 for g in gs if g["grade"] == "identified" for f in g["frames"] if not self.is_sent(f["t"]))
             times = [g.get("t0") or (g["frames"][0]["t"] if g["frames"] else "") for g in gs]
             ends = [g.get("t1") or (g["frames"][-1]["t"] if g["frames"] else "") for g in gs]
             g0 = gs[0]
             out.append(dict(norad=norad, name=g0["name"], db_name=g0.get("db_name", ""), tinygs=g0.get("tinygs", ""),
                             sat_id=g0.get("sat_id", ""), grades=sorted({g["grade"] for g in gs}), passes=len(gs),
-                            dets=sum(g["n"] for g in gs), frames=len(fr), sent=sent, unsent=len(fr) - sent,
+                            dets=sum(g["n"] for g in gs), frames=len(fr), sent=sent, unsent=unsent, not_eligible=len(fr) - sent - unsent,
                             first=min([t for t in times if t] or [""]), last=max([t for t in ends if t] or [""]),
                             f_min=min(g["f_mhz"] for g in gs), f_max=max(g["f_mhz"] for g in gs), freqs=[g["f_mhz"] for g in gs],
                             rms=min(g["rms"] for g in gs)))
@@ -88,7 +90,8 @@ class Review:
             t0 = g.get("t0") or (g["frames"][0]["t"] if g["frames"] else None)
             t1 = g.get("t1") or (g["frames"][-1]["t"] if g["frames"] else None)
             p = dict(grade=g["grade"], t0=t0, t1=t1, f_mhz=g["f_mhz"], sf=g.get("sf"), bw=g.get("bw"), n=g["n"],
-                     rms=g["rms"], frames=[dict(t=f["t"], hex=f["hex"], sent=self.is_sent(f["t"])) for f in g["frames"]])
+                     rms=g["rms"], eligible=g["grade"] == "identified",
+                     frames=[dict(t=f["t"], hex=f["hex"], sent=self.is_sent(f["t"])) for f in g["frames"]])
             if with_dets and t0:
                 lo, hi = _pt(t0).timestamp(), _pt(t1).timestamp()
                 i = bisect.bisect_left(keys, lo)

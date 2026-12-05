@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review page: the "unsent" count (and the "only with unsent frames" filter and tick buttons) counted frames of passes that can never be uploaded (graded probable or resolved from close calls), so they stayed on the list after everything sendable had been sent. The table now has "To send" (frames of identified passes not yet sent) and "Not sendable" (frames of the other passes); the filter and tick buttons use "To send", and the frame list says why a frame is not sendable.
+
 - Review page: the Upload button is always visible. It reads "Upload (press Preview first)" until a preview is current, "Upload N frames" when there is something to send and "Nothing to upload" otherwise. Typing a SatNOGS id in a held-back satellite's box marks the preview out of date, and leaving the box (or pressing "Use <id>") refreshes the preview by itself.
 
 - Review page, SatNOGS section: a satellite the DB will not take under its NORAD number (for example 2025-313AE, PROVES-ELECTRA) now has a "send as id" box. Type the SatNOGS id it is filed under (the DB's own suggestion has a "Use <id>" button) and press Preview: the preview shows which DB entry that id is and how many frames would go there, then Upload sends them under that id. An id the DB does not have, or lists as decayed, is refused. Replaces the earlier tick box, which only worked when the DB offered exactly one candidate.
