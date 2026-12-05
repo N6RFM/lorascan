@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+     Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lorascan: passes</title>
+<style>
+  :root { color-scheme:dark; --bg:#0d1117; --panel:#151b24; --panel2:#1b2330; --line:#263041; --text:#d7dee8; --dim:#8593a6;
+          --teal:#3fd8c6; --amber:#f2a93b; --red:#ee5d5d; --green:#5fd68b; --blue:#5aa9ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 18px; background:var(--panel);
+           border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  a, a:visited { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+  button, select, input { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--teal); }
+  input[type=number] { width:70px; } input[type=text] { width:200px; }
+  .dim { color:var(--dim); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:10px 18px; border-bottom:1px solid var(--line); }
+  main { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr); gap:14px; padding:14px 18px 40px; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  section > h2 { margin:0; padding:9px 14px; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--dim); border-bottom:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:600; position:sticky; top:0; background:var(--panel); }
+  td.n, th.n { text-align:right; }
+  tr.row:hover td { background:#18222f; cursor:pointer; } tr.sel td { background:#24456b; } tr.now td { color:var(--green); }
+  .scroll { max-height:74vh; overflow:auto; }
+  .pad { padding:10px 14px; }
+  .in { color:var(--green); } .out { color:var(--dim); } .warn { color:var(--amber); } .err { color:var(--red); }
+  svg text { fill:var(--dim); font:11px ui-sans-serif,system-ui,sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Passes</h1>
+  <a href="/">&larr; scanner</a> <a href="/review">review</a>
+  <span class="dim" id="station"></span>
+</header>
+<div class="bar">
+  <label class="dim">Objects <select id="preset">
+    <option value="investigate">To investigate (313AA, 313AG, 257D)</option>
+    <option value="known">Everything in the known list</option>
+    <option value="identified">Named by the last Identify run</option>
+    <option value="custom">Custom</option></select></label>
+  <label class="dim" id="customwrap" style="display:none">NORAD numbers or part of a name <input type="text" id="custom" placeholder="67272, 67278 or PROVES"></label>
+  <label class="dim">Next <select id="hours"><option>6</option><option>12</option><option selected>24</option><option>48</option><option>72</option></select> h</label>
+  <label class="dim">Above <input type="number" id="minel" value="5" min="0" max="80" step="1">&deg;</label>
+  <span class="dim">|</span>
+  <label class="dim"><input type="checkbox" id="beamon"> Fixed beam</label>
+  <label class="dim">az <input type="number" id="baz" value="90" min="0" max="360" step="5">&deg;</label>
+  <label class="dim">el <input type="number" id="bel" value="45" min="0" max="90" step="5">&deg;</label>
+  <label class="dim">width <input type="number" id="bw" value="30" min="2" max="180" step="5">&deg;</label>
+  <button id="go">Refresh</button>
+  <span class="dim" id="msg"></span>
+</div>
+<main>
+  <section>
+    <h2>Upcoming passes <span class="dim" id="age" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="scroll"><table id="tbl"></table></div>
+    <div class="pad dim" id="note">Click a pass to see its track across the sky. Rise and set are where the satellite crosses the "Above" elevation, so those two elevations are that value; the peak elevation is the one that varies.</div>
+  </section>
+  <section>
+    <h2 id="ptitle">Sky view</h2>
+    <div class="pad"><svg id="sky" viewBox="0 0 320 320" width="100%" style="max-width:420px"></svg>
+      <div id="pinfo" class="dim mono" style="white-space:pre-wrap"></div></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+let data = null, sel = -1;
+const rad = Math.PI / 180, COMP = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const comp = a => COMP[Math.floor(((a % 360 + 360) % 360) / 22.5 + 0.5) % 16];
+const pt = a => comp(a) + ' ' + Math.round(a);
+const fmtL = d => d.toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false});
+const fmtU = d => d.toISOString().slice(11, 16) + 'Z';
+const fmtLs = d => d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false});
+function eta(ms) {
+  const s = Math.round(ms / 1000), a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60);
+  return (s < 0 ? '' : 'in ') + (h ? h + ' h ' : '') + m + ' min' + (s < 0 ? ' ago' : '');
+}
+function query() {
+  const p = new URLSearchParams();
+  const pr = $('#preset').value;
+  if (pr === 'custom') {
+    const t = $('#custom').value.trim();
+    if (/^[\d,\s]+$/.test(t)) p.set('norad', t); else if (t) p.set('name', t);
+  } else if (data && data.presets && data.presets[pr]) p.set('norad', data.presets[pr].join(','));
+  p.set('hours', $('#hours').value); p.set('min_el', $('#minel').value); p.set('beam_w', $('#bw').value);
+  if ($('#beamon').checked) { p.set('beam_az', $('#baz').value); p.set('beam_el', $('#bel').value); }
+  return p.toString();
+}
+async function load() {
+  $('#msg').textContent = 'Loading…';
+  try {
+    const r = await (await fetch('/api/passes?' + query())).json();
+    if (!r.ok) { $('#msg').innerHTML = '<span class="err">' + r.error + '</span>'; return; }
+    data = r; sel = -1; $('#msg').textContent = '';
+    $('#station').textContent = `station ${r.station.lat.toFixed(2)}, ${r.station.lon.toFixed(2)}` + (r.station.alt != null ? `, ${Math.round(r.station.alt)} m` : '');
+    $('#age').textContent = r.elements_days != null ? `(elements ${r.elements_days} days old)` : '';
+    if (r.missing.length) $('#msg').innerHTML = '<span class="warn">Not in the elements file: ' + r.missing.join(', ') + '</span>';
+    draw();
+  } catch (e) { $('#msg').innerHTML = '<span class="err">' + e + '</span>'; }
+}
+function draw() {
+  if (!data) return;
+  const now = Date.now(), beam = $('#beamon').checked;
+  let h = '<tr><th>Rise (local)</th><th>UTC</th><th>Starts</th><th class="n">Max el</th><th></th><th>Rises &gt; peaks &gt; sets (azimuth)</th><th>Object</th>'
+        + (beam ? '<th>In beam</th>' : '') + '<th>Best fixed beam</th></tr>';
+  data.rows.forEach((r, i) => {
+    const a = new Date(r.rise), b = new Date(r.set), live = a <= now && now <= b;
+    const bm = r.beam ? (r.beam.seconds > 0 ? `<span class="in">${fmtLs(new Date(r.beam.start))} for ${Math.round(r.beam.seconds)} s</span>`
+                                            : `<span class="out">never (closest ${Math.round(r.beam.closest)}&deg;)</span>`) : '';
+    h += `<tr class="row${i === sel ? ' sel' : ''}${live ? ' now' : ''}" data-i="${i}"><td>${fmtL(a)}</td><td class="dim">${fmtU(a)}</td>`
+       + `<td>${live ? 'now' : eta(a - now)}</td><td class="n">${Math.round(r.max_el)}&deg;</td><td>${r.dir}</td>`
+       + `<td class="mono">${r.az.map(pt).join(' &gt; ')}</td><td>${r.label || r.name} <span class="dim">(${r.norad})</span></td>`
+       + (beam ? `<td>${bm}</td>` : '') + `<td class="dim">${r.best ? `az ${r.best.az}&deg; el ${r.best.el}&deg;, ${Math.round(r.best.seconds)} s` : ''}</td></tr>`;
+  });
+  if (!data.rows.length) h += '<tr><td colspan="9" class="dim">No passes in that window.</td></tr>';
+  $('#tbl').innerHTML = h;
+  document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => { sel = +tr.dataset.i; draw(); sky(); });
+  sky();
+}
+function xy(az, el) { const r = 140 * (90 - Math.max(el, 0)) / 90; return [160 + r * Math.sin(az * rad), 160 - r * Math.cos(az * rad)]; }
+function sky() {
+  const svg = $('#sky'); let s = '';
+  s += '<circle cx="160" cy="160" r="140" fill="#10161f" stroke="#2a3649"/>';
+  [30, 60].forEach(e => { const r = 140 * (90 - e) / 90; s += `<circle cx="160" cy="160" r="${r}" fill="none" stroke="#223044" stroke-dasharray="3 3"/><text x="163" y="${160 - r - 2}">${e}&deg;</text>`; });
+  s += '<line x1="160" y1="20" x2="160" y2="300" stroke="#223044"/><line x1="20" y1="160" x2="300" y2="160" stroke="#223044"/>';
+  s += '<text x="156" y="14">N</text><text x="304" y="164">E</text><text x="156" y="316">S</text><text x="8" y="164">W</text>';
+  if ($('#beamon').checked) {                                  // the beam's -3 dB circle on the sky
+    const az0 = +$('#baz').value, el0 = +$('#bel').value, d = +$('#bw').value / 2 * rad, f1 = el0 * rad, pts = [];
+    for (let t = 0; t <= 360; t += 6) {
+      const th = t * rad, f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(th));
+      const l2 = az0 * rad + Math.atan2(Math.sin(th) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
+      pts.push(xy(l2 / rad, Math.max(f2 / rad, 0)).join(','));
+    }
+    s += `<polygon points="${pts.join(' ')}" fill="rgba(63,216,198,.12)" stroke="#3fd8c6"/>`;
+    s += `<circle cx="${xy(az0, el0)[0]}" cy="${xy(az0, el0)[1]}" r="3" fill="#3fd8c6"/>`;
+  }
+  const r = data && data.rows[sel];
+  if (r) {
+    s += `<polyline points="${r.path.map(p => xy(p[0], p[1]).join(',')).join(' ')}" fill="none" stroke="#f2a93b" stroke-width="2"/>`;
+    const f = xy(r.path[0][0], r.path[0][1]), l = xy(r.path[r.path.length - 1][0], r.path[r.path.length - 1][1]), m = xy(r.az[1], r.max_el);
+    s += `<circle cx="${f[0]}" cy="${f[1]}" r="4" fill="#5fd68b"/><circle cx="${l[0]}" cy="${l[1]}" r="4" fill="#ee5d5d"/><circle cx="${m[0]}" cy="${m[1]}" r="3" fill="#fff"/>`;
+    const a = new Date(r.rise), p = new Date(r.peak), b = new Date(r.set);
+    $('#ptitle').textContent = `Sky view: ${r.label || r.name} (${r.norad})`;
+    let t = `rise ${fmtLs(a)}  ${pt(r.az[0])}\npeak ${fmtLs(p)}  ${pt(r.az[1])}  ${Math.round(r.max_el)}°\nset  ${fmtLs(b)}  ${pt(r.az[2])}\n${r.dir === 'ASC' ? 'heading north' : 'heading south'}, ${Math.round((b - a) / 1000)} s above ${data.min_el}°\n(green = rise, red = set, white = peak)`;
+    if (r.beam) t += `\n\nfixed beam az ${$('#baz').value}° el ${$('#bel').value}° width ${data.width}°: ` + (r.beam.seconds > 0 ? `in beam ${fmtLs(new Date(r.beam.start))} to ${fmtLs(new Date(r.beam.end))} (${Math.round(r.beam.seconds)} s)` : `never in beam, closest ${Math.round(r.beam.closest)}°`);
+    if (r.best) t += `\nbest fixed beam for this pass: az ${r.best.az}° el ${r.best.el}°, ${Math.round(r.best.seconds)} s inside`;
+    $('#pinfo').textContent = t;
+  } else { $('#ptitle').textContent = 'Sky view'; $('#pinfo').textContent = 'Click a pass.'; }
+  svg.innerHTML = s;
+}
+$('#preset').onchange = () => { $('#customwrap').style.display = $('#preset').value === 'custom' ? '' : 'none'; load(); };
+['#hours', '#minel', '#beamon', '#baz', '#bel', '#bw'].forEach(i => $(i).onchange = load);
+$('#custom').onkeydown = e => { if (e.key === 'Enter') load(); };
+$('#go').onclick = load;
+load(); setInterval(draw, 30000); setInterval(load, 300000);
+</script>
+</body>
+</html>

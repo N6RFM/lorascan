@@ -38,3 +38,4 @@
 | `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |
 | `test/` | detector, pipeline, classifier, radio and protocol tests; run each file directly, e.g. `python3 test/test_classify.py` (`selftest_decode.py` needs softlora) |
 - `identhint.py`: names a table row from the last Identify run (`identify-last.json`) when the frame has no satellite number; used for the scanner page's "Who (hint)" column.
+- `static/passes.html`: the Passes page (`/passes`); `/api/passes` computes the passes with `passes.predict`.

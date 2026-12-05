@@ -15,6 +15,7 @@ import threading
 import time
 import classify
 import identhint
+import known
 import satnogs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -115,6 +116,11 @@ def make_handler(engine, ident):
             if path == "/review":
                 with open(os.path.join(HERE, "static", "review.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/passes":
+                with open(os.path.join(HERE, "static", "passes.html"), "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/api/passes":
+                return self._passes()
             if path == "/api/log/range":
                 return self._logrange()
             if path.startswith("/api/review/"):
@@ -167,6 +173,81 @@ def make_handler(engine, ident):
                     continue
                 rows.append(d)
             return self._send(200, json.dumps(dict(rows=rows, truncated=trunc, n=len(rows))))
+
+        def _passes(self):
+            """Upcoming passes of chosen objects over the station, for the Passes page (static/passes.html)."""
+            import passes as P
+            from datetime import timedelta, timezone
+            from urllib.parse import parse_qs, urlparse
+            q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            path = ident.get("elements")
+            if not path or ident.get("lat") is None or ident.get("lon") is None:
+                return self._send(200, json.dumps(dict(ok=False, error="Start the scanner with --elements, --lat and --lon: "
+                                                                        "pass times need the orbital elements and your position.")))
+            try:
+                from skyfield.api import load, wgs84
+                from retune_scheduler import load_elements
+                mt = os.path.getmtime(path)
+                hit = _ELEMS.get(path)
+                if not hit or hit[0] != mt:
+                    ts = load.timescale()
+                    hit = (mt, load_elements(path, ts), ts)
+                    _ELEMS[path] = hit
+                allsats, ts = hit[1], hit[2]
+                hours = max(1.0, min(float(q.get("hours", 24)), 72.0))
+                min_el = max(0.0, min(float(q.get("min_el", 5)), 80.0))
+                width = max(2.0, min(float(q.get("beam_w", 30)), 180.0))
+                beam = None
+                if q.get("beam_az") not in (None, "") and q.get("beam_el") not in (None, ""):
+                    beam = (float(q["beam_az"]), float(q["beam_el"]))
+            except (ValueError, OSError) as e:
+                return self._send(200, json.dumps(dict(ok=False, error=f"{type(e).__name__}: {e}")))
+            known.ensure()
+            labels = {}
+            for e in known.KNOWN:
+                head = (e.get("note") or "").split(":")[0].strip()
+                for n in e.get("norad", []):
+                    labels.setdefault(int(n), head)
+            named = set()
+            try:
+                with open(identify_json_path(engine)) as f:
+                    named = {int(g["norad"]) for g in json.load(f)}
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            presets = dict(investigate=[67272, 67278, 101391], known=sorted(labels), identified=sorted(named))
+            want = set()
+            for tok in (q.get("norad") or "").replace(" ", "").split(","):
+                if tok.isdigit():
+                    want.add(int(tok))
+            name = (q.get("name") or "").strip().lower()
+            if name:
+                want |= {n for n, sat in allsats.items() if name in (sat.name or "").lower()}
+            if not want:
+                want = set(presets["investigate"])
+            sats = {n: allsats[n] for n in want if n in allsats}
+            missing = sorted(want - set(sats))
+            me = wgs84.latlon(ident["lat"], ident["lon"], ident.get("alt") or 0.0)
+            now = datetime.now(timezone.utc)
+            step = 10.0
+            rows = []
+            for r in P.predict(sats, me, now - timedelta(minutes=10), hours, min_el, step_s=step, ts=ts):
+                if r["set"] < now:
+                    continue                                       # already over
+                d = dict(norad=r["norad"], name=r["name"], label=labels.get(r["norad"], ""),
+                         rise=r["rise"].isoformat(), peak=r["peak"].isoformat(), set=r["set"].isoformat(),
+                         max_el=round(r["max_el"], 1), az=[round(x, 1) for x in r["az"]], dir=r["dir"],
+                         age_days=round(r["age_days"], 1), path=r["path"], step=step,
+                         best=P.best_pointing(r["path"], step, width))
+                if beam:
+                    w = P.beam_window(r["path"], step, beam[0], beam[1], width)
+                    if w["first"] is not None:
+                        w["start"] = (r["rise"] + timedelta(seconds=w["first"] * step)).isoformat()
+                        w["end"] = (r["rise"] + timedelta(seconds=w["last"] * step)).isoformat()
+                    d["beam"] = w
+                rows.append(d)
+            return self._send(200, json.dumps(dict(ok=True, now=now.isoformat(), station=dict(lat=ident["lat"], lon=ident["lon"], alt=ident.get("alt")),
+                                                   elements_days=max([r["age_days"] for r in rows], default=None),
+                                                   rows=rows, missing=missing, presets=presets, width=width, min_el=min_el, hours=hours)))
 
         def _review(self, path):
             import review
@@ -261,6 +342,9 @@ def make_handler(engine, ident):
             self._send(404, json.dumps({"error": "not found"}))
 
     return Handler
+
+
+_ELEMS = {}            # elements path -> (mtime, {norad: EarthSatellite}, timescale), reloaded when the file changes
 
 
 def identify_json_path(engine):
