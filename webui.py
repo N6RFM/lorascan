@@ -39,14 +39,19 @@ def sniff_kind(data):
     return "tle"
 
 
+def default_elements_path(engine):
+    """Where the elements go when the scanner was started without --elements: active.json next to the log."""
+    return os.path.join(os.path.dirname(os.path.abspath(engine.cfg.log_path)), "active.json")
+
+
 def install_elements(engine, ident, data):
-    """Check an elements download or upload, then replace the file the scanner was started with (old one kept as .bak)."""
-    path = ident.get("elements")
-    if not path:
-        return dict(ok=False, text="Start the scanner with --elements <file> so there is a file to update.")
+    """Check an elements download or upload, then replace the file the scanner was started with (old one kept as .bak).
+    Without --elements the file is active.json next to the log, and the scanner uses it from then on for the Passes page
+    and Identify (the live scan itself needs --elements at start)."""
+    path = ident.get("elements") or default_elements_path(engine)
     want = elements_kind(path)
     if sniff_kind(data) != want:
-        return dict(ok=False, text=f"That file is not {want.upper()} data, but the scanner was started with {path}. "
+        return dict(ok=False, text=f"That file is not {want.upper()} data, but the elements file is {path}. "
                                    f"Give it a {want} file (CelesTrak: GROUP=active&FORMAT={want}).")
     suffix = {"json": ".json", "csv": ".csv", "tle": ".txt"}[want]
     d = os.path.dirname(os.path.abspath(path))
@@ -59,9 +64,11 @@ def install_elements(engine, ident, data):
         n = len(load_elements(tmp, load.timescale()))
         if n < 1:
             raise ValueError("no usable objects in the file")
-        if os.path.exists(path):
+        had = os.path.exists(path)
+        if had:
             os.replace(path, path + ".bak")
         os.replace(tmp, path)
+        ident["elements"] = path
     except Exception as e:                      # noqa: BLE001
         with contextlib.suppress(OSError):
             os.unlink(tmp)
@@ -70,7 +77,7 @@ def install_elements(engine, ident, data):
     with contextlib.suppress(Exception):
         classify._tianqi.reload()
     st = engine.elements_state()
-    return dict(ok=True, n=n, text=f"Elements installed: {n} objects in {path} (old copy kept as {path}.bak). "
+    return dict(ok=True, n=n, text=f"Elements installed: {n} objects in {path}" + (f" (old copy kept as {path}.bak). " if had else ". ")
                                    + (st["text"] if st else ""))
 
 
@@ -181,9 +188,12 @@ def make_handler(engine, ident):
             from urllib.parse import parse_qs, urlparse
             q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
             path = ident.get("elements")
+            if not path and os.path.exists(default_elements_path(engine)):
+                path = default_elements_path(engine)
             if not path or ident.get("lat") is None or ident.get("lon") is None:
-                return self._send(200, json.dumps(dict(ok=False, error="Start the scanner with --elements, --lat and --lon: "
-                                                                        "pass times need the orbital elements and your position.")))
+                why = ("Pass times need your position: start the scanner with --lat and --lon." if ident.get("lat") is None or ident.get("lon") is None
+                       else "No orbital elements yet: use Update elements to download them from CelesTrak.")
+                return self._send(200, json.dumps(dict(ok=False, error=why)))
             try:
                 from skyfield.api import load, wgs84
                 from retune_scheduler import load_elements
@@ -245,7 +255,7 @@ def make_handler(engine, ident):
                         w["end"] = (r["rise"] + timedelta(seconds=w["last"] * step)).isoformat()
                     d["beam"] = w
                 rows.append(d)
-            return self._send(200, json.dumps(dict(ok=True, now=now.isoformat(), station=dict(lat=ident["lat"], lon=ident["lon"], alt=ident.get("alt")),
+            return self._send(200, json.dumps(dict(ok=True, now=now.isoformat(), file_age_days=round((time.time() - mt) / 86400.0, 1), station=dict(lat=ident["lat"], lon=ident["lon"], alt=ident.get("alt")),
                                                    elements_days=max([r["age_days"] for r in rows], default=None),
                                                    rows=rows, missing=missing, presets=presets, width=width, min_el=min_el, hours=hours)))
 
@@ -329,10 +339,8 @@ def make_handler(engine, ident):
                     return self._send(200, json.dumps(dict(ok=False, text="Not confirmed.")))
                 return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"), body.get("only"), body.get("force"))))
             if path == "/api/elements/refresh":
-                if not ident.get("elements"):
-                    return self._send(200, json.dumps(install_elements(engine, ident, b"")))
                 try:
-                    data = fetch_celestrak(elements_kind(ident["elements"]))
+                    data = fetch_celestrak(elements_kind(ident.get("elements") or default_elements_path(engine)))
                 except Exception as e:                      # noqa: BLE001
                     return self._send(200, json.dumps(dict(ok=False, text=f"Download from CelesTrak failed: "
                                                            f"{type(e).__name__}: {e}. Upload a file instead.")))

@@ -56,6 +56,10 @@
   <label class="dim">el <input type="number" id="bel" value="45" min="0" max="90" step="5">&deg;</label>
   <label class="dim">width <input type="number" id="bw" value="30" min="2" max="180" step="5">&deg;</label>
   <button id="go">Refresh</button>
+  <span class="dim">|</span>
+  <button id="elem-update" title="Download the CelesTrak active catalog (needs this computer to reach celestrak.org) and use it for the predictions">Update elements</button>
+  <button id="elem-upload" title="Use an elements file from your computer (CelesTrak JSON, CSV or TLE text)">Upload elements…</button>
+  <input type="file" id="elem-file" style="display:none">
   <span class="dim" id="msg"></span>
 </div>
 <main>
@@ -101,7 +105,7 @@ async function load() {
     if (!r.ok) { $('#msg').innerHTML = '<span class="err">' + r.error + '</span>'; return; }
     data = r; sel = -1; $('#msg').textContent = '';
     $('#station').textContent = `station ${r.station.lat.toFixed(2)}, ${r.station.lon.toFixed(2)}` + (r.station.alt != null ? `, ${Math.round(r.station.alt)} m` : '');
-    $('#age').textContent = r.elements_days != null ? `(elements ${r.elements_days} days old)` : '';
+    $('#age').textContent = r.file_age_days != null ? `(elements file ${r.file_age_days} days old; orbit epochs ${r.elements_days != null ? r.elements_days + ' days' : '?'})` : '';
     if (r.missing.length) $('#msg').innerHTML = '<span class="warn">Not in the elements file: ' + r.missing.join(', ') + '</span>';
     draw();
   } catch (e) { $('#msg').innerHTML = '<span class="err">' + e + '</span>'; }
@@ -160,6 +164,14 @@ $('#preset').onchange = () => { $('#customwrap').style.display = $('#preset').va
 ['#hours', '#minel', '#beamon', '#baz', '#bel', '#bw'].forEach(i => $(i).onchange = load);
 $('#custom').onkeydown = e => { if (e.key === 'Enter') load(); };
 $('#go').onclick = load;
+function elemMsg(r) { $('#msg').textContent = r.text; $('#msg').style.color = r.ok ? '' : '#f5b1b1'; }
+$('#elem-update').onclick = async e => { const b = e.target; b.disabled = true; elemMsg({ok: true, text: 'Downloading from CelesTrak…'});
+  try { const r = await (await fetch('/api/elements/refresh', {method: 'POST'})).json(); elemMsg(r); if (r.ok) await load(), elemMsg(r); }
+  catch (x) { elemMsg({ok: false, text: 'Request failed: ' + x}); } b.disabled = false; };
+$('#elem-upload').onclick = () => $('#elem-file').click();
+$('#elem-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; elemMsg({ok: true, text: `Uploading ${f.name}…`});
+  try { const r = await (await fetch('/api/elements/upload', {method: 'POST', headers: {'X-Filename': f.name}, body: f})).json(); elemMsg(r); if (r.ok) await load(), elemMsg(r); }
+  catch (x) { elemMsg({ok: false, text: 'Upload failed: ' + x}); } e.target.value = ''; };
 load(); setInterval(draw, 30000); setInterval(load, 300000);
 </script>
 </body>
