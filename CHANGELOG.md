@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- New `tools/crctriage.py`: are the CRC-bad frames really bad? For each saved IQ snippet (selected by carrier with `--mhz`, or by time with `--since`/`--until`) it decodes with LDRO off and forced on, as the detected SF/BW and as narrower same-slope aliases, with both sync algorithms and optionally a clock-error grid (`--ppm`), and prints a verdict: RESCUED (and by which setting), HEADER OK BUT CRC BAD EVERYWHERE (with the header's length/CR and the CRC sent against the CRC computed) or NO HEADER. The live decoder only tried LDRO for SF10 and up.
+- Live decoder: a frame whose header decodes but whose CRC fails is now retried with small clock corrections (up to ±80 ppm, both sync algorithms). It is kept only if the CRC then checks out, and the note says "CRC ok after a -10 ppm clock correction". Found with crctriage: a genuine packet at 437.0044 MHz was lost to a transmitter clock 10 ppm off. Switch off with the `ppm: False` decode option.
+
+- `tools/crctriage.py` reworked: it reads the detection log (`--log`) and by default triages only the snippets the scanner failed on (`--all` for the rest), tries the clock grid by default (`--no-ppm` to skip), prints two lines per snippet plus a summary table (`--verbose` for every variant), flags headers that claim no CRC as likely false, and `--out FILE` writes the rescued frames in log format. Fixed the "as as detected" wording.
+
+- New `tools/crctriage.py`: are the CRC-bad frames really bad? For each saved IQ snippet (selected by carrier with `--mhz`, or by time with `--since`/`--until`) it decodes with LDRO off and forced on, as the detected SF/BW and as narrower same-slope aliases, with both sync algorithms and a clock-error grid, and prints a verdict: RESCUED (and by which setting), HEADER OK BUT CRC BAD EVERYWHERE (with the header's length/CR and the CRC sent against the CRC computed) or NO HEADER. The live decoder only tried LDRO for SF10 and up.
 
 - Scanner page: **Load from log…** (Detections header) brings back detections for a time range, after a restart or any time. Pick From / To in UTC (or last 1 h, 6 h, 24 h, today), optionally CRC ok only, and Load: the table is replaced by what the log holds for that time, including the archives made by "Reset log". Loaded rows have a blue edge; counters and live detections are unaffected. A restart never deleted the log, only the on-screen table and counters. Behind it: `/api/log/range`.
 
