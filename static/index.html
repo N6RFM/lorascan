@@ -137,7 +137,7 @@
     </section>
 
     <section id="detail-sec" style="display:none">
-      <h2><span>Detail</span><span class="dim" id="detail-id"></span></h2>
+      <h2><span>Detail <span class="dim" id="detail-id"></span></span><button id="detail-close" title="Close this panel (Esc)">Close ✕</button></h2>
       <pre id="detail"></pre>
     </section>
   </div>
@@ -339,10 +339,17 @@ function updCount() {
   $('#dcount').textContent = hideBad ? `${dets.size - nbad} shown, ${nbad} hidden` : `${dets.size} shown`;
 }
 function select(id) {
+  if (selected === id && $('#detail-sec').style.display !== 'none') { closeDetail(); return; }   // click the open row again to close
   selected = id;
   document.querySelectorAll('#dets tr').forEach(t => t.classList.toggle('sel', +t.dataset.id === id));
   showDetail(dets.get(id));
 }
+function closeDetail() {
+  selected = null; $('#detail-sec').style.display = 'none';
+  document.querySelectorAll('#dets tr.sel').forEach(t => t.classList.remove('sel'));
+}
+$('#detail-close').onclick = closeDetail;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 function showDetail(d) {
   $('#detail-sec').style.display = ''; $('#detail-id').textContent = '#' + d.id;
   const o = Object.assign({}, d); delete o.air_s;
