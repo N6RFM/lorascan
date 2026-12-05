@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.6.1 (2026-12-05)
+
+- Scanner page: Copy report and Load are styled like the other buttons (they stayed green).
 - Scanner page: clicking a row scrolls the detail pane (with the hex) into view and the selected row is highlighted more clearly; this was the cause of rows "not responding" when the pane opened below the visible part of the page.
 - Scanner page: the chosen quick range (last 1 h / 6 h / 24 h / today) in "Load from log" is highlighted until you press Load (or edit the times by hand), then it reverts; the Load button is now styled like the other buttons.
 - Review page: a **Clear** button next to Copy CSV empties the satellite pane and unselects the satellite.
