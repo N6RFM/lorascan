@@ -1,0 +1,65 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""Identify summary grading, and installing an elements file from the web UI."""
+import os
+import shutil
+import sys
+import tempfile
+import types
+from datetime import datetime, timezone
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import identify as I   # noqa: E402
+import webui           # noqa: E402
+
+T0 = datetime(2026, 12, 3, 22, 4, tzinfo=timezone.utc)
+
+
+def grp(n, sf=8, bw=62500, f=437.16e6):
+    return [dict(sf=sf, bw=bw, f_hz=f, _t=T0) for _ in range(n)]
+
+
+def row(name, norad, rms, span=2000.0, A=437.1612e6):
+    return dict(name=name, norad=norad, rms=rms, span=span, A=A, min_el=5, max_el=40)
+
+
+assert I.grade(grp(6), [row("A", 1, 6.7), row("B", 2, 168)]) == "identified"
+assert I.grade(grp(4), [row("A", 1, 99.5), row("B", 2, 354.8)]) == "probable"
+assert I.grade(grp(8), [row("A", 1, 136.8), row("B", 2, 182.3)]) == "ambiguous"
+assert I.grade(grp(1), [row("A", 1, 0.0)]) == "single"
+assert I.grade(grp(5, 10, 125000, 400.27e6), [row("A", 1, 5.0), row("B", 2, 500)]) == "tianqi"
+assert I.grade(grp(3), [row("A", 1, 5.0, span=10), row("B", 2, 500)]) == "ambiguous"   # no Doppler span
+assert I.grade(grp(3), []) == "nofit"
+
+res = []
+for rows_, n, g in [([row("2025-155G", 64882, 6.7), row("S", 5, 168)], 6, "identified"),
+                    ([row("2025-155G", 64882, 5.0), row("S", 5, 108)], 3, "identified"),
+                    ([row("STARLINK-1", 9, 136.8), row("STARLINK-2", 8, 182)], 8, "ambiguous"),
+                    ([row("LES-5", 2866, 0.0)], 1, "single")]:
+    res.append(dict(rows=rows_, n=n, sf=8, bw=62500, t0=T0, t1=T0, fmid=437.16e6, grade=g))
+res.append(dict(rows=[], n=5, sf=10, bw=125000, t0=T0, t1=T0, fmid=400.27e6, grade="tianqi"))
+txt = I.summarize(res, 23, 16928)
+assert "2025-155G" in txt and "2 " in txt.split("2025-155G")[1].split("\n")[0]      # two passes merged into one row
+assert "STARLINK-1" in txt.split("WORTH A LOOK")[1] and "1 groups with a single frame" in txt
+assert "1 Tianqi groups" in txt
+print(txt)
+
+# elements install: right kind replaces the file and keeps a backup, wrong kind is refused
+d = tempfile.mkdtemp()
+dst = os.path.join(d, "elements.txt")
+shutil.copy(os.path.join(ROOT, "test", "cat.tle"), dst)
+eng = types.SimpleNamespace(_elem_cache=(1.0, "x"), elements_state=lambda: dict(text="age ok"))
+ident = dict(elements=dst)
+new = open(os.path.join(ROOT, "test", "cat.tle"), "rb").read()
+r = webui.install_elements(eng, ident, new)
+assert r["ok"] and r["n"] >= 1 and os.path.exists(dst + ".bak") and eng._elem_cache == (0.0, None), r
+r = webui.install_elements(eng, ident, b'[{"OBJECT_NAME":"X"}]')
+assert not r["ok"] and "not TLE" in r["text"], r
+r = webui.install_elements(eng, ident, b"garbage that is not tle\nat all\nreally")
+assert not r["ok"], r
+assert open(dst, "rb").read() == new                        # a refused file never replaces the good one
+assert not [f for f in os.listdir(d) if f.startswith(".elements-")]   # temp files cleaned up
+assert not webui.install_elements(eng, dict(elements=None), new)["ok"]
+shutil.rmtree(d)
+print("identify summary / elements OK")

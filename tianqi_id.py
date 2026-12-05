@@ -38,6 +38,11 @@ class Tianqi:
         self.seen = set()
         self.suspect = 0
 
+    def reload(self):
+        """Forget the loaded catalog (after the elements file was replaced); frames learnt so far are kept."""
+        with self._lock:
+            self._tq = None
+
     # ---- orbital part ----
     def _load(self):
         if self._tq is not None:

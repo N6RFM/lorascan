@@ -6,6 +6,8 @@ import io
 import json
 import os
 import queue
+import tempfile
+import urllib.request
 import subprocess
 import sys
 import threading
@@ -14,6 +16,64 @@ import classify
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SUMMARY_MARK = "=== SUMMARY ==="
+CELESTRAK = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=%s"
+MAX_ELEMENTS_BYTES = 64 * 1024 * 1024
+
+
+def elements_kind(path):
+    low = path.lower()
+    return "json" if low.endswith(".json") else "csv" if low.endswith(".csv") else "tle"
+
+
+def sniff_kind(data):
+    head = data.lstrip()[:400]
+    if head[:1] in (b"[", b"{"):
+        return "json"
+    if b"OBJECT_NAME" in head and b"," in head:
+        return "csv"
+    return "tle"
+
+
+def install_elements(engine, ident, data):
+    """Check an elements download or upload, then replace the file the scanner was started with (old one kept as .bak)."""
+    path = ident.get("elements")
+    if not path:
+        return dict(ok=False, text="Start the scanner with --elements <file> so there is a file to update.")
+    want = elements_kind(path)
+    if sniff_kind(data) != want:
+        return dict(ok=False, text=f"That file is not {want.upper()} data, but the scanner was started with {path}. "
+                                   f"Give it a {want} file (CelesTrak: GROUP=active&FORMAT={want}).")
+    suffix = {"json": ".json", "csv": ".csv", "tle": ".txt"}[want]
+    d = os.path.dirname(os.path.abspath(path))
+    with tempfile.NamedTemporaryFile(dir=d, suffix=suffix, prefix=".elements-", delete=False) as f:
+        f.write(data)
+        tmp = f.name
+    try:
+        from skyfield.api import load
+        from retune_scheduler import load_elements
+        n = len(load_elements(tmp, load.timescale()))
+        if n < 1:
+            raise ValueError("no usable objects in the file")
+        if os.path.exists(path):
+            os.replace(path, path + ".bak")
+        os.replace(tmp, path)
+    except Exception as e:                      # noqa: BLE001
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        return dict(ok=False, text=f"Not installed, the file could not be read: {type(e).__name__}: {e}")
+    engine._elem_cache = (0.0, None)            # re-assess the age at the next status
+    with contextlib.suppress(Exception):
+        classify._tianqi.reload()
+    st = engine.elements_state()
+    return dict(ok=True, n=n, text=f"Elements installed: {n} objects in {path} (old copy kept as {path}.bak). "
+                                   + (st["text"] if st else ""))
+
+
+def fetch_celestrak(kind):
+    req = urllib.request.Request(CELESTRAK % kind, headers={"User-Agent": "lorascan"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read(MAX_ELEMENTS_BYTES + 1)
 
 
 def make_handler(engine, ident):
@@ -92,7 +152,14 @@ def make_handler(engine, ident):
 
         def do_POST(self):
             path = self.path.split("?")[0]
-            body = self._body()
+            if path == "/api/elements/upload":
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > MAX_ELEMENTS_BYTES:
+                    return self._send(200, json.dumps(dict(ok=False, text="File too large (limit 64 MB).")))
+                self._raw_body = self.rfile.read(n)
+                body = {}
+            else:
+                body = self._body()
             if path == "/api/control":
                 if body.get("mode") == "lock":
                     engine.set_mode("lock", body.get("idx", 0))
@@ -104,6 +171,17 @@ def make_handler(engine, ident):
                 return self._send(200, json.dumps({"ok": True, "archived": arch}))
             if path == "/api/identify":
                 return self._send(200, json.dumps(job.start(engine, ident)))
+            if path == "/api/elements/refresh":
+                if not ident.get("elements"):
+                    return self._send(200, json.dumps(install_elements(engine, ident, b"")))
+                try:
+                    data = fetch_celestrak(elements_kind(ident["elements"]))
+                except Exception as e:                      # noqa: BLE001
+                    return self._send(200, json.dumps(dict(ok=False, text=f"Download from CelesTrak failed: "
+                                                           f"{type(e).__name__}: {e}. Upload a file instead.")))
+                return self._send(200, json.dumps(install_elements(engine, ident, data)))
+            if path == "/api/elements/upload":
+                return self._send(200, json.dumps(install_elements(engine, ident, self._raw_body)))
             self._send(404, json.dumps({"error": "not found"}))
 
     return Handler
@@ -149,8 +227,10 @@ class IdentJob:
 
     def status(self):
         running = self.proc is not None and self.proc.poll() is None
+        detail, _, summary = self.text.partition(SUMMARY_MARK + "\n")
         return dict(running=running, elapsed=round(time.time() - self.t0, 1) if self.t0 else 0,
-                    text=self.text, ok=(self.rc in (0, None)), started=self.proc is not None or self.rc is not None)
+                    text=self.text, detail=detail.strip("\n"), summary=summary.strip("\n"),
+                    ok=(self.rc in (0, None)), started=self.proc is not None or self.rc is not None)
 
     def get(self):
         with self.lock:
@@ -162,7 +242,7 @@ def make_report(engine, ident, with_identify=False):
     ident_text = None
     if with_identify:
         r = run_identify(engine, ident)
-        ident_text = r["text"]
+        ident_text = r["text"].partition(SUMMARY_MARK + "\n")[2] or r["text"]
     return classify.build_report(rows, status=dict(engine.status(), source=engine.src.describe()),
                                  identify_text=ident_text)
 
