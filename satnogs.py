@@ -250,18 +250,23 @@ def alt_choices(batches):
 
 
 def preview_text(batches, callsign, lat, lon, identify_json=None):
-    ok = [b for b in batches if b["ok"] and b["frames"]]
+    ok = [b for b in batches if b["ok"] and (b["frames"] or b["skipped"])]
     held = [b for b in batches if not b["ok"]]
     n = sum(len(b["frames"]) for b in ok)
+    done = sum(b["skipped"] for b in ok)
     lo, la = fmt_lonlat(lat, lon)
     L = []
     if ok:
-        L += [f"Ready to send {n} frame(s) from {len(ok)} satellite(s) to db.satnogs.org as {callsign} at {la} {lo}.",
-              "Each satellite was looked up in the SatNOGS DB first; the id shown is the one the DB files frames under.", "",
-              f"  {'identified as':<22}{'SatNOGS entry':<26}{'id sent':>8}  {'new':>4}  {'sent before':>11}  how / note"]
+        if n:
+            L += [f"{n} new frame(s) from {sum(1 for b in ok if b['frames'])} satellite(s) are ready to send to db.satnogs.org "
+                  f"as {callsign} at {la} {lo}." + (f" {done} frame(s) were uploaded earlier and are skipped." if done else "")]
+        else:
+            L += [f"Nothing new to send: all {done} frame(s) from {len(ok)} satellite(s) were uploaded earlier."]
+        L += ["Each satellite was looked up in the SatNOGS DB first; the id shown is the one the DB files frames under.", "",
+              f"  {'identified as':<22}{'SatNOGS entry':<26}{'id sent':>8}  {'to send':>7}  {'uploaded':>8}  how / note"]
         for b in ok:
-            L.append(f"  {b['name'][:21]:<22}{(b['db_name'] or '?')[:25]:<26}{b['norad']:>8}  {len(b['frames']):>4}  "
-                     f"{b['skipped']:>11}  {b['how']}" + (f"; {b['note']}" if b["note"] else ""))
+            L.append(f"  {b['name'][:21]:<22}{(b['db_name'] or '?')[:25]:<26}{b['norad']:>8}  {len(b['frames']):>7}  "
+                     f"{b['skipped']:>8}  {b['how']}" + (f"; {b['note']}" if b["note"] else ""))
     elif not held:
         if not (identify_json and os.path.exists(identify_json)):
             why = "no Identify result saved yet: press Identify (or Report + identify) first, its result is what gets uploaded"

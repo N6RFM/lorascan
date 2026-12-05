@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SatNOGS upload panel: after an upload the preview refreshes itself (it used to keep showing the old "new" counts), the columns are "to send" and "uploaded" instead of "new" and "sent before", and when every frame has already gone it says "Nothing new to send: all N frames ... were uploaded earlier" instead of the unrelated "no positively identified satellites" message.
+
 ## 0.3.1 (2026-12-05)
 
 - SatNOGS DB upload panel: Copy and Clear buttons. A satellite the DB files under a different id than its NORAD number (a temporary entry that follows no NORAD number, found by name) is held back as before, but the preview now offers a checkbox to upload it there; it only goes when you tick it. Entries that follow another NORAD number or several matches are never offered.

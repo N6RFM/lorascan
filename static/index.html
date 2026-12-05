@@ -494,17 +494,19 @@ async function snInit() {
 }
 snInit();
 $('#sn-call').oninput = () => { try { localStorage.setItem('lorascan.callsign', snCall()); } catch (e) { /* ignore */ } $('#sn-go').style.display = 'none'; };
-$('#sn-preview').onclick = async () => {
-  snMsg('Checking what is ready…'); $('#sn-go').style.display = 'none';
+async function snPreview(keepMsg) {
+  if (!keepMsg) snMsg('Checking what is ready…');
+  $('#sn-go').style.display = 'none';
   const r = await post('/api/satnogs/preview', {callsign: snCall()});
-  const o = $('#sn-out'); snMsg(r.ok ? '' : r.text, !r.ok);
+  const o = $('#sn-out'); if (!keepMsg || !r.ok) snMsg(r.ok ? '' : r.text, !r.ok);
   o.style.display = r.ok ? '' : 'none'; o.textContent = r.ok ? r.text : '';
   snBase = r.ok ? r.n : 0; snShowAlts(r.ok ? r.alts : []); snButton();
-};
+}
+$('#sn-preview').onclick = () => snPreview(false);
 async function snPoll() {
   const s = await (await fetch('/api/satnogs')).json();
   snMsg(s.running ? `Uploading… ${s.sent + s.failed} of ${s.total}` : s.text + (s.errors.length ? '  First errors: ' + s.errors.join(' | ') : ''), s.failed > 0);
-  if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; $('#sn-preview').disabled = false; }
+  if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; $('#sn-preview').disabled = false; snPreview(true); }
 }
 $('#sn-go').onclick = async () => {
   $('#sn-go').style.display = 'none'; $('#sn-preview').disabled = true;
