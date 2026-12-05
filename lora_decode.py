@@ -114,6 +114,34 @@ def _try(y, sf, bw, f_est, opts, algs, tried, label):
     return best, ((best[4], best[5]) if best else None)
 
 
+PPM_GRID = (-10, 10, -20, 20, -40, 40, -80, 80)
+
+
+def retime(y, ppm):
+    """Stretch the snippet's time axis by `ppm` parts per million (a transmitter whose symbol clock is a little off)."""
+    if not ppm:
+        return y
+    from scipy.interpolate import CubicSpline
+    n = np.arange(len(y))
+    return CubicSpline(n, y)(np.clip(n * (1.0 + ppm * 1e-6), 0, n[-1])).astype(np.complex64)
+
+
+def try_ppm(y, sf, bw, f_est, opts, tried):
+    """The header decoded but the CRC failed: retry with small clock corrections.  A frame counts only if the CRC is
+    then valid.  Returns (best, ppm) or (None, None)."""
+    for ppm in PPM_GRID:
+        try:
+            z = retime(y, ppm)
+        except Exception:                                   # noqa: BLE001
+            return None, None
+        best, _ = _try(z, sf, bw, f_est, opts, [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")], [], None)
+        if best is not None and best[0].crc_valid:
+            tried.append(f"{ppm:+d} ppm: CRC ok")
+            return best, ppm
+    tried.append("clock grid: CRC still bad")
+    return None, None
+
+
 def decode(iq, fs, slice_center, f_est, sf, bw, opts):
     """Returns a dict; never raises."""
     t0 = time.time()
@@ -159,6 +187,10 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
         if b3 is not None and b3[0].crc_valid:
             best, used = b3, (sf, bw)
             out["ldro"] = True
+    if best is not None and not best[0].crc_valid and used == (sf, bw) and opts.get("ppm", True):
+        b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"])      # header fine, CRC bad: a clock a little off?
+        if b4 is not None:
+            best, out["ppm"] = b4, ppm
     bw = used[1]
     out["ms"] = int((time.time() - t0) * 1000)
     if best is None:

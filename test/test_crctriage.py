@@ -35,7 +35,7 @@ assert [v[:3] for v in T.variants(8, 62500)] == [(8, 62500, "as detected"), (6, 
 # 1. only LDRO forced on gives a valid CRC
 rows = run(lambda z, sf, bw, f0, alg, ldro: (pk(bool(ldro)), alg, 8, "hard", sf, bw))
 code, text = T.verdict(rows)
-assert code == "rescued" and "LDRO forced on" in text and "as detected" in text, text
+assert code == "rescued" and "LDRO forced on" in text and "as detected" in text and "as as" not in text, text
 # 2. only the narrower alias works, with LDRO off
 rows = run(lambda z, sf, bw, f0, alg, ldro: (pk(sf == 6 and not ldro), alg, 8, "hard", sf, bw))
 code, text = T.verdict(rows)
@@ -43,7 +43,13 @@ assert code == "rescued" and "alias SF6/31.25k" in text and "LDRO off" in text, 
 # 3. a header decodes everywhere but the CRC never matches
 rows = run(lambda z, sf, bw, f0, alg, ldro: (pk(False), alg, 8, "hard", sf, bw))
 code, text = T.verdict(rows)
-assert code == "crcbad" and "header says 12 bytes" in text and "CRC sent abcd" in text and "noise, interference or clock drift" in text, text
+assert code == "crcbad" and "header says 12 bytes" in text and "CRC sent abcd" in text and "noise or interference" in text, text
+# 3b. a header that claims "no CRC" is noise that passed the header check
+def nocrc(z, sf, bw, f0, alg, ldro):
+    p = pk(False, 194); p.header_info = dict(payload_len=194, has_crc=False, cr=3, mode="explicit")
+    return (p, alg, 8, "hard", sf, bw)
+code, text = T.verdict(run(nocrc))
+assert code == "falsehdr" and "no CRC" in text, text
 # 4. nothing decodes
 code, text = T.verdict(run(lambda *a: None))
 assert code == "nohdr" and "NO HEADER" in text
@@ -63,6 +69,19 @@ for name, f in (("det_0001_20261205T162407_SF8_BW62500", 436.0705e6), ("det_0002
 assert len(T.select([d])) == 3 and len(T.select([d], mhz=(435.9, 437.1))) == 2
 assert len(T.select([d], since=T._utc("2026-12-05 16:30"))) == 1 and len(T.select([d], until=T._utc("2026-12-05 00:00"))) == 1
 
+# how the scanner saw each snippet, from the detection log
+import datetime as dt                                       # noqa: E402
+logp = os.path.join(d, "det.jsonl")
+open(logp, "w").write("\n".join(json.dumps(r) for r in (
+    dict(t="2026-12-05T16:24:07.300Z", f_hz=436.0705e6, state="crc_bad", note=None),
+    dict(t="2026-12-05T16:36:32.314Z", f_hz=437.0044e6, state="decoded", note="x"))) + "\nnot json\n")
+st = T.live_states(logp)
+assert len(st) == 2
+assert T.live_of(st, dt.datetime(2026, 12, 5, 16, 24, 7, tzinfo=dt.timezone.utc), 436.0706e6)[2] == "crc_bad"
+assert T.live_of(st, dt.datetime(2026, 12, 5, 16, 24, 7, tzinfo=dt.timezone.utc), 437.5e6) is None          # other carrier
+assert T.live_of(st, dt.datetime(2026, 12, 5, 12, 0, 0, tzinfo=dt.timezone.utc), 436.0705e6) is None       # other time
+assert T.live_of(st, None, 1.0) is None
+
 # the real decoder on noise: no header anywhere
 try:
     import softlora                                         # noqa: F401
@@ -71,8 +90,12 @@ except ImportError:
     sys.exit(0)
 rng = np.random.default_rng(1)
 np.save(os.path.join(d, "det_0002_20261205T163632_SF8_BW62500.npy"), (rng.normal(size=2048) + 1j * rng.normal(size=2048)).astype(np.complex64))
-out = subprocess.run([sys.executable, os.path.join(HERE, "tools", "crctriage.py"), d, "--mhz", "437.0", "437.1", "--verbose"],
-                     capture_output=True, text=True)
+run_cli = lambda *a: subprocess.run([sys.executable, os.path.join(HERE, "tools", "crctriage.py"), d, *a], capture_output=True, text=True)
+out = run_cli("--mhz", "437.0", "437.1", "--verbose", "--log", os.path.join(d, "none.jsonl"))
 assert out.returncode == 0, out.stderr
-assert "1 snippet(s)" in out.stdout and "NO HEADER" in out.stdout and "alias SF6/31.25k" in out.stdout and "summary: 1 nohdr" in out.stdout, out.stdout
+assert "1 snippet(s)" in out.stdout and "NO HEADER" in out.stdout and "alias SF6/31.25k" in out.stdout and "1 no header at all" in out.stdout, out.stdout
+# the scanner decoded this one fine: skipped unless --all
+out = run_cli("--mhz", "437.0", "437.1", "--log", logp)
+assert "1 snippet(s) skipped" in out.stdout and "nothing to triage" in out.stdout, out.stdout
+assert "scanner said: decoded" in run_cli("--mhz", "437.0", "437.1", "--log", logp, "--all", "--no-ppm").stdout
 print("crctriage OK")

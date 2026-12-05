@@ -31,7 +31,7 @@ A frame whose header decodes but whose CRC fails is either noise or a transmitte
 
 ```
 .venv/bin/python tools/crctriage.py iq/ --mhz 435.9 437.1
-.venv/bin/python tools/crctriage.py iq/ --since "2026-12-05 16:20" --until "2026-12-05 16:40" --ppm
+.venv/bin/python tools/crctriage.py iq/ --since "2026-12-05 16:20" --until "2026-12-05 16:40"
 ```
 
-Each snippet gets a verdict: RESCUED (a variant gives a valid CRC, and which one), HEADER OK BUT CRC BAD EVERYWHERE (the header's length and CR, and the CRC sent against the CRC computed: noise or drift, not a setting), or NO HEADER (a false or very weak detection). `tools/iqrescue.py` goes further on clock error and fractions of a bin.
+The scanner itself now retries CRC-bad frames with small clock corrections (the note says so when that rescues one). The tool skips snippets the scanner already decoded, so only its failures are listed, with a summary at the end (`--verbose` for every variant, `--out rescued.jsonl` to keep rescued frames). Each snippet gets a verdict: RESCUED (a variant gives a valid CRC, and which one), HEADER OK BUT CRC BAD EVERYWHERE (the header's length and CR, and the CRC sent against the CRC computed: noise or drift, not a setting), LIKELY FALSE HEADER (claims no CRC, so noise that passed the header check), or NO HEADER (a false or very weak detection). `tools/iqrescue.py` goes further on clock error and fractions of a bin.
