@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Channel hints now include TinyGS's surveillance entries (app.tinygs.com/satellitesSurv and the Surv_CSTP_261114_A to D satellites), named "TinyGS Surve-…" / "TinyGS Surv_…", matched by frequency until a formal id exists. They show in the report's cluster hints, in the detection labels and in `tools/unid.py` (new "channel hints" line per group). Bandwidth may be unknown for them, so they match at any bandwidth; the Surv_CSTP ones only at 62.5 kHz.
+
 - New `tools/unid.py`: lists the passes Identify could not name, grouped by frequency (`--mhz 435 438`), with settings, frame lengths and first bytes, and the orbit candidates that keep coming up across passes. Passes the last Identify run named (including database-resolved ones) are left out.
 
 ## 0.5.0 (2026-12-05)

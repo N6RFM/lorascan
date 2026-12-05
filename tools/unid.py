@@ -16,7 +16,11 @@ their fit error, which says whether any known satellite comes close.
 import argparse
 import json
 import os
+import sys
 from collections import Counter
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import classify                                           # noqa: E402
 
 NAMED = ("identified", "probable", "dbresolved")
 
@@ -85,6 +89,10 @@ def describe(i, g):
         print("  frame lengths: " + ", ".join(f"{n} bytes x{c}" for n, c in lens.most_common(4)))
     if heads:
         print("  first bytes:   " + ", ".join(f"{h} x{c}" for h, c in heads.most_common(4)))
+    fmid, bw = sum(fm) / len(fm) * 1e6, g[0].get("bw")
+    hints = classify.channel_hints(fmid, bw)
+    if hints:
+        print("  channel hints: " + "; ".join(f"{n} {nom:.3f} ({src})" for n, nom, src in hints[:4]))
     print(f"  {'start (UTC)':<20}{'MHz':>10} {'dets':>5} {'frames':>6}  grade      best candidate (rms Hz, max el)")
     for v in sorted(g, key=lambda v: v.get("t0") or ""):
         t0 = (v.get("t0") or "")[:19].replace("T", " ")
