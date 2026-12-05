@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Review page: drag the divider between the satellite table and the detail pane to make either side wider or narrower (double-click resets; the width is remembered). Scroll bars are dark.
+
 - Review page: the satellite table has a MHz column (the frequency of each pass, a range when it was heard on several; hover for every pass), and a MHz from/to filter, which also applies to the All passes tab. The name box also matches frequencies, e.g. 437.7.
 
 ## 0.4.1 (2026-12-05)

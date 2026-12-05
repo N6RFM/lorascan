@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lorascan: review and submit</title>
 <style>
-  :root { --bg:#0d1117; --panel:#151b24; --panel2:#1b2330; --line:#263041; --text:#d7dee8; --dim:#8593a6;
+  :root { color-scheme:dark; --bg:#0d1117; --panel:#151b24; --panel2:#1b2330; --line:#263041; --text:#d7dee8; --dim:#8593a6;
           --teal:#3fd8c6; --amber:#f2a93b; --red:#ee5d5d; --green:#5fd68b; --blue:#5aa9ff; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -20,8 +20,11 @@
   button { cursor:pointer; } button:hover:not(:disabled) { border-color:var(--teal); } button:disabled { opacity:.5; cursor:default; }
   button.primary { background:#1d4f4a; border-color:var(--teal); }
   .dim { color:var(--dim); }
-  main { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:14px; padding:14px 18px 40px; }
-  @media (max-width:1100px) { main { grid-template-columns:1fr; } }
+  main { display:grid; grid-template-columns:minmax(0,var(--lw,1.25fr)) 10px minmax(0,1fr); column-gap:4px; row-gap:14px; padding:14px 18px 40px; }
+  @media (max-width:1100px) { main { grid-template-columns:1fr; } #gutter { display:none; } }
+  #gutter { cursor:col-resize; border-radius:4px; background:transparent; transition:background .15s; }
+  #gutter:hover, #gutter.drag { background:var(--teal); opacity:.55; }
+  body.dragging { user-select:none; cursor:col-resize; }
   section { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
   section > h2 { margin:0; padding:9px 14px; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--dim);
                  border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -66,6 +69,7 @@
     <div class="scroll"><table id="tbl"></table></div>
     <div class="pad dim" id="tblnote"></div>
   </section>
+  <div id="gutter" title="Drag to resize; double-click to reset"></div>
   <section>
     <h2><span id="d-title">Pick a satellite</span>
       <span class="bar"><label class="dim"><input type="checkbox" id="d-dets"> detections</label>
@@ -192,6 +196,23 @@ async function loadDetail() {
 }
 $('#d-dets').onchange = $('#d-cand').onchange = loadDetail;
 $('#d-copy').onclick = async () => { if (cur == null) return; copyText(await (await fetch('/api/review/csv?norad=' + cur)).text(), 'CSV'); };
+
+// drag the divider between the table and the detail pane
+(function () {
+  const main = document.querySelector('main'), g = $('#gutter');
+  const setW = px => main.style.setProperty('--lw', px == null ? '1.25fr' : px + 'px');
+  try { const w = parseFloat(localStorage.getItem('lorascan.reviewLeft')); if (w > 0) setW(w); } catch (e) {}
+  g.onmousedown = e => {
+    e.preventDefault(); g.classList.add('drag'); document.body.classList.add('dragging');
+    const box = main.getBoundingClientRect(), pad = parseFloat(getComputedStyle(main).paddingLeft) || 0;
+    const move = ev => { const w = Math.max(260, Math.min(box.width - 2 * pad - 14 - 260, ev.clientX - box.left - pad)); setW(Math.round(w)); };
+    const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+      g.classList.remove('drag'); document.body.classList.remove('dragging');
+      try { const w = parseFloat(main.style.getPropertyValue('--lw')); if (w > 0) localStorage.setItem('lorascan.reviewLeft', w); } catch (e) {} };
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  };
+  g.ondblclick = () => { setW(null); try { localStorage.removeItem('lorascan.reviewLeft'); } catch (e) {} };
+})();
 
 // identification
 let idTimer = null;
