@@ -114,4 +114,12 @@ I.annotate(rs2, None, TG2())
 assert rs2[0]["grade"] == "dbresolved" and rs2[0]["best"] == 1 and "one of" in rs2[0]["why"] and rs2[0]["alts"] == [57191, 101395]
 assert rs2[1]["grade"] == "dbresolved" and rs2[1]["best"] == 1 and "one of" not in rs2[1]["why"]
 assert rs2[2]["grade"] == "ambiguous"
+# a transmitter that beacons once a minute drifts ~213 Hz/s at closest approach (VM-3.1, 17:28:59 -> 17:30:01): one pass
+from datetime import timedelta
+T = datetime(2026, 12, 5, 17, 24, 50, tzinfo=timezone.utc)
+track = [(0, 436.2456e6), (63, 436.2454e6), (125, 436.2448e6), (187, 436.2434e6), (249, 436.2388e6), (311, 436.2256e6), (373, 436.2270e6)]
+dets = [dict(sf=8, bw=62500, _t=T + timedelta(seconds=s), f_hz=f) for s, f in track]
+assert len(I.group_detections(dets)) == 1, [len(g) for g in I.group_detections(dets)]
+other = [dict(sf=8, bw=62500, _t=T + timedelta(seconds=311), f_hz=436.2256e6 - 40e3)]
+assert len(I.group_detections(dets[:5] + other)) == 2                           # a track 40 kHz away stays separate
 print("identify_pin OK")

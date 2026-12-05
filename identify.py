@@ -55,7 +55,7 @@ def load_detections(path):
     return sorted(out, key=lambda d: (d["sf"], d["bw"], d["_t"]))
 
 
-def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=200.0, cap_hz=25e3):
+def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=300.0, cap_hz=25e3):
     """Chain detections into passes: same SF/BW, small time gap, frequency step the Doppler
     rate could explain. Nearest-frequency group wins if several qualify."""
     groups = []
