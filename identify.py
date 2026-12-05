@@ -77,7 +77,7 @@ def group_detections(dets, max_gap_s=900, base_hz=300.0, rate_hz_s=200.0, cap_hz
     return groups
 
 
-CACHE_VERSION = 1
+CACHE_VERSION = 2          # 2: robust fit (stray detections left out), so earlier fits are redone
 
 
 def group_key(g):
@@ -112,17 +112,35 @@ def save_fit_cache(path, cache):
     os.replace(tmp, path)
 
 
+def robust_fit(f_meas, shape, min_keep=0.7, floor_hz=300.0):
+    """(A, rms, kept): carrier offset and residual rms with stray detections left out.  One bad frequency estimate (a
+    noise detection, or another transmitter inside the same pass) used to ruin the fit of the right satellite, for
+    example a Doppler curve followed to within 100 Hz except one point 15 kHz away.  Points further than three robust
+    sigmas (never less than floor_hz) from the median-offset curve are dropped, but only when at least min_keep of them
+    (and 3) stay; otherwise the plain fit is used, so a wrong candidate cannot look good by discarding its misses."""
+    d = f_meas - shape
+    A0 = float(np.median(d))
+    res = d - A0
+    lim = max(3.0 * 1.4826 * float(np.median(np.abs(res))), floor_hz)
+    keep = np.abs(res) <= lim
+    if keep.sum() >= max(3, int(np.ceil(min_keep * len(d)))) and keep.sum() < len(d):
+        A = float(np.mean(d[keep]))
+        return A, float(np.sqrt(np.mean((d[keep] - A) ** 2))), int(keep.sum())
+    A = float(np.mean(d))
+    return A, float(np.sqrt(np.mean((d - A) ** 2))), len(d)
+
+
 def fit_candidate(sat, observer, ts, tt, f_meas):
     diff = (sat - observer).at(tt)
     alt = diff.altaz()[0].degrees
     pos, vel = diff.position.km, diff.velocity.km_per_s
     rr = (pos * vel).sum(axis=0) / np.linalg.norm(pos, axis=0)      # km/s, + = receding
     shape = -float(np.median(f_meas)) * rr / C_KM_S
-    A = float(np.mean(f_meas - shape))
-    resid = f_meas - (A + shape)
+    A, rms, kept = robust_fit(f_meas, shape)
     return {
-        "rms": float(np.sqrt(np.mean(resid**2))),
+        "rms": rms,
         "A": A,
+        "kept": kept,
         "min_el": float(alt.min()),
         "max_el": float(alt.max()),
         "span": float(shape.max() - shape.min()),
