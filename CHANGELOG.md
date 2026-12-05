@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Scanner page: clicking a row scrolls the detail pane (with the hex) into view and the selected row is highlighted more clearly; this was the cause of rows "not responding" when the pane opened below the visible part of the page.
 - Scanner page: the chosen quick range (last 1 h / 6 h / 24 h / today) in "Load from log" is highlighted; editing the times by hand clears it.
 - Review page: a **Clear** button next to Copy CSV empties the satellite pane and unselects the satellite.
 - Scanner page: the "Who (hint)" column names the satellite from the first byte of a 130-byte frame (`known-sats.json`), e.g. `CSTP-4.2 (2025-155H) (tag-Q32)` instead of `tag-Q32`; a first byte still marked "(guess)" shows a `?`. A hint only: Identify gives the real status. The list is re-read when the file changes.
