@@ -180,7 +180,7 @@ def make_handler(engine, ident):
             if path == "/api/satnogs/upload":
                 if body.get("confirm") is not True:
                     return self._send(200, json.dumps(dict(ok=False, text="Not confirmed.")))
-                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"))))
+                return self._send(200, json.dumps(sjob.start(engine, ident, body.get("callsign"), body.get("alt"))))
             if path == "/api/elements/refresh":
                 if not ident.get("elements"):
                     return self._send(200, json.dumps(install_elements(engine, ident, b"")))
@@ -212,28 +212,41 @@ class SatnogsJob:
         self.lock = threading.Lock()
         self.thread = None
         self.st = dict(running=False, sent=0, failed=0, total=0, text="", errors=[], stopped=False)
+        self.db, self.db_t = None, 0.0
 
     def _check(self, ident, callsign):
         if ident.get("lat") is None or ident.get("lon") is None:
             raise ValueError("Start the scanner with --lat and --lon: the upload needs your station position.")
         return satnogs.check_callsign(callsign or ident.get("callsign"))
 
-    def _batches(self, engine, ident):
+    def _namefind(self, engine):
+        """Name lookup over the SatNOGS DB bulk download (cached next to the log), or None if it cannot be loaded."""
+        if self.db is None or time.time() - self.db_t > 3600:
+            try:
+                import satnogs_db
+                d = satnogs_db.SatnogsDB(os.path.dirname(os.path.abspath(engine.cfg.log_path)))
+                self.db = d if d.load() else None
+            except Exception:                                   # noqa: BLE001
+                self.db = None
+            self.db_t = time.time()
+        return satnogs.name_finder(self.db) if self.db is not None else None
+
+    def _batches(self, engine, ident, alt=None):
         keys = satnogs.load_ledger(ledger_path(engine))
         ids = os.path.join(os.path.dirname(ledger_path(engine)), "satnogs-ids.json")
         return satnogs.build_batches(identify_json_path(engine), classify._tianqi, keys,
-                                     resolver=satnogs.cached_resolver(ids))
+                                     resolver=satnogs.cached_resolver(ids), namefind=self._namefind(engine), alt=alt)
 
     def preview(self, engine, ident, callsign):
         try:
             cs = self._check(ident, callsign)
         except ValueError as e:
             return dict(ok=False, text=str(e), n=0)
-        text, n = satnogs.preview_text(self._batches(engine, ident), cs, ident["lat"], ident["lon"],
-                                        identify_json_path(engine))
-        return dict(ok=True, text=text, n=n, callsign=cs)
+        batches = self._batches(engine, ident)
+        text, n = satnogs.preview_text(batches, cs, ident["lat"], ident["lon"], identify_json_path(engine))
+        return dict(ok=True, text=text, n=n, callsign=cs, alts=satnogs.alt_choices(batches))
 
-    def start(self, engine, ident, callsign):
+    def start(self, engine, ident, callsign, alt=None):
         with self.lock:
             if self.thread is not None and self.thread.is_alive():
                 return dict(self.st, ok=False, text="An upload is already running.")
@@ -241,7 +254,7 @@ class SatnogsJob:
                 cs = self._check(ident, callsign)
             except ValueError as e:
                 return dict(ok=False, text=str(e))
-            batches = self._batches(engine, ident)
+            batches = self._batches(engine, ident, alt)
             n = sum(len(b["frames"]) for b in batches)
             if not n:
                 return dict(ok=False, text="Nothing new to upload.")

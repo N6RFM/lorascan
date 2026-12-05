@@ -80,3 +80,11 @@ Frames are sent exactly as received (for Tianqi that is the full 100-byte frame 
 A PROBABLE fit (within 150 Hz, runner-up at least 2 times worse) on a satellite that TinyGS tracks or SatNOGS lists as LoRa there counts as verified: it is shown under CONFIRMED, marked as a looser fit, and offered like any other.
 
 Frame layout and modem settings are checked as well: a Grifon winner whose frames lack the Grifon header (8E FF FF FF FF 0A 06 01), or a group whose SF or bandwidth differs from the nearby SatNOGS LoRa transmitter, is shown under LISTED, BUT THE FRAMES DO NOT FIT and never uploaded.
+
+## Satellites the DB files under another id
+
+A satellite with no DB entry under its NORAD number is held back. If the DB has exactly one entry with the same name
+(case and punctuation ignored; the TinyGS name and the DB name count too) that follows no NORAD number, it is a
+temporary id and the preview offers it: a checkbox per satellite under the preview, with the id, the DB name and the
+number of frames. Nothing goes there unless you tick it. An entry that follows a *different* NORAD number is never
+offered, and neither is a name with several matches.

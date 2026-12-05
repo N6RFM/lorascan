@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SatNOGS DB upload panel: Copy and Clear buttons. A satellite the DB files under a different id than its NORAD number (a temporary entry that follows no NORAD number, found by name) is held back as before, but the preview now offers a checkbox to upload it there; it only goes when you tick it. Entries that follow another NORAD number or several matches are never offered.
+
 ## 0.3.0 (2026-12-04)
 
 - Identify also checks the satellites TinyGS tracks (`tinygs_list.py`, from the list TinyGS publishes at api.tinygs.com/v1/tinygs_supported.txt, cached for a day). A candidate counts as a known LoRa/FSK satellite when the SatNOGS DB lists LoRa near the frequency **or** TinyGS tracks it, so a satellite only TinyGS knows is no longer marked doubtful, and the summary shows the TinyGS name beside the SatNOGS one. The list holds names and catalogue numbers only: TinyGS's per-satellite modem settings are not available to scripts, so no frequency is checked from TinyGS. `--no-tinygs` skips it; if the list cannot be fetched the summary says so.

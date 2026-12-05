@@ -164,7 +164,7 @@
       <pre id="identdetail" style="display:none"></pre>
     </section>
     <section>
-      <h2><span>SatNOGS DB upload</span></h2>
+      <h2><span>SatNOGS DB upload</span><span class="tools"><button id="sn-copy">Copy</button><button id="sn-clear">Clear</button></span></h2>
       <div class="pad dim" style="padding-bottom:6px">Sends the decoded frames of <b>positively identified</b> satellites
         (Doppler fit with a clear winner, or a Tianqi satellite named on two or more passes) to db.satnogs.org.
         Nothing is sent until you press Upload; frames already sent are skipped. The DB shows your callsign and a grid square.</div>
@@ -176,6 +176,7 @@
         <div class="dim" id="sn-msg" style="margin-top:8px"></div>
       </div>
       <pre id="sn-out" style="display:none"></pre>
+      <div class="pad" id="sn-alts" style="display:none;padding-top:0"></div>
     </section>
   </div>
 </main>
@@ -462,6 +463,26 @@ $('#elem-file').onchange = async e => {
 // ---- SatNOGS DB upload
 let snTimer = null;
 const snCall = () => $('#sn-call').value.trim();
+let snBase = 0, snAlts = [];                       // frames ready under the NORAD ids as identified; satellites the DB files elsewhere
+function snAltPicked() { const o = {}; let n = 0; document.querySelectorAll('#sn-alts input:checked').forEach(c => { const a = snAlts[+c.dataset.i]; o[a.our_norad] = a.use_id; n += a.n; }); return [o, n]; }
+function snButton() {
+  const n = snBase + snAltPicked()[1], g = $('#sn-go');
+  g.textContent = `Upload ${n} frame${n === 1 ? '' : 's'}`; g.style.display = n > 0 ? '' : 'none';
+}
+function snShowAlts(alts) {
+  snAlts = alts || []; const d = $('#sn-alts'); d.textContent = ''; d.style.display = snAlts.length ? '' : 'none';
+  if (!snAlts.length) return;
+  const h = document.createElement('div'); h.className = 'dim'; h.style.margin = '6px 0';
+  h.textContent = 'The SatNOGS DB has these under a different id, with no link to the NORAD number. Tick the ones you are sure are the same satellite:';
+  d.appendChild(h);
+  snAlts.forEach((a, i) => {
+    const l = document.createElement('label'); l.style.display = 'block'; l.style.margin = '3px 0';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.i = i; c.onchange = snButton;
+    l.appendChild(c);
+    l.appendChild(document.createTextNode(` ${a.name} (NORAD ${a.our_norad}) as SatNOGS '${a.db_name}' id ${a.use_id}: ${a.n} frame${a.n === 1 ? '' : 's'}`));
+    d.appendChild(l);
+  });
+}
 function snMsg(t, bad) { const e = $('#sn-msg'); e.textContent = t; e.style.color = bad ? '#f5b1b1' : ''; }
 async function snInit() {
   try {
@@ -478,7 +499,7 @@ $('#sn-preview').onclick = async () => {
   const r = await post('/api/satnogs/preview', {callsign: snCall()});
   const o = $('#sn-out'); snMsg(r.ok ? '' : r.text, !r.ok);
   o.style.display = r.ok ? '' : 'none'; o.textContent = r.ok ? r.text : '';
-  if (r.ok && r.n > 0) { $('#sn-go').textContent = `Upload ${r.n} frame${r.n === 1 ? '' : 's'}`; $('#sn-go').style.display = ''; }
+  snBase = r.ok ? r.n : 0; snShowAlts(r.ok ? r.alts : []); snButton();
 };
 async function snPoll() {
   const s = await (await fetch('/api/satnogs')).json();
@@ -487,7 +508,7 @@ async function snPoll() {
 }
 $('#sn-go').onclick = async () => {
   $('#sn-go').style.display = 'none'; $('#sn-preview').disabled = true;
-  const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true});
+  const r = await post('/api/satnogs/upload', {callsign: snCall(), confirm: true, alt: snAltPicked()[0]});
   if (!r.ok) { snMsg(r.text, true); $('#sn-preview').disabled = false; return; }
   snTimer = setInterval(snPoll, 1000);
 };
@@ -548,6 +569,10 @@ $('#b-clear').onclick = async e => {
   toast(r.archived ? 'Log archived to ' + r.archived.split('/').pop() : 'Counters reset');
 };
 $('#id-copy').onclick = () => copyText($('#identout').textContent + ($('#identdetail').style.display === 'none' ? '' : '\n\n' + $('#identdetail').textContent), 'identification output');
+$('#sn-copy').onclick = () => copyText([$('#sn-msg').textContent, $('#sn-out').style.display === 'none' ? '' : $('#sn-out').textContent,
+  Array.from(document.querySelectorAll('#sn-alts label')).map(l => (l.querySelector('input').checked ? '[x]' : '[ ]') + l.textContent).join('\n')]
+  .filter(x => x).join('\n\n'), 'SatNOGS upload output');
+$('#sn-clear').onclick = () => { const o = $('#sn-out'); o.textContent = ''; o.style.display = 'none'; snMsg(''); snShowAlts([]); snBase = 0; $('#sn-go').style.display = 'none'; };
 $('#id-clear').onclick = () => { for (const i of ['#identout', '#identdetail']) { $(i).textContent = ''; $(i).style.display = 'none'; } $('#identmore').style.display = 'none'; };
 
 // ---- event stream
