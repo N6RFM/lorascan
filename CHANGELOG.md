@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `tools/satinfo.py`: look back at what the log holds on one or more satellites, by name (any part) or NORAD number: passes, frequencies, detections, decoded frames, which went to SatNOGS (`--frames`, `--detections`, `--fits` for passes where it was only a candidate, `--csv`). identify-last.json now also records each pass's start, end, SF and BW.
+
 - Identify: a **Stop** button ends a run. Every fitted pass is saved to `identify-fits.json` (next to the detection log), so a pass whose detections are unchanged is not fitted again: a stopped run resumes where it stopped and a new run only fits new passes. The SatNOGS/TinyGS checks are always redone. The tick box "fit every pass again" (CLI `--refit`) ignores the saved fits. CLI: `identify.py --reuse FILE`.
 
 - The live Tianqi label for a frame that cannot be named read "Tianqi sat #29", which looked like TIANQI-29 although 29 is the byte-7 value. It now reads "Tianqi byte 7=29 (unnamed)". tools/tianqi_sat.py takes `--byte7 N` to list the frames behind such a label, with the elevation of each candidate satellite.

@@ -62,3 +62,17 @@ and Electra), so a single bit error silently turns one satellite into another. P
 ## Stopping and not repeating work
 
 The Identify panel has a **Stop** button while a run is going. Each pass is saved to `identify-fits.json` (next to the detection log) as soon as it is fitted. The next run reuses every pass whose detections have not changed and fits only new ones, so a stopped run resumes where it stopped. The SatNOGS and TinyGS checks are always redone. Tick "fit every pass again" (CLI `--refit`) to redo everything, for example after a big catalog change. Frames already sent to SatNOGS are never sent twice: the upload ledger handles that, independent of the fits.
+
+## Looking back at one satellite
+
+`tools/satinfo.py` reads the files Identify leaves next to `detections.jsonl` and prints what the log holds on the satellites you name (any part of the name, or a NORAD number):
+
+```
+.venv/bin/python tools/satinfo.py CSTP 61747            # passes, frequencies, frames sent / not sent
+.venv/bin/python tools/satinfo.py CSTP --frames         # plus every decoded frame in hex
+.venv/bin/python tools/satinfo.py CSTP --detections     # plus every detection of each pass, CRC bad too
+.venv/bin/python tools/satinfo.py 61747 --fits          # plus unnamed passes where it was a candidate
+.venv/bin/python tools/satinfo.py CSTP --csv > cstp.csv # satellite,UTC,MHz,SNR,hex per frame
+```
+
+It lists only what the last Identify run named, so run Identify first. Passes recorded before update73 lack the start/end/SF/BW columns until the next run.
