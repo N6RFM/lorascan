@@ -153,4 +153,60 @@ assert sorted(sent) == [64882, 98999]                              # the tempora
 n_calls = len(calls)
 S.build_batches(idj, None, set(), resolver=S.cached_resolver(cache, get=fakedb))
 assert len(calls) == n_calls                                       # second look comes from the cache file
+# ---- a satellite the DB files under another id (temporary entry, no link to the NORAD number): offered, never automatic
+import satnogs_db   # noqa: E402
+
+class _DB:                                                          # just what name_finder reads
+    sats = {98765: [dict(sat_id="AAAA", name="PROVES Electra", names="Proves-Electra", norad_cat_id=98765, norad_follow_id=None, status="alive")],
+            98500: [dict(sat_id="BBBB", name="SM-3.1", names="", norad_cat_id=98500, norad_follow_id=67999, status="alive")],
+            98600: [dict(sat_id="CCCC", name="Decayed One", names="", norad_cat_id=98600, norad_follow_id=None, status="re-entered")]}
+nf = S.name_finder(_DB())
+assert [c["use_id"] for c in nf(["PROVES_ELECTRA"], 70001)] == [98765]                # case and punctuation ignored
+assert nf(["PROVES_ELECTRA"], 98765) == []                                                # never our own entry
+assert nf(["Decayed One"], 1) == [] and nf(["nothing"], 1)  == []
+assert nf(["SM-3.1"], 67276)[0]["follows"] == 67999                                      # follows another number: not offered below
+notfound = lambda norad, expect=None: dict(ok=False, use_id=None, sat_id="", db_name="", note="not in the SatNOGS DB under this NORAD id")
+ij = os.path.join(d, "alt.json")
+json.dump([dict(grade="identified", norad=70001, name="PROVES-ELECTRA", tinygs="PROVES_Electra", db_name="",
+                frames=[dict(t="2026-12-04T15:21:10.500Z", hex="aa55"), dict(t="2026-12-04T15:22:10.500Z", hex="bb66")]),
+           dict(grade="identified", norad=67276, name="2025-313AE", tinygs="SM-3.1", db_name="",
+                frames=[dict(t="2026-12-05T04:26:10.500Z", hex="cc77")])], open(ij, "w"))
+b0 = S.build_batches(ij, None, set(), resolver=notfound, namefind=nf)
+by0 = {x["our_norad"]: x for x in b0}
+assert not by0[70001]["ok"] and by0[70001]["frames"] == [] and by0[70001]["alt_frames"] == 2 and by0[70001]["alts"][0]["use_id"] == 98765
+assert not by0[67276]["ok"] and not by0[67276]["alts"] and by0[67276]["alt_other"] == 1      # follows a different NORAD: never offered
+ch = S.alt_choices(b0)
+assert [(c["our_norad"], c["use_id"], c["n"]) for c in ch] == [(70001, 98765, 2)], ch
+txt0, n0 = S.preview_text(b0, "N6RFM/5", 32.94, -97.13)
+assert n0 == 0 and "id 98765" in txt0 and "Tick it" in txt0 and "follow a different NORAD" in txt0, txt0
+b1 = S.build_batches(ij, None, set(), resolver=notfound, namefind=nf, alt={"70001": 98765})
+by1 = {x["our_norad"]: x for x in b1}
+assert by1[70001]["ok"] and by1[70001]["norad"] == 98765 and len(by1[70001]["frames"]) == 2 and "your choice" in by1[70001]["note"], by1[70001]
+assert not by1[67276]["ok"]
+b2 = S.build_batches(ij, None, set(), resolver=notfound, namefind=nf, alt={"70001": 11111})   # an id the DB did not offer is ignored
+assert not {x["our_norad"]: x for x in b2}[70001]["ok"]
+sent2 = []
+S.upload([x for x in b1 if x["ok"]], "N6RFM/5", 32.94, -97.13, os.path.join(d, "l3.jsonl"), pause=0,
+         send=lambda norad, *a, **k: (sent2.append(norad) or True, "ok"))
+assert sent2 == [98765, 98765]
+# the same through the web job: the preview offers it, the upload sends it only with the user's choice
+import shutil, types, webui   # noqa: E402
+sj = webui.SatnogsJob()
+eng = types.SimpleNamespace(cfg=types.SimpleNamespace(log_path=os.path.join(d, "det.jsonl")))
+shutil.copy(ij, os.path.join(d, "identify-last.json"))
+real_cr, real_up = S.cached_resolver, S.upload
+S.cached_resolver = lambda *a, **k: notfound
+sj._namefind = lambda e: nf
+ident = dict(lat=32.94, lon=-97.13, callsign="N6RFM/5")
+pv = sj.preview(eng, ident, "N6RFM/5")
+assert pv["ok"] and pv["n"] == 0 and pv["alts"] and pv["alts"][0]["use_id"] == 98765, pv
+seen = []
+S.upload = lambda batches, *a, **k: (seen.append([(x["norad"], len(x["frames"])) for x in batches if x["frames"]]) or dict(sent=2, failed=0, stopped=False, errors=[], total=2))
+r = sj.start(eng, ident, "N6RFM/5")                                  # nothing chosen: nothing to send
+assert not r["ok"] and not seen, r
+r = sj.start(eng, ident, "N6RFM/5", {"70001": 98765})
+assert r["ok"], r
+sj.thread.join(5)
+assert seen == [[(98765, 2)]], seen
+S.cached_resolver, S.upload = real_cr, real_up
 print("satnogs OK")

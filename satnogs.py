@@ -147,36 +147,106 @@ def cached_resolver(path, api=SATS_URL, get=_get_json, now=time.time):
     return fn
 
 
-def build_batches(identify_json, tianqi, ledger_keys, resolver=None):
-    """Per satellite: the frames not yet sent, filed under the id the SatNOGS DB uses.
-    [dict(norad, our_norad, name, how, frames=[(iso_time, hex)], skipped, sat_id, db_name, note, ok, reason)]
-    A satellite the DB cannot place has ok=False, a reason and no frames."""
-    sats = {}
+def norm(name):
+    return re.sub(r"[^a-z0-9]", "", str(name or "").lower())
 
-    def add(norad, name, how, frames, expect=None):
+
+def name_finder(db):
+    """For satellites the DB does not file under our NORAD id: look them up by name in the SatNOGS DB (a `SatnogsDB`
+    whose bulk download is loaded).  Returns fn(names, our_norad, expect) -> [dict(use_id, sat_id, db_name, status,
+    follows)] of entries whose name or alternative names equal one of `names` (case and punctuation ignored), that have
+    not decayed and are not the entry for our own number."""
+    idx = {}
+
+    def build():
+        seen = set()
+        for ents in db.sats.values():
+            for e in ents:
+                key = e.get("sat_id") or id(e)
+                if key in seen:
+                    continue
+                seen.add(key)
+                for nm in [e.get("name")] + re.split(r"[,;\n]", str(e.get("names") or "")):
+                    if norm(nm):
+                        idx.setdefault(norm(nm), []).append(e)
+
+    def find(names, our, expect=None):
+        if not idx:
+            build()
+        out = {}
+        for n in names:
+            for e in idx.get(norm(n), []):
+                if not e.get("norad_cat_id") or int(e["norad_cat_id"]) in (int(our),) \
+                        or e.get("norad_follow_id") == int(our) or _decayed(e):
+                    continue
+                if expect and not re.search(expect, " ".join(str(e.get(k) or "") for k in ("name", "names")), re.I):
+                    continue
+                out[int(e["norad_cat_id"])] = dict(use_id=int(e["norad_cat_id"]), sat_id=e.get("sat_id") or "",
+                                                   db_name=e.get("name") or "", status=e.get("status") or "",
+                                                   follows=e.get("norad_follow_id") or None)
+        return list(out.values())
+    return find
+
+
+def build_batches(identify_json, tianqi, ledger_keys, resolver=None, namefind=None, alt=None):
+    """Per satellite: the frames not yet sent, filed under the id the SatNOGS DB uses.
+    [dict(norad, our_norad, name, how, frames=[(iso_time, hex)], skipped, sat_id, db_name, note, ok, reason,
+          alts, alt_frames)]
+    A satellite the DB cannot place has ok=False, a reason and no frames.  When it has no entry under our NORAD id but
+    the DB has exactly one entry of that name that follows no NORAD number (a temporary id), `alts` holds it and
+    `alt_frames` how many frames would go there; it is only used when `alt` ({our norad: that id}, the user's choice)
+    names it."""
+    sats = {}
+    alt = {str(k): int(v) for k, v in (alt or {}).items()}
+
+    def add(norad, name, how, frames, expect=None, extra=()):
         s = sats.get(int(norad))
         if s is None:
             r = resolver(int(norad), expect) if resolver else dict(ok=True, use_id=int(norad), sat_id="", db_name="", note="")
             s = sats[int(norad)] = dict(norad=r["use_id"] if r["ok"] else int(norad), our_norad=int(norad), name=name,
                                         how=how, frames={}, skipped=0, sat_id=r["sat_id"], db_name=r["db_name"],
-                                        note=r["note"], ok=r["ok"], reason="" if r["ok"] else r["note"])
+                                        note=r["note"], ok=r["ok"], reason="" if r["ok"] else r["note"],
+                                        alts=[], alt_frames={}, alt_other=0)
+            if not r["ok"] and r["note"].startswith("not in the SatNOGS DB") and namefind:
+                cands = namefind([name, *[x for x in extra if x]], int(norad), expect)
+                free = [c for c in cands if not c["follows"]]
+                s["alt_other"] = len(cands) - len(free)
+                if len(free) == 1:
+                    s["alts"] = free
+                    c = free[0]
+                    if alt.get(str(int(norad))) == c["use_id"]:
+                        s.update(norad=c["use_id"], sat_id=c["sat_id"], db_name=c["db_name"], ok=True, reason="",
+                                 note=f"your choice: the DB files it as id {c['use_id']} ('{c['db_name']}'), "
+                                      f"with no link to NORAD {int(norad)}")
         for t, h in frames:
             k = frame_key(s["norad"], t, h)
             if k in ledger_keys:
                 s["skipped"] += 1
             elif s["ok"]:
                 s["frames"][k] = (fmt_time(t), h.lower())
+            elif s["alts"]:
+                ka = frame_key(s["alts"][0]["use_id"], t, h)
+                if ka not in ledger_keys:
+                    s["alt_frames"][ka] = (fmt_time(t), h.lower())
 
     if identify_json and os.path.exists(identify_json):
         for g in json.load(open(identify_json)):
             if g.get("grade") == "identified":
-                add(g["norad"], g["name"], "Doppler fit", [(f["t"], f["hex"]) for f in g["frames"]])
+                add(g["norad"], g["name"], "Doppler fit", [(f["t"], f["hex"]) for f in g["frames"]],
+                    extra=(g.get("tinygs"), g.get("db_name")))
     for c in (tianqi.confirmed() if tianqi else []):
         add(c["norad"], c["name"], "Tianqi byte 7", c["frames"], expect=r"tian\s*qi")
     out = []
     for s in sats.values():
-        out.append(dict(s, frames=sorted(s["frames"].values())))
+        out.append(dict(s, frames=sorted(s["frames"].values()), alt_frames=len(s["alt_frames"])))
     return sorted(out, key=lambda s: (-len(s["frames"]), s["name"]))
+
+
+def alt_choices(batches):
+    """What the user may opt into: satellites held back only because the DB files them under another id."""
+    return [dict(our_norad=b["our_norad"], name=b["name"], use_id=b["alts"][0]["use_id"], db_name=b["alts"][0]["db_name"],
+                 sat_id=b["alts"][0]["sat_id"], n=b["alt_frames"])
+            for b in batches if not b["ok"] and b["alts"] and b["alt_frames"]]
 
 
 def preview_text(batches, callsign, lat, lon, identify_json=None):
@@ -203,6 +273,12 @@ def preview_text(batches, callsign, lat, lon, identify_json=None):
         L += ["", "Held back (not uploaded):"]
         for b in held:
             L.append(f"  {b['name'][:21]:<22}NORAD {b['our_norad']}: {b['reason']}")
+            if b.get("alts"):
+                c = b["alts"][0]
+                L.append(f"    but the DB has '{c['db_name']}' as id {c['use_id']} ({b['alt_frames']} new frame(s)); it does not "
+                         f"link that to NORAD {b['our_norad']}. Tick it under the preview to upload there.")
+            elif b.get("alt_other"):
+                L.append(f"    the DB has {b['alt_other']} entry(ies) of that name that follow a different NORAD number: not offered.")
     if not ok:
         L.insert(0, "Nothing can be uploaded yet.")
     return "\n".join(L), n
