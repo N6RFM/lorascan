@@ -141,6 +141,7 @@ def live(first, f=435.4876e6, ok=True, tag=b"Q32"):
 
 assert live(0x3d) == "CSTP-4.2 (2025-155H) (tag-Q32)", live(0x3d)
 assert live(0x4a, 435.41e6) == "2026-257A? (tag-Q32)", live(0x4a, 435.41e6)
+assert live(0x41, 436.55e6, tag=b"Q40") == "2025-313AG? (tag-Q40)", live(0x41, 436.55e6, tag=b"Q40")
 assert live(0x3e, ok=False) == "" or "CSTP-4.3" not in live(0x3e, ok=False)           # CRC bad: no label from the payload
 assert "CSTP-4" not in live(0x70) and live(0x70).endswith("tag-Q32")                  # first byte not in the list: as before
 assert classify.quick_label(dict(f_hz=436.725e6, sf=8, bw=62500, crc_ok=True, payload_hex="00027ec03e" + "00" * 63, t=1.0)).endswith("cstp-tlm")     # 68-byte frames: unchanged
