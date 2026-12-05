@@ -163,7 +163,7 @@ rs5 = [mk([dict(R(57345, 20.0), name="STARLINK-6373"), R(1, 400.0)], "probable")
        mk([dict(R(64882, 20.0), name="2025-155G"), R(1, 400.0)], "probable")]
 I.annotate(rs5, db, tg)
 o5 = I.summarize(rs5, 9, 9, ["SatNOGS DB", "TinyGS"])
-assert "PROBABLE, LISTED" in o5 and "PROBABLE, NOT LISTED" in o5 and "not a LoRa satellite" in o5, o5
+assert "PROBABLE, NOT LISTED" in o5 and "not a LoRa satellite" in o5, o5
 assert I.listed_as(dict(name="2025-313AG", dbname="Object AG", tg={})) == "2025-313AG"
 assert I.listed_as(dict(name="2025-155G", dbname="CSTP-4.3", tg={})) == "CSTP-4.3"
 assert I.listed_as(dict(name="2025-155G", dbname="CSTP-4.3", tg=dict(listed=True, name="CSTP-4.3 TG"))) == "CSTP-4.3 TG"
@@ -175,4 +175,10 @@ I.annotate(rs6, db, tg)
 assert rs6[0]["grade"] == "identified"
 o6 = I.summarize(rs6, 9, 9, ["SatNOGS DB", "TinyGS"])
 assert "SatNOGS has FM 401.315 only" in o6 and o6.index("CONFIRMED") < o6.index("Norbi"), o6
+# a probable fit on a satellite the lists know counts as verified (CONFIRMED, flagged as a looser fit)
+rs7 = [mk([R(64882, 90.0), R(1, 400.0)], "probable"), mk([R(1, 90.0), R(7, 400.0)], "probable")]
+I.annotate(rs7, db, tg)
+assert [r["grade"] for r in rs7] == ["identified", "unlisted"], [r["grade"] for r in rs7]
+o7 = I.summarize(rs7, 9, 9, ["SatNOGS DB", "TinyGS"])
+assert "looser fit, verified by the list" in o7 and o7.index("CONFIRMED") < o7.index("CSTP 4.3") < o7.index("PROBABLE, NOT LISTED"), o7
 print("identify summary / elements OK")

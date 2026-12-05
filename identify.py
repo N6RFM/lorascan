@@ -238,6 +238,8 @@ def annotate(results, db, tg=None):
             continue
         lora = [i for i, row in enumerate(r["rows"]) if lora_ok(row) and row["rms"] <= RMS_DB_MAX]
         best = r["rows"][0]
+        if r["grade"] == "probable" and lora_ok(best):
+            r["was"], r["grade"] = "probable", "identified"      # a listed LoRa satellite on a good fit counts as verified
         if r["grade"] == "identified":
             if not lora_ok(best):
                 r["was"], r["grade"] = "identified", "unlisted"
@@ -294,7 +296,7 @@ def summarize(results, n_det, n_obj, checked=()):
         agg = {}
         for r in items:
             b = best_row(r)
-            a = agg.setdefault(b["norad"], dict(b=b, f=[], passes=0, dets=0, rms=[], t1=r["t1"], beat=[]))
+            a = agg.setdefault(b["norad"], dict(b=b, f=[], passes=0, dets=0, rms=[], t1=r["t1"], beat=[], was=r.get("was", "")))
             a["f"].append(b["A"] / 1e6 if not isinstance(b["A"], list) else b["A"][0] / 1e6)
             a["passes"] += 1
             a["dets"] += r["n"]
@@ -332,12 +334,11 @@ def summarize(results, n_det, n_obj, checked=()):
         return "in neither list as LoRa"
 
     if db_loaded:
-        objtable("CONFIRMED", "3+ frames, tight Doppler fit, clear winner, and TinyGS tracks it or SatNOGS lists LoRa there; "
-                 "these are offered for the SatNOGS upload", by.get("identified", []), lambda b, a: sources(b))
+        objtable("CONFIRMED", "tight Doppler fit with a clear winner, and TinyGS tracks it or SatNOGS lists LoRa there; "
+                 "or a good fit (150 Hz) on a satellite they list; offered for the SatNOGS upload", by.get("identified", []),
+                 lambda b, a: sources(b) + ("; looser fit, verified by the list" if a["was"] == "probable" else ""))
         objtable("FIT IS GOOD BUT NOT LISTED", "same quality of fit, but neither list has it as LoRa: a satellite they do not "
                  "know yet, or the wrong object in the same orbit", by.get("unlisted_identified", []), why_unlisted)
-        objtable("PROBABLE, LISTED", "good fit with few frames or a looser fit, and the lists know it as LoRa",
-                 by.get("probable", []), lambda b, a: sources(b))
         objtable("PROBABLE, NOT LISTED", "treat as a false match or an unknown object", by.get("unlisted_probable", []),
                  why_unlisted)
         objtable("RESOLVED FROM CLOSE CALLS", "Doppler could not separate the candidates; only one is known as LoRa here. "

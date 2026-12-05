@@ -76,3 +76,5 @@ your callsign with a Maidenhead grid square, not the exact position.
 * A satellite the DB cannot place is never uploaded (see above).
 
 Frames are sent exactly as received (for Tianqi that is the full 100-byte frame including the zero padding).
+
+A PROBABLE fit (within 150 Hz, runner-up at least 2 times worse) on a satellite that TinyGS tracks or SatNOGS lists as LoRa there counts as verified: it is shown under CONFIRMED, marked as a looser fit, and offered like any other.
