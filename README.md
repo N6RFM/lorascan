@@ -1,9 +1,11 @@
-# lorascan: blind LoRa scanner for 430-440 MHz
+# lorascan: blind LoRa band scanner
 
-lorascan listens to a whole slice of the 70 cm band with an Airspy, finds LoRa packets **without being told where
-they are**, decodes them, and shows everything live in a browser. It was built to see what the small LoRa
-satellites in the 430-440 MHz band are doing (CSTP, Polytech Universe, PROVES and others) from a home station.
-Identifying *which* satellite sent a packet is a separate offline step (Doppler fit against orbital elements).
+lorascan listens to a whole slice of the radio spectrum, any range your SDR can receive, finds LoRa packets **without
+being told where they are**, decodes them, and shows everything live in a browser. The default plan is 430-440 MHz
+(`--band LO HI`, repeatable, picks any other range, e.g. `--band 400 403 --band 435 440`). It was built to see what the small
+LoRa satellites in the 400-440 MHz region are doing (CSTP, Polytech Universe, PROVES and others) from a home station.
+Identifying *which* satellite sent a packet is a separate step (Doppler fit against orbital elements), run from the
+Review page or the command line.
 
 > **LoRa decoding is done by [softlora](https://pypi.org/project/softlora/)**, a third-party library by
 > **LibreCube and Hamza Hassan** (MIT licence, <https://gitlab.com/librecube/prototypes/gsoc-lora-sat-receiver>).

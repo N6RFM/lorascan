@@ -2,6 +2,8 @@
 
 ## 0.4.0 (2026-12-05)
 
+- README and the scan.py / band_sweep.py descriptions no longer imply the scanner is limited to 430-440 MHz: that is only the default; `--band` takes any range the SDR can receive.
+
 - Review page: the "unsent" count (and the "only with unsent frames" filter and tick buttons) counted frames of passes that can never be uploaded (graded probable or resolved from close calls), so they stayed on the list after everything sendable had been sent. The table now has "To send" (frames of identified passes not yet sent) and "Not sendable" (frames of the other passes); the filter and tick buttons use "To send", and the frame list says why a frame is not sendable.
 
 - Review page: the Upload button is always visible. It reads "Upload (press Preview first)" until a preview is current, "Upload N frames" when there is something to send and "Nothing to upload" otherwise. Typing a SatNOGS id in a held-back satellite's box marks the preview out of date, and leaving the box (or pressing "Use <id>") refreshes the preview by itself.
