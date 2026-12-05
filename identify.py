@@ -83,7 +83,7 @@ CACHE_VERSION = 3          # 3: pinned format satellites kept in the rows; 2: ro
 def group_key(g):
     """Identity of one pass for the fit cache: same detections, same fit."""
     import hashlib
-    t = f"{CACHE_VERSION}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
+    t = f"{CACHE_VERSION}{KNOWN_TAG}|{g[0]['sf']}|{g[0]['bw']}|{len(g)}|{g[0]['_t'].isoformat()}|{g[-1]['_t'].isoformat()}|" \
         f"{round(sum(d['f_hz'] for d in g) / len(g))}"
     return hashlib.sha1(t.encode()).hexdigest()[:16]
 
@@ -163,11 +163,10 @@ def identify_group(group, elements, observer, ts, min_el=-1.0, top=5):
         rows.append(r)
     rows.sort(key=lambda r: r["rms"])
     out = rows[:top]
-    pin = pinned_sat([d.get("payload_hex") for d in group if d.get("crc_ok")])
-    if pin and pin[0] not in {r["norad"] for r in out}:          # keep the satellite that sends this layout in the list
-        extra = [r for r in rows if r["norad"] == pin[0]]
-        if extra:
-            out = out + extra
+    pin = known_match(float(f.mean()), [d.get("payload_hex") for d in group if d.get("crc_ok")])
+    if pin:                                                    # keep the satellites known for this channel in the list
+        have = {r["norad"] for r in out}
+        out = out + [r for r in rows if r["norad"] in pin[0] and r["norad"] not in have]
     return out, len(rows), rejected
 
 
@@ -281,20 +280,51 @@ def lora_ok(row):
 # enough when the frames themselves look different (the Grifon satellites all send 143 bytes starting 8E FF FF FF FF 0A 06 01).
 FORMATS = {"grifon": ("8effffffff0a0601", "Grifon")}
 
-# A frame layout that only one satellite sends: frames that start like this come from that satellite.  Used to keep it
-# among the candidates of a pass too short for Doppler alone, and to name the pass when it fits at all (RMS_PIN_MAX).
-# KOSAR 1.5 (NORAD 67264) frames start with the text TINYGS (see docs/how-it-works.md).
-FORMAT_SATS = (("54494e594753", 67264, "KOSAR 1.5"),)
+# Satellites whose channel (and, optionally, frame layout) is known before the Doppler fit can tell them apart: entries of
+# known-sats.json, next to this file.  A pass on such a channel keeps those satellites among its candidates, and is named
+# when one of them fits within RMS_PIN_MAX (or "one of A / B" when several do).  These names are provisional: never offered
+# for SatNOGS upload.
 RMS_PIN_MAX = 300.0
+KNOWN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats.json")
+KNOWN = []          # normalised entries: dict(mhz, tol, prefix, norad [ints], note)
+KNOWN_TAG = ""      # changes with the entries, so the fit cache is redone when they change
 
 
-def pinned_sat(hexes):
-    """(norad, label) when most of these frame hex strings start like a one-satellite layout, else None."""
+def load_known(path=None):
+    """Read known-sats.json into KNOWN; returns the number of entries.  A missing or damaged file means no entries."""
+    global KNOWN, KNOWN_TAG
+    import hashlib
+    out = []
+    try:
+        with open(path or KNOWN_FILE) as f:
+            raw = json.load(f)
+        for e in raw.get("sats", []) if isinstance(raw, dict) else raw:
+            ids = [int(n) for n in e.get("norad", [])]
+            if ids and "mhz" in e:
+                out.append(dict(mhz=float(e["mhz"]), tol=float(e.get("tol_khz", 12.0)) * 1e3,
+                                prefix=str(e.get("prefix", "")).lower().replace(" ", ""),
+                                norad=ids, note=str(e.get("note", ""))))
+    except (OSError, ValueError, TypeError, AttributeError):
+        out = []
+    KNOWN = out
+    KNOWN_TAG = hashlib.sha1(json.dumps(out, sort_keys=True).encode()).hexdigest()[:8] if out else ""
+    return len(out)
+
+
+def known_match(f_hz, hexes):
+    """(norad list, note) of the entry for this channel and frames, else None.  Entries that name a frame layout win
+    over channel-only ones; a layout entry needs most of the CRC-ok frames to start with it."""
     hexes = [h.lower() for h in hexes if h]
-    for prefix, norad, label in FORMAT_SATS:
-        if hexes and sum(h.startswith(prefix) for h in hexes) * 2 > len(hexes):
-            return norad, label
-    return None
+    best = None
+    for e in KNOWN:
+        if abs(f_hz - e["mhz"] * 1e6) > e["tol"]:
+            continue
+        if e["prefix"]:
+            if not (hexes and sum(h.startswith(e["prefix"]) for h in hexes) * 2 > len(hexes)):
+                continue
+        if best is None or (e["prefix"] and not best["prefix"]):
+            best = e
+    return (best["norad"], best["note"]) if best else None
 
 
 def format_check(names, frames):
@@ -348,12 +378,16 @@ def annotate(results, db, tg=None):
         lora = [i for i, row in enumerate(r["rows"]) if lora_ok(row) and row["rms"] <= RMS_DB_MAX]
         best = r["rows"][0]
         r["fmt"] = ""
-        pin = pinned_sat([f.get("hex") for f in r.get("frames", [])])
-        pi = next((i for i, row in enumerate(r["rows"]) if pin and row["norad"] == pin[0]), None)
-        if pi is not None and r["rows"][pi]["rms"] <= RMS_PIN_MAX and r["grade"] not in ("identified", "unlisted", "mismatch"):
-            r["was"], r["grade"], r["best"] = r["grade"], "dbresolved", pi      # the frame layout names it, the Doppler allows it
-            r["why"] = f"frames carry the {pin[1]} layout"
-            lora = [pi]
+        pin = known_match(r["fmid"], [f.get("hex") for f in r.get("frames", [])])
+        pins = [i for i, row in enumerate(r["rows"]) if pin and row["norad"] in pin[0] and row["rms"] <= RMS_PIN_MAX]
+        if pins and r["grade"] not in ("identified", "unlisted", "mismatch"):
+            pins.sort(key=lambda i: r["rows"][i]["rms"])
+            r["was"], r["grade"], r["best"] = r["grade"], "dbresolved", pins[0]   # the channel list names it, the Doppler allows it
+            names = " / ".join(r["rows"][i]["name"] for i in pins)
+            r["why"] = (f"known for this channel: {pin[1]}" if pin[1] else "known for this channel") \
+                + (f" (one of {names})" if len(pins) > 1 else "")
+            r["alts"] = [r["rows"][i]["norad"] for i in pins]
+            lora = pins[:1]
         if r["grade"] == "probable" and lora_ok(best):
             r["was"], r["grade"] = "probable", "identified"      # a listed LoRa satellite on a good fit counts as verified
         if r["grade"] == "identified":
@@ -517,10 +551,13 @@ def main(argv=None):
     ap.add_argument("--reuse", metavar="FILE",
                     help="keep every fitted pass in FILE and do not fit a pass again whose detections are unchanged "
                          "(a stopped run resumes where it stopped)")
+    ap.add_argument("--known", metavar="FILE", default=KNOWN_FILE,
+                    help="satellites known for a channel or frame layout (default: known-sats.json next to identify.py)")
     ap.add_argument("--refit", action="store_true", help="with --reuse: ignore the saved fits and fit everything again")
     ap.add_argument("--merge", action="store_true",
                     help="also fit overlapping frequency tracks together (frequency-hopping transmitters)")
     a = ap.parse_args(argv)
+    load_known(a.known)
 
     ts = load.timescale()
     obs = wgs84.latlon(a.lat, a.lon, a.alt)
