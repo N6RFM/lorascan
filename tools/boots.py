@@ -8,7 +8,7 @@
 
 The CSTP telemetry beacon (00 02 7e c0 3e ...) has no satellite number, but every frame carries the uptime since the last
 reset.  Boot time = time received - uptime stays the same for one satellite until it resets, however many days or channels
-lie between the frames, so frames with the same boot time (within --tol seconds) are one satellite.  Several satellites
+lie between the frames, so frames with the same boot time (within --tol seconds) and a frame number that only grows are one satellite.  Several satellites
 sharing a channel (436.9, 437.89) show up as separate boot times.  A reset moves the boot time: the same satellite can then
 appear as a new group (the resets counter, shown, goes up by one).
 """
@@ -51,16 +51,24 @@ def frames(path, lo=0.0, hi=1e4, stats=None):
     return out
 
 
-def group(fr, tol=30.0):
-    """Frames whose boot time (t - uptime) lies within tol seconds of the group's first: [[(boot, frame tuple)]]."""
-    items = sorted(((t - up, (t, mhz, up, rs, n)) for t, mhz, up, rs, n in fr), key=lambda x: x[0])
-    groups = []
-    for b, f in items:
-        if groups and b - groups[-1][0][0] <= tol:
-            groups[-1].append((b, f))
+def group(fr, tol=120.0):
+    """Frames of one satellite: boot time (t - uptime) within tol seconds of the track's mean AND a frame number that never goes
+    backwards in time.  The boot estimate wanders by a few tens of seconds (receive-time and uptime-counter errors), so a fixed
+    window splits one satellite into two; the frame counter is what keeps two satellites that booted close together apart.
+    Returns [[(boot, frame tuple)]] with each track's frames in time order."""
+    tracks = []
+    for t, mhz, up, rs, n in sorted(fr):
+        boot = t - up
+        best = None
+        for tr in tracks:
+            mean = sum(b for b, _ in tr) / len(tr)
+            if abs(boot - mean) <= tol and n >= tr[-1][1][4] and (best is None or abs(boot - mean) < best[0]):
+                best = (abs(boot - mean), tr)
+        if best:
+            best[1].append((boot, (t, mhz, up, rs, n)))
         else:
-            groups.append([(b, f)])
-    return groups
+            tracks.append([(boot, (t, mhz, up, rs, n))])
+    return tracks
 
 
 def named_passes(path):
@@ -97,7 +105,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", nargs="?", default="detections.jsonl")
     ap.add_argument("--mhz", type=float, nargs=2, default=(0.0, 1e4), metavar=("LO", "HI"))
-    ap.add_argument("--tol", type=float, default=30.0, help="seconds the boot time may differ (default 30)")
+    ap.add_argument("--tol", type=float, default=120.0, help="seconds the boot time may differ (default 120)")
     ap.add_argument("--min-frames", type=int, default=2)
     a = ap.parse_args(argv)
     st = {}
