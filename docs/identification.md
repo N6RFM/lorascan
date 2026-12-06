@@ -127,3 +127,15 @@ Needs more passes on 436.35 and on 437.89 (the 437.89 telemetry has no satellite
 ## BRK MW frames (143 bytes, `8e ff ff ff ff 0a 06 01`, SF10/250k)
 
 Seen near 436.50 MHz (Norby-2, 57179, Doppler fit 2 to 6 Hz on two passes) and near 436.70 MHz (three single-detection passes, firmware strings `12_01` and `05a_01`, so probably more than one satellite). `identify.FORMATS` calls this layout "Grifon"; Norby-2 sends it too, so it is a shared layout, not one satellite's. To narrow a lone detection: `tools/single.py` (see CHANGELOG). Confirm on a pass with several detections.
+
+## 2026-257D and 2026-257F: who are they?
+
+Launch 2026-257 (Soyuz-2.1b/Fregat, 2026-11-14) carried KOEN, Kinosputnik, Kaisant cubesats and CSTP 5.1 to 5.6 (Gunter's Space Page), all released into one orbit (97.46 deg, 499 x 514 km), so Doppler alone gives close calls. Both send CSTP-style frames; 257F on 436.905 MHz (TinyGS `Surv_CSTP_261114_A`), 257D on 436.350, 437.887 and 437.118 MHz (first byte `4d`). Probably CSTP 5.x cubesats; which number is unknown. TinyGS's `Surv_CSTP_261114_x` names carry the launch date (26-11-14), and 257J (435.050) and 257E (435.140) match `_C` and `_D`.
+
+Ways to go further:
+- **Frame counters across channels.** 257D is on three channels. If the frame counter (`frame#`) and uptime continue from one channel to the next, it is one satellite with several transmitters; if they run separately, it is two satellites. `tools/satinfo.py 101391 --frames` lists the frames; compare `frame#`, `resets` and `up` by time.
+- **Counters as a fingerprint.** `frame#`, `resets` and `up` are per satellite and only grow: they tie frames from different passes and channels to one physical satellite without any orbit fit.
+- **Many frames from one high pass.** A pass above 50 deg with a fixed beam gives dozens of detections and a fit of a few Hz, which separates objects minutes apart in the same orbit. Plan it on the Passes page (257D 10:50 and 257F next passes).
+- **Single detections:** `tools/single.py` rules objects out for a lone frame.
+- **Wait for a name:** `tools/watch257.py` (after an Identify run) shows when active.json, TinyGS or SatNOGS name them.
+- **Ask:** the TinyGS and SatNOGS communities, with a fingerprint table (first byte, channel, counters, passes).
