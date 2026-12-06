@@ -20,6 +20,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import beacons                                            # noqa: E402
 import classify                                           # noqa: E402
 from identify import parse_time                           # noqa: E402  (the log's t is a number or an ISO string)
 
@@ -51,26 +52,7 @@ def frames(path, lo=0.0, hi=1e4, stats=None):
     return out
 
 
-def group(fr, tol=90.0, mhz_tol=0.05):
-    """Frames of one satellite: boot time (t - uptime) within tol seconds of the track's mean AND a frame number that never goes
-    backwards in time AND a channel within mhz_tol MHz (a satellite stays on its channel; satellites that were rebooted together
-    in one batch sit on different channels).  The boot estimate wanders by a few tens of seconds (receive-time and uptime-counter errors), so a fixed
-    window splits one satellite into two; the frame counter is what keeps two satellites that booted close together apart.
-    Returns [[(boot, frame tuple)]] with each track's frames in time order."""
-    tracks = []
-    for t, mhz, up, rs, n in sorted(fr):
-        boot = t - up
-        best = None
-        for tr in tracks:
-            mean = sum(b for b, _ in tr) / len(tr)
-            mmean = sum(f[1] for _, f in tr) / len(tr)
-            if abs(boot - mean) <= tol and abs(mhz - mmean) <= mhz_tol and n >= tr[-1][1][4] and (best is None or abs(boot - mean) < best[0]):
-                best = (abs(boot - mean), tr)
-        if best:
-            best[1].append((boot, (t, mhz, up, rs, n)))
-        else:
-            tracks.append([(boot, (t, mhz, up, rs, n))])
-    return tracks
+group = beacons.group
 
 
 def named_passes(path):

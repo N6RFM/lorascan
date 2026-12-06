@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Identify summary: BOOT-TIME CHECK.** The CSTP telemetry beacon has no satellite number, but time received minus uptime (the boot time) tells frames of one physical satellite from another (`beacons.py`, shared with `tools/boots.py`). The new section lists (1) a name given to passes that are different satellites (e.g. CSTP-4.3 on two satellites at 437.16 MHz), (2) one satellite named two ways, (3) passes with no name whose beacon has the boot time of a named pass (probably the same satellite). Provisional: grades do not change and nothing here is offered for the SatNOGS upload.
+
 - **`tools/boots.py`**: which CSTP telemetry frames come from the same physical satellite? The beacon has no satellite number but carries the uptime, so time received minus uptime (the boot time) is the same for one satellite across passes, days and channels; frames are grouped by it (boot time within 90 s, a frame number that only grows and the same channel within 50 kHz: the boot estimate wanders by tens of seconds, and the frame counter keeps two satellites that booted close together apart). Several satellites on one channel (436.9, 437.89) show as separate groups, and each group lists what the last Identify run called the passes it was heard in (identify-last.json), so a name carries over to the other frames of that satellite. `tools/watch257.py` also treats a catalog name equal to the designation (`2026-257D`) as not yet named.
 
 - **`tools/watch257.py`**: has anyone named the satellites of launch 2026-257 (2026-257D, 2026-257F ... probably CSTP 5.x cubesats)? Reads the copies lorascan already keeps (active.json catalog names, the TinyGS list, the SatNOGS DB), downloads nothing, and says "Nothing named yet" until a CSTP 5 / 2026-257 name shows up.

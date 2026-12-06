@@ -31,6 +31,7 @@
 | `tools/single.py` | candidates for a single detection: objects above the horizon whose predicted Doppler fits the measured frequency (a lead, not an identification) |
 | `tools/watch257.py` | has launch 2026-257 (2026-257D, F ... probably CSTP 5.x) been named in active.json, the TinyGS list or the SatNOGS DB? reads local copies only |
 | `tools/boots.py` | groups CSTP telemetry beacon frames by boot time (time received minus uptime): frames in one group are one physical satellite, across passes and channels |
+| `beacons.py` | groups CSTP telemetry beacon frames into satellites by boot time (time received minus uptime), a frame number that only grows and the channel; used by `tools/boots.py` and the BOOT-TIME CHECK in the Identify summary |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
 | `tools/unid.py` | the passes Identify could not name, grouped by frequency, with frame headers, recurring orbit candidates and the `known-sats.json` entry that applies to each pass (single-detection passes show no candidate: one point fits anything) |
 | `tools/crctriage.py` | are the CRC-bad frames really bad? decodes saved snippets with LDRO, aliases and a clock grid, compares with the log, can mark rescued frames decoded (`--update-log`) |
