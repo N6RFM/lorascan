@@ -24,6 +24,8 @@ for i, h in enumerate(HEX):
     rows.append(dict(t=t0 + ups[i], f_hz=436.8959e6, crc_ok=True, payload_hex=h))
 rows.append(dict(t=t0 + 9e4 + 94000, f_hz=437.887e6, crc_ok=True, payload_hex=HEX[0]))          # same uptime, a day later: another satellite
 rows.append(dict(t=t0 + 5 * 86400 + ups[1], f_hz=436.90e6, crc_ok=True, payload_hex=HEX[1]))      # the same uptime five days later: a different boot time, so another group
+from datetime import datetime, timezone
+rows[1]["t"] = datetime.fromtimestamp(rows[1]["t"], timezone.utc).isoformat().replace("+00:00", "Z")      # the log also has ISO times
 p = os.path.join(tempfile.mkdtemp(), "d.jsonl")
 open(p, "w").write("\n".join(json.dumps(r) for r in rows) + "\n")
 assert len(boots.frames(p)) == 5
