@@ -70,12 +70,17 @@ def main(argv=None):
     t0 = parse_t(a.since) if a.since else t1 - timedelta(minutes=a.minutes)
 
     dets = []
+    seen = set()
     with open(a.detections) as f:
         for ln in f:
             ln = ln.strip()
             if not ln:
                 continue
             d = json.loads(ln); d["_t"] = parse_t(d["t"])
+            key = (d.get("t"), round(d.get("f_hz") or 0), d.get("payload_hex"))
+            if key in seen:                    # overlapping archive files repeat lines
+                continue
+            seen.add(key)
             if (t0 <= d["_t"] <= t1 and (a.bw is None or d.get("bw") == a.bw)
                     and (not a.span_khz or abs((d.get("f_hz") or 0) - a.f0) <= a.span_khz * 1e3)):
                 dets.append(d)

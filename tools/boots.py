@@ -29,11 +29,17 @@ def frames(path, lo=0.0, hi=1e4, stats=None):
     """[(t, mhz, uptime_s, resets, frame#)] for the CRC-ok CSTP beacon frames of a detections log."""
     out = []
     st = stats if stats is not None else {}
-    st.update(lines=0, crc_ok=0, cstp=0, errors=0)
+    st.update(lines=0, crc_ok=0, cstp=0, errors=0, dupes=0)
+    seen = set()
     with open(path) as f:
         for line in f:
             try:
                 d = json.loads(line)
+                key = (d.get("t"), round(d.get("f_hz") or 0), d.get("payload_hex"))
+                if key in seen:                    # overlapping archive files repeat lines
+                    st["dupes"] += 1
+                    continue
+                seen.add(key)
                 st["lines"] += 1
                 if not d.get("crc_ok") or not d.get("payload_hex") or not d.get("t"):
                     continue

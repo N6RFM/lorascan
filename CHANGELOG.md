@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`tools/boots.py`, `tools/dopcheck.py`: identical log lines are counted once.** Overlapping archive files (`cat detections*.jsonl`) repeat every detection; duplicates inflated frame counts and let one burst repeated three times win dopcheck's "best-fitting object" with a spread of 0 Hz. Lines are now deduplicated on (time, frequency, payload).
+
 ## 0.6.3 (2026-12-06)
 
 - **Identify summary: BOOT-TIME CHECK.** The CSTP telemetry beacon has no satellite number, but time received minus uptime (the boot time) tells frames of one physical satellite from another (`beacons.py`, shared with `tools/boots.py`). The new section lists (1) a name given to passes that are different satellites (e.g. CSTP-4.3 on two satellites at 437.16 MHz), (2) one satellite named two ways, (3) passes with no name whose beacon has the boot time of a named pass (probably the same satellite). Provisional: grades do not change and nothing here is offered for the SatNOGS upload.
