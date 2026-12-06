@@ -123,3 +123,7 @@ Also on the list, from the 14 Nov 2026 launch (2026-257, Soyuz Rideshare 17, no 
 Three entries claim 436.350 MHz: SatNOGS has it for 2026-257D and for Polytech Universe-6 (temporary 98421), and TinyGS lists a
 `Surve-260213` surveillance entry there.  2025-313AL (Polytech Universe-6, 67282) did not fit that pass, which supports 257D.
 Needs more passes on 436.35 and on 437.89 (the 437.89 telemetry has no satellite number, see above).
+
+## BRK MW frames (143 bytes, `8e ff ff ff ff 0a 06 01`, SF10/250k)
+
+Seen near 436.50 MHz (Norby-2, 57179, Doppler fit 2 to 6 Hz on two passes) and near 436.70 MHz (three single-detection passes, firmware strings `12_01` and `05a_01`, so probably more than one satellite). `identify.FORMATS` calls this layout "Grifon"; Norby-2 sends it too, so it is a shared layout, not one satellite's. To narrow a lone detection: `tools/single.py` (see CHANGELOG). Confirm on a pass with several detections.
