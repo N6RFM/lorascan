@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.4 (2026-12-06)
 
 - **`tools/boots.py`, `tools/dopcheck.py`: identical log lines are counted once.** Overlapping archive files (`cat detections*.jsonl`) repeat every detection; duplicates inflated frame counts and let one burst repeated three times win dopcheck's "best-fitting object" with a spread of 0 Hz. Lines are now deduplicated on (time, frequency, payload).
 
