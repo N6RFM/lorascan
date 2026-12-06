@@ -146,3 +146,9 @@ assert live(0x3e, ok=False) == "" or "CSTP-4.3" not in live(0x3e, ok=False)     
 assert "CSTP-4" not in live(0x70) and live(0x70).endswith("tag-Q32")                  # first byte not in the list: as before
 assert classify.quick_label(dict(f_hz=436.725e6, sf=8, bw=62500, crc_ok=True, payload_hex="00027ec03e" + "00" * 63, t=1.0)).endswith("cstp-tlm")     # 68-byte frames: unchanged
 print("live first-byte label OK")
+
+# BRK MW frames (Norby-2 channel and the 436.70 channel): the firmware string is in the label
+_p = bytes.fromhex("8effffffff0a0601c9ce1500000000f10f00004847aa2fc4c742524b204d57205645523a3035615f30310000")
+assert classify.family(_p) == "BRK-05a_01"
+assert classify.quick_label(dict(f_hz=436501200.0, sf=10, bw=250000, crc_ok=True, payload_hex=_p.hex(), t=1.0)).startswith("seen: Norby-2")
+print("BRK label OK")
