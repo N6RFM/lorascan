@@ -2,30 +2,29 @@
 
 ## Unreleased
 
-## 0.6.1 (2026-12-05)
+## 0.6.2 (2026-12-05)
 
 - Review page, SatNOGS upload: when an upload finishes the old "N new frame(s) ready" text and Upload button are cleared at once, the satellite table is reloaded, satellites with nothing left are unticked, and the preview is re-run; it said stale numbers for the seconds the preview took.
-
 - The scanner page's Pass times box no longer has its own Update elements button (the Passes page has it); its "elements N days old" line links there.
-
 - **`tools/single.py`**: a pass with one detection cannot be Doppler-fitted, so this lists the objects above the horizon at that moment whose predicted Doppler lands within a tolerance (default 3 kHz) of the measured frequency. It rules satellites out and picks candidates for the next pass; it does not name one. Example: `tools/single.py --time 2026-12-06T01:19:09Z --mhz 436.7006 --nominal 436.703 --elements active.json --lat 32.94 --lon -97.13 --alt 210`.
-
 - **BRK MW frames (SF10/250k).** Frames starting `8e ff ff ff ff` carry a firmware string (`BRK MW VER:07_01`, `12_01`, `05a_01` seen): the live label now shows it (`BRK-05a_01`). 436.500 MHz is hinted as Norby-2 (57179, Doppler-fit confirmed on three passes); 436.703 MHz is hinted as unfitted (three single-detection passes, different firmware strings, so probably several satellites).
-
 - **Elements sources, kept to CelesTrak's rules.** Update elements now reads a list of sources (Passes page, Sources…): CelesTrak Active by default, plus any URL (CelesTrak/other TLE, OMM JSON or CSV, SatNOGS DB, TinyGS). CelesTrak limits are built in and cannot be loosened from the page: never within 2 h 5 min of the last good download, one request per 10 min, 60 MB a day, one User-Agent that names lorascan. HTTP 301/403/404/429 stops the CelesTrak source for 6 h and no more requests go to the site in that run; other errors wait 30 min; failed tries count. Active cannot be enabled beside its subsets. Nothing downloads in the background. Each source keeps a copy in elements-cache/ and falls back to it.
-
 - Elements can be loaded from the Passes page and the scanner's Pass times box (**Update elements** downloads the CelesTrak catalog on this computer; **Upload elements…** takes a file). If the scanner was started without `--elements`, the file becomes `active.json` next to the log and the Passes page and Identify use it from then on (the live scan itself still takes `--elements` at start). The pages show the file's age.
 - Scanner page: a **Pass times** box above Identify & SatNOGS lists the next five passes of the satellites still to be named, with a link to the Passes page.
 - **Passes page** (`/passes`, linked from the scanner and Review pages): upcoming passes of chosen objects (the satellites still to be named, everything in the known list, those the last Identify run named, or NORAD numbers or a name of your own) with local and UTC times, a countdown, ASC/DESC, azimuth at rise, peak and set, maximum elevation, and a sky plot of the selected pass. An optional **fixed beam** (azimuth, elevation, width) shows when each pass is inside it and for how long, and the best fixed pointing for each pass; no rotor is involved. Uses the elements file the scanner was started with, and needs `--lat` and `--lon`.
 - passes.py: `--norad 67272,67278,101391` picks objects by NORAD number (unnamed objects such as 2025-313AA have no name to search for), and each pass shows its track in the style of N6RFM/groundtrack's pass listing (`DESC  NNE 32 > E 97 > SSE 161`: heading south, rises north-north-east, peaks east, sets south-south-east) plus the maximum elevation (elevation at rise and set is the `--min-el` threshold by definition).
 - known-sats.json: first byte `41` (tag Q40) is 2025-313AG (67278), a guess from one pass (Doppler fit 14 Hz); the scanner page shows `2025-313AG?`.
 - Scanner page: a row whose frame carries no satellite number (the CSTP telemetry beacon `cstp-tlm`, for one) takes the name Identify gave its pass, e.g. `CSTP-4.3 (2025-155G)? (Doppler, cstp-tlm)`; "?" marks a pass that was only probable or resolved from the lists. It reads `identify-last.json` (new `identhint.py`), so it shows for rows loaded from the log or arriving after an Identify run, and rows named by their first byte are left alone.
+
+## 0.6.1 (2026-12-05)
+
 - Scanner page: Copy report and Load are styled like the other buttons (they stayed green).
 - Scanner page: clicking a row scrolls the detail pane (with the hex) into view and the selected row is highlighted more clearly; this was the cause of rows "not responding" when the pane opened below the visible part of the page.
 - Scanner page: the chosen quick range (last 1 h / 6 h / 24 h / today) in "Load from log" is highlighted until you press Load (or edit the times by hand), then it reverts; the Load button is now styled like the other buttons.
 - Review page: a **Clear** button next to Copy CSV empties the satellite pane and unselects the satellite.
 - Scanner page: the "Who (hint)" column names the satellite from the first byte of a 130-byte frame (`known-sats.json`), e.g. `CSTP-4.2 (2025-155H) (tag-Q32)` instead of `tag-Q32`; a first byte still marked "(guess)" shows a `?`. A hint only: Identify gives the real status. The list is re-read when the file changes.
 - known-sats.json: the first-byte guesses for CSTP-4.1, 4.2 and 4.4 (`3c`, `3d`, `3f`) are confirmed by Doppler fits from the focused 435-437 MHz scan; only 2026-257A/B/C stay guesses.
+
 ## 0.6.0 (2026-12-05)
 
 - known-sats.json: six first-byte entries marked "(guess)" (CSTP-4.1/4.2/4.4 as `3c`/`3d`/`3f`, 2026-257A/B/C as `4a`/`4b`/`4c`), to be confirmed or deleted; see the open items in docs/identification.md.
