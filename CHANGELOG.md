@@ -4,6 +4,8 @@
 
 ## 0.6.1 (2026-12-05)
 
+- The scanner page's Pass times box no longer has its own Update elements button (the Passes page has it); its "elements N days old" line links there.
+
 - **`tools/single.py`**: a pass with one detection cannot be Doppler-fitted, so this lists the objects above the horizon at that moment whose predicted Doppler lands within a tolerance (default 3 kHz) of the measured frequency. It rules satellites out and picks candidates for the next pass; it does not name one. Example: `tools/single.py --time 2026-12-06T01:19:09Z --mhz 436.7006 --nominal 436.703 --elements active.json --lat 32.94 --lon -97.13 --alt 210`.
 
 - **BRK MW frames (SF10/250k).** Frames starting `8e ff ff ff ff` carry a firmware string (`BRK MW VER:07_01`, `12_01`, `05a_01` seen): the live label now shows it (`BRK-05a_01`). 436.500 MHz is hinted as Norby-2 (57179, Doppler-fit confirmed on three passes); 436.703 MHz is hinted as unfitted (three single-detection passes, different firmware strings, so probably several satellites).
