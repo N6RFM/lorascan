@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 import numpy as np
 from skyfield.api import load, wgs84
 
+import beacons
 import known
 from retune_scheduler import load_elements   # TLE / OMM loader
 
@@ -399,6 +400,61 @@ def listed_as(b):
     return b["name"]
 
 
+NAMED_GRADES = ("identified", "probable", "dbresolved")
+
+
+def boot_check(results, max_lines=14):
+    """Lines for the BOOT-TIME CHECK section: the CSTP telemetry beacon has no satellite number, but time received minus uptime
+    (the boot time) tells frames of one physical satellite from another (beacons.py).  Reports (1) one name given to passes that
+    are different satellites, (2) one boot group whose named passes disagree, (3) unnamed passes in a group that Identify named
+    elsewhere.  Provisional: no grade changes and nothing here is offered for upload."""
+    frames = beacons.frames_from_results(results)
+    if not frames:
+        return []
+    tracks = [tr for tr in beacons.group(frames) if len(tr) >= 2]
+    named = {}
+    for i, r in enumerate(results):
+        if r["grade"] in NAMED_GRADES and r.get("rows") and r.get("best") is not None:
+            b = best_row(r)
+            named[i] = (listed_as(b), b["norad"], r["grade"])
+    info = []
+    for tr in tracks:
+        idx = sorted({f[5] for _, f in tr})
+        names = {named[i][:2] for i in idx if i in named}
+        t0, t1 = min(f[0] for _, f in tr), max(f[0] for _, f in tr)
+        mhz = sum(f[1] for _, f in tr) / len(tr)
+        nums = [f[4] for _, f in tr]
+        info.append(dict(boot=sum(b for b, _ in tr) / len(tr), idx=idx, names=names, t0=t0, t1=t1, mhz=mhz, n=len(tr),
+                         lo=min(nums), hi=max(nums)))
+    out = []
+    byname = {}
+    for t in info:
+        for nm in t["names"]:
+            byname.setdefault(nm, []).append(t)
+    for nm, ts_ in sorted(byname.items(), key=lambda kv: kv[0][0]):
+        near = [t for t in ts_ if abs(t["mhz"] - ts_[0]["mhz"]) < 0.1]
+        if len(near) >= 2:
+            out.append(f"  {nm[0]} is named on {len(near)} different satellites at {near[0]['mhz']:.2f} MHz (boot "
+                       + "; boot ".join(f"{beacons.stamp(t['boot'])}, frame# {t['lo']}..{t['hi']}" for t in near[:4])
+                       + "): at most one is right")
+    for t in info:
+        if len(t["names"]) > 1:
+            out.append(f"  one satellite (boot {beacons.stamp(t['boot'])}, {t['mhz']:.2f} MHz) is named "
+                       + " and ".join(sorted(n[0] for n in t["names"])) + ": the names cannot both be right")
+    for t in info:
+        if len(t["names"]) == 1:
+            nm = next(iter(t["names"]))
+            loose = [i for i in t["idx"] if i not in named and results[i]["grade"] not in ("tianqi",)]
+            if loose:
+                when = ", ".join(f"{results[i]['t0']:%m-%d %H:%M}" for i in loose[:4])
+                out.append(f"  {nm[0]}: the beacon heard {when} ({results[loose[0]]['fmid'] / 1e6:.3f} MHz) has the boot time of a pass "
+                           f"named {nm[0]} (boot {beacons.stamp(t['boot'])}): probably the same satellite")
+    if not out:
+        return []
+    return ["BOOT-TIME CHECK  (CSTP beacons: frames of one satellite share a boot time and a frame number that only grows; provisional)"] \
+        + out[:max_lines] + [""]
+
+
 def summarize(results, n_det, n_obj, checked=()):
     """The ID list: which satellites were heard, named the way TinyGS / SatNOGS name them, sorted by how sure we are."""
     db_loaded = bool(checked)
@@ -488,6 +544,11 @@ def summarize(results, n_det, n_obj, checked=()):
     else:
         L.append("  none")
     L.append("")
+    try:
+        L.extend(boot_check(results))
+    except Exception as e:                                          # noqa: BLE001  a check must never break the summary
+        L.append(f"(boot-time check skipped: {type(e).__name__}: {e})")
+        L.append("")
     nt = by.get("tianqi", [])
     L.append("NOT USABLE")
     L.append(f"  {len(by.get('single', []))} groups with a single frame (one point cannot define a Doppler curve)")

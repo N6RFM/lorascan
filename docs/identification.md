@@ -139,3 +139,7 @@ Ways to go further:
 - **Single detections:** `tools/single.py` rules objects out for a lone frame.
 - **Wait for a name:** `tools/watch257.py` (after an Identify run) shows when active.json, TinyGS or SatNOGS name them.
 - **Ask:** the TinyGS and SatNOGS communities, with a fingerprint table (first byte, channel, counters, passes).
+
+## Boot-time check (CSTP beacons)
+
+The CSTP telemetry beacon (`00 02 7e c0 3e ...`) carries no satellite number, so Doppler is the only name for it, and satellites in one orbit (CSTP-4.x, the 2026-257 launch) fit equally well. Every frame carries the uptime, so boot time = time received - uptime is a fingerprint: it stays the same for one satellite until it reboots. `beacons.group` uses it with two more tests (a frame number that only grows, and the same channel within 50 kHz, because the boot estimate wanders by tens of seconds and satellites rebooted in one batch sit minutes apart). First results (2026-12-06): two satellites each at 437.16 MHz (named CSTP-4.3 twice) and 437.32 MHz (CSTP-4.1 twice; libre.space lists 437.326 as CSTP-4.4); at least six on 436.9 MHz; CSTP-2.x satellites reboot daily and drift about a minute a day. Satellites that reboot in one batch (minutes apart) are probably siblings: 2026-257F rebooted at 12-05 02:15 UTC together with another 436.9 satellite and a 437.887 beacon.
