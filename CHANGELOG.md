@@ -4,6 +4,8 @@
 
 ## 0.6.1 (2026-12-05)
 
+- **`tools/single.py`**: a pass with one detection cannot be Doppler-fitted, so this lists the objects above the horizon at that moment whose predicted Doppler lands within a tolerance (default 3 kHz) of the measured frequency. It rules satellites out and picks candidates for the next pass; it does not name one. Example: `tools/single.py --time 2026-12-06T01:19:09Z --mhz 436.7006 --nominal 436.703 --elements active.json --lat 32.94 --lon -97.13 --alt 210`.
+
 - **BRK MW frames (SF10/250k).** Frames starting `8e ff ff ff ff` carry a firmware string (`BRK MW VER:07_01`, `12_01`, `05a_01` seen): the live label now shows it (`BRK-05a_01`). 436.500 MHz is hinted as Norby-2 (57179, Doppler-fit confirmed on three passes); 436.703 MHz is hinted as unfitted (three single-detection passes, different firmware strings, so probably several satellites).
 
 - **Elements sources, kept to CelesTrak's rules.** Update elements now reads a list of sources (Passes page, Sources…): CelesTrak Active by default, plus any URL (CelesTrak/other TLE, OMM JSON or CSV, SatNOGS DB, TinyGS). CelesTrak limits are built in and cannot be loosened from the page: never within 2 h 5 min of the last good download, one request per 10 min, 60 MB a day, one User-Agent that names lorascan. HTTP 301/403/404/429 stops the CelesTrak source for 6 h and no more requests go to the site in that run; other errors wait 30 min; failed tries count. Active cannot be enabled beside its subsets. Nothing downloads in the background. Each source keeps a copy in elements-cache/ and falls back to it.

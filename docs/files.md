@@ -28,6 +28,7 @@
 | `tianqi_id.py` | names the Tianqi satellite behind a decoded frame (byte 7 + which TIANQI was above the horizon) |
 | `docs/tianqi.md` | Tianqi satellites decoded, with the LoRa settings that work (SF10/125k, LDRO on) |
 | `elements_src.py` | configurable TLE/OMM sources for Update elements, with CelesTrak's download limits enforced (2 h 5 min per file, 10 min between requests, 60 MB/day, 6 h stop after 301/403/404/429); sources in `elements-sources.json`, state in `elements-sources-state.json`, copies in `elements-cache/` |
+| `tools/single.py` | candidates for a single detection: objects above the horizon whose predicted Doppler fits the measured frequency (a lead, not an identification) |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
 | `tools/unid.py` | the passes Identify could not name, grouped by frequency, with frame headers, recurring orbit candidates and the `known-sats.json` entry that applies to each pass (single-detection passes show no candidate: one point fits anything) |
 | `tools/crctriage.py` | are the CRC-bad frames really bad? decodes saved snippets with LDRO, aliases and a clock grid, compares with the log, can mark rescued frames decoded (`--update-log`) |
