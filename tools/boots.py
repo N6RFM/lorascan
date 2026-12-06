@@ -8,7 +8,7 @@
 
 The CSTP telemetry beacon (00 02 7e c0 3e ...) has no satellite number, but every frame carries the uptime since the last
 reset.  Boot time = time received - uptime stays the same for one satellite until it resets, however many days or channels
-lie between the frames, so frames with the same boot time (within --tol seconds) and a frame number that only grows are one satellite.  Several satellites
+lie between the frames, so frames with the same boot time (within --tol seconds) and a frame number that only grows, on one channel, are one satellite.  Several satellites
 sharing a channel (436.9, 437.89) show up as separate boot times.  A reset moves the boot time: the same satellite can then
 appear as a new group (the resets counter, shown, goes up by one).
 """
@@ -51,9 +51,10 @@ def frames(path, lo=0.0, hi=1e4, stats=None):
     return out
 
 
-def group(fr, tol=120.0):
+def group(fr, tol=90.0, mhz_tol=0.05):
     """Frames of one satellite: boot time (t - uptime) within tol seconds of the track's mean AND a frame number that never goes
-    backwards in time.  The boot estimate wanders by a few tens of seconds (receive-time and uptime-counter errors), so a fixed
+    backwards in time AND a channel within mhz_tol MHz (a satellite stays on its channel; satellites that were rebooted together
+    in one batch sit on different channels).  The boot estimate wanders by a few tens of seconds (receive-time and uptime-counter errors), so a fixed
     window splits one satellite into two; the frame counter is what keeps two satellites that booted close together apart.
     Returns [[(boot, frame tuple)]] with each track's frames in time order."""
     tracks = []
@@ -62,7 +63,8 @@ def group(fr, tol=120.0):
         best = None
         for tr in tracks:
             mean = sum(b for b, _ in tr) / len(tr)
-            if abs(boot - mean) <= tol and n >= tr[-1][1][4] and (best is None or abs(boot - mean) < best[0]):
+            mmean = sum(f[1] for _, f in tr) / len(tr)
+            if abs(boot - mean) <= tol and abs(mhz - mmean) <= mhz_tol and n >= tr[-1][1][4] and (best is None or abs(boot - mean) < best[0]):
                 best = (abs(boot - mean), tr)
         if best:
             best[1].append((boot, (t, mhz, up, rs, n)))
@@ -105,7 +107,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("log", nargs="?", default="detections.jsonl")
     ap.add_argument("--mhz", type=float, nargs=2, default=(0.0, 1e4), metavar=("LO", "HI"))
-    ap.add_argument("--tol", type=float, default=120.0, help="seconds the boot time may differ (default 120)")
+    ap.add_argument("--tol", type=float, default=90.0, help="seconds the boot time may differ (default 90)")
+    ap.add_argument("--mhz-tol", type=float, default=0.05, help="MHz a satellite's frames may differ in frequency (default 0.05)")
     ap.add_argument("--min-frames", type=int, default=2)
     a = ap.parse_args(argv)
     st = {}
@@ -114,7 +117,7 @@ def main(argv=None):
     except OSError as e:
         raise SystemExit(f"cannot read {a.log}: {e} (run it in the folder with the log, or give the path)")
     print(f"{a.log}: {st['lines']} line(s), {st['crc_ok']} CRC-ok, {st['cstp']} CSTP telemetry, {st['errors']} unreadable")
-    gs = [g for g in group(fr, a.tol) if len(g) >= a.min_frames]
+    gs = [g for g in group(fr, a.tol, a.mhz_tol) if len(g) >= a.min_frames]
     print(f"{len(fr)} CSTP beacon frame(s); {len(gs)} boot-time group(s) with {a.min_frames}+ frames (one group = one satellite)")
     named = named_passes(os.path.join(os.path.dirname(os.path.abspath(a.log)), "identify-last.json"))
     print(f"  {'boot (UTC)':<15} {'frames':>6} {'resets':>6}  {'first heard':<15} {'last heard':<15} MHz range / frame# / named by Identify")
