@@ -293,7 +293,18 @@ $('#sn-preview').onclick = () => snPreview(false);
 async function snPoll() {
   const s = await get('/api/satnogs');
   snMsg(s.running ? `Uploading… ${s.sent + s.failed} of ${s.total}` : s.text + (s.errors.length ? '  First errors: ' + s.errors.join(' | ') : ''), s.failed > 0);
-  if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; $('#sn-preview').disabled = false; snPreview(true); loadAll(); }
+  if (!s.running && snTimer) { clearInterval(snTimer); snTimer = null; await snAfterUpload(); }
+}
+async function snAfterUpload() {
+  // the sent frames are now in the ledger: drop the old "ready to send" text at once, reload the table, then re-check what is left
+  const o = $('#sn-out'); o.style.display = ''; o.textContent = 'Upload finished. Refreshing what is left to send…';
+  snBase = 0; snIsStale = true; snButton(); snShowHeld([]);
+  try { await loadAll(); } catch (e) {}
+  for (const n of [...ticked]) { const x = sats.find(q => q.norad === n); if (x && !(x.unsent > 0)) ticked.delete(n); }   // nothing left for these
+  render();
+  $('#sn-preview').disabled = false;
+  if (!only().length) { o.textContent = 'Nothing left to send: every frame of the ticked satellites has been uploaded.'; snButton(); return; }
+  try { await snPreview(true); } catch (e) { o.textContent = 'Could not refresh the preview: ' + e; }
 }
 $('#sn-go').onclick = async () => {
   $('#sn-go').disabled = true; $('#sn-preview').disabled = true;
