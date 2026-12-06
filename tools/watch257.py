@@ -21,6 +21,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import tinygs_list                                      # noqa: E402
 
 
+def unnamed(name, oid):
+    """CelesTrak calls an unnamed object OBJECT D, or just its designation (2026-257D)."""
+    return bool(re.match(r"^OBJECT [A-Z]+$", name or "")) or (name or "").strip() == (oid or "").strip()
+
+
 def elements(path):
     """[(norad, name, object id)] for the 2026-257 objects in an OMM JSON file."""
     try:
@@ -63,7 +68,7 @@ def main(argv=None):
     norads = {n for n, _, _ in (el or [])}
     print("Catalog (active.json): " + ("not found" if el is None else f"{len(el)} object(s) of launch 2026-257"))
     for n, name, oid in el or []:
-        print(f"  {n}  {oid:<10} {name}" + ("" if re.match(r"^OBJECT [A-Z]+$", name) else "   <- named"))
+        print(f"  {n}  {oid:<10} {name}" + ("" if unnamed(name, oid) else "   <- named"))
     tg = tinygs(os.path.join(a.dir, "tinygs-supported.txt"), a.pattern, norads)
     print("TinyGS list: " + ("no copy here (run Identify once)" if tg is None else f"{len(tg)} match(es)"))
     for n, name in tg or []:
@@ -72,7 +77,7 @@ def main(argv=None):
     print("SatNOGS DB: " + ("no copy here (run Identify once)" if sn is None else f"{len(sn)} match(es)"))
     for name, ids, st in sn or []:
         print(f"  {name}  {ids}  {st}")
-    if not (tg or sn) and not any(not re.match(r"^OBJECT [A-Z]+$", nm) for _, nm, _ in (el or [])):
+    if not (tg or sn) and not any(not unnamed(nm, oid) for _, nm, oid in (el or [])):
         print("Nothing named yet.")
 
 
