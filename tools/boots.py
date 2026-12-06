@@ -22,23 +22,29 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import classify                                           # noqa: E402
 
 
-def frames(path, lo=0.0, hi=1e4):
+def frames(path, lo=0.0, hi=1e4, stats=None):
     """[(t, mhz, uptime_s, resets, frame#)] for the CRC-ok CSTP beacon frames of a detections log."""
     out = []
+    st = stats if stats is not None else {}
+    st.update(lines=0, crc_ok=0, cstp=0, errors=0)
     with open(path) as f:
         for line in f:
             try:
                 d = json.loads(line)
+                st["lines"] += 1
                 if not d.get("crc_ok") or not d.get("payload_hex") or not d.get("t"):
                     continue
+                st["crc_ok"] += 1
                 pb = bytes.fromhex(d["payload_hex"])
                 if classify.family(pb) != "cstp-tlm":
                     continue
+                st["cstp"] += 1
                 r = classify.decode_cstp(pb)
                 mhz = d["f_hz"] / 1e6
                 if r and lo <= mhz <= hi and r.get("uptime_s") is not None:
                     out.append((float(d["t"]), mhz, int(r["uptime_s"]), int(r.get("resets", 0)), int(r.get("frame", 0))))
             except (ValueError, KeyError, TypeError):
+                st["errors"] += 1
                 continue
     return out
 
@@ -66,7 +72,12 @@ def main(argv=None):
     ap.add_argument("--tol", type=float, default=30.0, help="seconds the boot time may differ (default 30)")
     ap.add_argument("--min-frames", type=int, default=2)
     a = ap.parse_args(argv)
-    fr = frames(a.log, *a.mhz)
+    st = {}
+    try:
+        fr = frames(a.log, *a.mhz, stats=st)
+    except OSError as e:
+        raise SystemExit(f"cannot read {a.log}: {e} (run it in the folder with the log, or give the path)")
+    print(f"{a.log}: {st['lines']} line(s), {st['crc_ok']} CRC-ok, {st['cstp']} CSTP telemetry, {st['errors']} unreadable")
     gs = [g for g in group(fr, a.tol) if len(g) >= a.min_frames]
     print(f"{len(fr)} CSTP beacon frame(s); {len(gs)} boot-time group(s) with {a.min_frames}+ frames (one group = one satellite)")
     print(f"  {'boot (UTC)':<15} {'frames':>6} {'resets':>6}  {'first heard':<15} {'last heard':<15} MHz range")
