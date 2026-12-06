@@ -44,7 +44,7 @@ def frames(path, lo=0.0, hi=1e4, stats=None):
                 st["cstp"] += 1
                 r = classify.decode_cstp(pb)
                 mhz = d["f_hz"] / 1e6
-                if r and lo <= mhz <= hi and r.get("uptime_s") is not None:
+                if r and lo <= mhz <= hi and r.get("uptime_s") is not None and not r.get("layout_differs"):
                     out.append((parse_time(d["t"]).timestamp(), mhz, int(r["uptime_s"]), int(r.get("resets", 0)), int(r.get("frame", 0))))
             except (ValueError, KeyError, TypeError):
                 st["errors"] += 1
