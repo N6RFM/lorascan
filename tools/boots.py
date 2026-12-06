@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -62,6 +63,32 @@ def group(fr, tol=30.0):
     return groups
 
 
+def named_passes(path):
+    """[(t0, t1, mhz, name, grade)] of the passes the last Identify run named (identify-last.json), or []."""
+    try:
+        rows = json.load(open(path))
+    except (OSError, ValueError):
+        return []
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        try:
+            out.append((parse_time(r["t0"]).timestamp(), parse_time(r["t1"]).timestamp(), float(r["f_mhz"]),
+                        r.get("tinygs") or r.get("name") or "", r.get("grade", "")))
+        except (KeyError, ValueError, TypeError):
+            continue
+    return out
+
+
+def label(g, named, slack=90.0, mhz_tol=0.06):
+    """What Identify called the passes these frames were heard in: 'NAME grade xN; ...' (best first), or ''."""
+    votes = Counter()
+    for _, (t, mhz, _, _, _) in g:
+        for t0, t1, f, name, gr in named:
+            if t0 - slack <= t <= t1 + slack and abs(mhz - f) <= mhz_tol and name:
+                votes[(name, gr)] += 1
+    return "; ".join(f"{n} ({gr}) x{c}" for (n, gr), c in votes.most_common(3))
+
+
 def utc(t):
     return datetime.fromtimestamp(t, timezone.utc).strftime("%m-%d %H:%M:%S")
 
@@ -81,13 +108,17 @@ def main(argv=None):
     print(f"{a.log}: {st['lines']} line(s), {st['crc_ok']} CRC-ok, {st['cstp']} CSTP telemetry, {st['errors']} unreadable")
     gs = [g for g in group(fr, a.tol) if len(g) >= a.min_frames]
     print(f"{len(fr)} CSTP beacon frame(s); {len(gs)} boot-time group(s) with {a.min_frames}+ frames (one group = one satellite)")
-    print(f"  {'boot (UTC)':<15} {'frames':>6} {'resets':>6}  {'first heard':<15} {'last heard':<15} MHz range")
+    named = named_passes(os.path.join(os.path.dirname(os.path.abspath(a.log)), "identify-last.json"))
+    print(f"  {'boot (UTC)':<15} {'frames':>6} {'resets':>6}  {'first heard':<15} {'last heard':<15} MHz range / frame# / named by Identify")
     for g in sorted(gs, key=lambda g: g[0][0]):
         ts = [f[0] for _, f in g]
         mh = [f[1] for _, f in g]
         nums = sorted(f[4] for _, f in g)
         print(f"  {utc(sum(b for b, _ in g) / len(g)):<15} {len(g):>6} {g[0][1][3]:>6}  {utc(min(ts)):<15} {utc(max(ts)):<15} "
               f"{min(mh):.4f}-{max(mh):.4f}   frame# {nums[0]}..{nums[-1]}")
+        lab = label(g, named)
+        if lab:
+            print(f"  {'':<15} {'':>6} {'':>6}  Identify: {lab}")
 
 
 if __name__ == "__main__":

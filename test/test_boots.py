@@ -35,4 +35,11 @@ buf = io.StringIO()
 with redirect_stdout(buf):
     boots.main([p, "--min-frames", "3"])
 assert "1 boot-time group" in buf.getvalue() and "436.8959" in buf.getvalue(), buf.getvalue()
+nm = boots.named_passes(os.path.join(tempfile.mkdtemp(), "none.json"))
+assert nm == []
+g = boots.group(boots.frames(p), 30.0)
+g3 = max(g, key=len)
+named = [(t0 + ups[0] - 10, t0 + ups[2] + 10, 436.90, "2026-257F", "probable")]
+assert boots.label(g3, named) == "2026-257F (probable) x3", boots.label(g3, named)
+assert boots.label(g3, [(0, 1, 436.90, "X", "identified")]) == ""
 print("boots OK")
