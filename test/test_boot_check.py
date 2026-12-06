@@ -44,4 +44,14 @@ assert lines and lines[0].startswith("BOOT-TIME CHECK"), text
 assert "CSTP-4.3 is named on 2 different satellites at 437.16 MHz" in text, text
 assert "has the boot time of a pass named" in text and "probably the same satellite" in text, text
 assert identify.boot_check([pass_(T, boot_a, 1, 437.16, "X", "identified")]) == []                  # nothing to compare
+# frames in another layout (Polytech Universe-3: vbus out of range) have no uptime to trust: they must not make tracks
+def junk(t0, n0):
+    r = pass_(t0, T - 3 * D, n0, 436.54, "Polytech_Universe-3", "identified")
+    for f in r["frames"]:
+        p = bytearray(bytes.fromhex(f["hex"]))
+        struct.pack_into("<H", p, 28, 0)                    # vbus 0 mV: layout differs
+        f["hex"] = p.hex()
+    return r
+assert beacons.frames_from_results([junk(T, 10)]) == []
+assert identify.boot_check([junk(T, 10), junk(T + D, 99)]) == []
 print("boot check OK")

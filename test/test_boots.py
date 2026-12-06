@@ -42,12 +42,17 @@ g3 = max(g, key=len)
 named = [(t0 + ups[0] - 10, t0 + ups[2] + 10, 436.90, "2026-257F", "probable")]
 assert boots.label(g3, named) == "2026-257F (probable) x3", boots.label(g3, named)
 assert boots.label(g3, [(0, 1, 436.90, "X", "identified")]) == ""
-# two satellites booted 40 s apart: the frame number going backwards keeps them apart; growing numbers merge a 40 s wander
-a = [(1000.0 + 10 * i, 436.9, 500 + 10 * i, 2, 100 + i) for i in range(4)]                 # boot 500
-b_back = [(2000.0, 436.9, 2000.0 - 540.0, 2, 90)]                                           # boot 540, frame# lower than the track's last
-b_fwd = [(2000.0, 436.9, 2000.0 - 540.0, 2, 150)]                                           # boot 540, frame# higher
-assert len(boots.group(a + b_back, 120.0)) == 2
-assert len(boots.group(a + b_fwd, 120.0)) == 1
+# two satellites booted 40 s apart, five days old: the frame number going backwards keeps them apart; growing numbers allow the wander
+AGE = 5 * 86400.0
+a = [(1e9 + AGE + 10 * i, 436.9, AGE + 10 * i, 2, 100 + i) for i in range(4)]                  # boot 1e9
+b_back = [(1e9 + AGE + 600, 436.9, AGE + 600 - 40.0, 2, 90)]                                    # boot 1e9+40, frame# lower than the track's last
+b_fwd = [(1e9 + AGE + 600, 436.9, AGE + 600 - 40.0, 2, 150)]                                    # boot 1e9+40, frame# higher
+assert len(boots.group(a + b_back, 90.0)) == 2
+assert len(boots.group(a + b_fwd, 90.0)) == 1
+b_same = [(1e9 + AGE + 600, 436.9, AGE + 600 - 6.0, 2, 90)]                                     # boot 6 s apart, lower frame#: one satellite
+assert len(boots.group(a + b_same, 90.0)) == 1
+young = [(1e9 + 1000.0, 436.9, 1000.0, 2, 5), (1e9 + 1060.0, 436.9, 1060.0 - 40.0, 2, 6)]         # 40 s apart at an age of 17 minutes: two
+assert len(boots.group(young, 90.0)) == 2
 c1 = [(1000.0, 437.57, 500.0, 2, 100)]
 c2 = [(1010.0, 437.88, 510.0, 2, 101)]                    # same boot, later frame number, but 300 kHz away: another satellite
 assert len(boots.group(c1 + c2, 90.0)) == 2 and len(boots.group(c1 + c2, 90.0, mhz_tol=1.0)) == 1
