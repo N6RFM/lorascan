@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`tools/watch257.py`**: has anyone named the satellites of launch 2026-257 (2026-257D, 2026-257F ... probably CSTP 5.x cubesats)? Reads the copies lorascan already keeps (active.json catalog names, the TinyGS list, the SatNOGS DB), downloads nothing, and says "Nothing named yet" until a CSTP 5 / 2026-257 name shows up.
+
 - The 436.703 MHz SF10/250k channel hint names Norby (46494), the satellite SatNOGS lists there (Identify's SatNOGS check showed it); still not Doppler-fitted, so the label says so.
 
 ## 0.6.2 (2026-12-05)
