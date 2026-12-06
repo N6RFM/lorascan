@@ -33,6 +33,8 @@ KNOWN_CHANNELS = [
     (437.785, 62.5, "Polytech Universe-4", "libre.space"),
     (437.885, 62.5, "Polytech Universe-5", "libre.space"),
     (436.805, 62.5, "Vladivostok-1 (unconfirmed)", "libre.space"),
+    (436.500, 250, "seen: Norby-2 (57179)", "Doppler fit; SatNOGS DB SF10/250k"),
+    (436.703, 250, "LoRa 250k BRK frames (satellite not fitted)", "SatNOGS DB"),
     (437.985, 62.5, "CSTP-2.11", "SatNOGS DB"),
     (437.400, 125.0, "PROVES (Atlas/Alcyone/Electra)", "TinyGS"),
     (400.265, 125.0, "Tianqi constellation (LoRa SF10/125k, LDRO on)", "TinyGS"),
@@ -191,6 +193,9 @@ def family(payload):
         return "cstp-tlm"
     if payload[:6] == KOSAR_MAGIC:
         return "kosar"
+    if payload[:5] == bytes.fromhex("8effffffff"):
+        v = re.search(rb"BRK MW VER:([0-9A-Za-z_]+)", payload)      # firmware string; differs between transmitters
+        return "BRK-" + v.group(1).decode() if v else "hdr-8eff"
     m = re.search(rb"P1[A-Z]", payload)
     if m:
         return "ascii-" + m.group(0).decode()
