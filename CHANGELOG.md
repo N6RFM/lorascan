@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The 436.703 MHz SF10/250k channel hint names Norby (46494), the satellite SatNOGS lists there (Identify's SatNOGS check showed it); still not Doppler-fitted, so the label says so.
+
 ## 0.6.2 (2026-12-05)
 
 - Review page, SatNOGS upload: when an upload finishes the old "N new frame(s) ready" text and Upload button are cleared at once, the satellite table is reloaded, satellites with nothing left are unticked, and the preview is re-run; it said stale numbers for the seconds the preview took.
