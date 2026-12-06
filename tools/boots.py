@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import classify                                           # noqa: E402
+from identify import parse_time                           # noqa: E402  (the log's t is a number or an ISO string)
 
 
 def frames(path, lo=0.0, hi=1e4, stats=None):
@@ -42,7 +43,7 @@ def frames(path, lo=0.0, hi=1e4, stats=None):
                 r = classify.decode_cstp(pb)
                 mhz = d["f_hz"] / 1e6
                 if r and lo <= mhz <= hi and r.get("uptime_s") is not None:
-                    out.append((float(d["t"]), mhz, int(r["uptime_s"]), int(r.get("resets", 0)), int(r.get("frame", 0))))
+                    out.append((parse_time(d["t"]).timestamp(), mhz, int(r["uptime_s"]), int(r.get("resets", 0)), int(r.get("frame", 0))))
             except (ValueError, KeyError, TypeError):
                 st["errors"] += 1
                 continue
