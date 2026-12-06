@@ -29,7 +29,7 @@ rows[1]["t"] = datetime.fromtimestamp(rows[1]["t"], timezone.utc).isoformat().re
 p = os.path.join(tempfile.mkdtemp(), "d.jsonl")
 open(p, "w").write("\n".join(json.dumps(r) for r in rows) + "\n")
 assert len(boots.frames(p)) == 5
-gs = boots.group(boots.frames(p), 30.0)
+gs = boots.group(boots.frames(p), 120.0)
 assert sorted(len(g) for g in gs) == [1, 1, 3], [len(g) for g in gs]
 buf = io.StringIO()
 with redirect_stdout(buf):
@@ -37,9 +37,15 @@ with redirect_stdout(buf):
 assert "1 boot-time group" in buf.getvalue() and "436.8959" in buf.getvalue(), buf.getvalue()
 nm = boots.named_passes(os.path.join(tempfile.mkdtemp(), "none.json"))
 assert nm == []
-g = boots.group(boots.frames(p), 30.0)
+g = boots.group(boots.frames(p), 120.0)
 g3 = max(g, key=len)
 named = [(t0 + ups[0] - 10, t0 + ups[2] + 10, 436.90, "2026-257F", "probable")]
 assert boots.label(g3, named) == "2026-257F (probable) x3", boots.label(g3, named)
 assert boots.label(g3, [(0, 1, 436.90, "X", "identified")]) == ""
+# two satellites booted 40 s apart: the frame number going backwards keeps them apart; growing numbers merge a 40 s wander
+a = [(1000.0 + 10 * i, 436.9, 500 + 10 * i, 2, 100 + i) for i in range(4)]                 # boot 500
+b_back = [(2000.0, 436.9, 2000.0 - 540.0, 2, 90)]                                           # boot 540, frame# lower than the track's last
+b_fwd = [(2000.0, 436.9, 2000.0 - 540.0, 2, 150)]                                           # boot 540, frame# higher
+assert len(boots.group(a + b_back, 120.0)) == 2
+assert len(boots.group(a + b_fwd, 120.0)) == 1
 print("boots OK")
