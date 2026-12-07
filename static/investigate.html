@@ -98,11 +98,9 @@ function draw(r) {
     const c = p.conflicts || [];
     let who;
     if (c.length) {
-      const o = p.chosen || '';
       who = `<select data-d="${p.key}">
-        <option value="" ${o ? '' : 'selected'}>${p.decision === 'groundtrack' ? 'Groundtrack (default)' : 'Scanner (groundtrack idle)'}</option>
-        <option value="scanner" ${o === 'scanner' ? 'selected' : ''}>Scanner</option>
-        <option value="groundtrack" ${o === 'groundtrack' ? 'selected' : ''}>Groundtrack</option></select>`;
+        <option value="groundtrack" ${p.decision === 'groundtrack' ? 'selected' : ''}>Groundtrack</option>
+        <option value="scanner" ${p.decision === 'scanner' ? 'selected' : ''}>Scanner</option></select>`;
     } else who = noF.has(p.norad) ? '<span class="warn">set a channel</span>' : 'Scanner';
     let note = c.map(x => `<div class="warn">${esc(x.station)} ${esc(x.name)} ${hm(x.aos)}&ndash;${hm(x.los)}</div>`).join('');
     if (p.decision === 'scanner' && c.some(x => x.running)) note += '<div class="err">Un-approve it in groundtrack (plan_passes.py), then restart run_passes.py.</div>';
