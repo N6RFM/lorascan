@@ -104,6 +104,7 @@ function draw(r) {
   const ex = r.executor || {};
   $('#status').innerHTML = ex.action === 'scan' ? `<span class="ok">scanner is on a target: ${esc(ex.why)}</span>`
     : ex.action === 'yield' ? `<span class="warn">radio handed to ${esc(ex.why)}</span>` : '';
+  if (ex.rotor) $('#status').innerHTML += ` &nbsp; <span class="${/refused|error|off/.test(ex.rotor) ? 'err' : 'ok'}">${esc(ex.rotor)}</span>`;
 
   const multi = (r.n_slices || 1) > 1;
   $('#targets').innerHTML = r.targets.length

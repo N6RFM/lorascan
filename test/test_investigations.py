@@ -122,6 +122,56 @@ p1 = dict(norad=555, rise=a1 + timedelta(minutes=2), set=a1 + timedelta(minutes=
 ex1 = iv.Executor(e1, st1, lambda: [p1], lambda *a: [], now=lambda: a1 + timedelta(minutes=3))
 assert ex1.tick()["action"] == "scan" and e1.mode == "lock" and e1.idx == 0
 
+# ---- rotor: groundtrack's own code drives a (fake) rotctld
+import shutil, socket, threading
+GT_SRC = os.environ.get("GROUNDTRACK_DIR") or "/home/claude/n6rfm/groundtrack"
+if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
+    cmds = []
+    ls = socket.socket(); ls.bind(("127.0.0.1", 0)); ls.listen(5); rport = ls.getsockname()[1]
+    def serve():
+        while True:
+            try:
+                c, _ = ls.accept()
+            except OSError:
+                return
+            data = c.recv(256).decode()
+            cmds.append(data.strip())
+            c.sendall(b"0.0\n0.0\n" if data.startswith("p") else b"RPRT 0\n"); c.close()
+    threading.Thread(target=serve, daemon=True).start()
+    rr = os.path.join(d, "gtrot"); os.makedirs(os.path.join(rr, "beam"))
+    for f in ("run_passes.py", "rotor_settings.py", "passinfo.py"):
+        shutil.copy(os.path.join(GT_SRC, f), rr)
+    open(os.path.join(rr, "radios.yaml"), "w").write("stations:\n  BEAM: {dir: beam}\n")
+    open(os.path.join(rr, "beam", "satellites.yaml"), "w").write("rot_host: 127.0.0.1\nrot_port: %d\nrot_threshold_deg: 2\nsatellites: []\n" % rport)
+    gr = iv.GroundtrackRotor(rr, ["BEAM"])
+    assert gr.limits["az"] == 2.0 and gr.station == "BEAM"
+    from skyfield.api import EarthSatellite, load, wgs84
+    tsk = load.timescale()
+    sat = EarthSatellite("1 25544U 98067A   19343.69339541  .00001764  00000-0  38792-4 0  9991",
+                         "2 25544  51.6439 211.2001 0007417  17.6667  85.6398 15.50103472202482", "ISS", tsk)
+    me = wgs84.latlon(41.68, -71.27, 20)
+    t0 = datetime(2019, 12, 10, 18, 0, tzinfo=UTC)
+    rp1 = dict(norad=25544, name="ISS", rise=t0 + timedelta(minutes=10), set=t0 + timedelta(minutes=17), max_el=60.0, key="25544@rot")
+    stR = iv.Store(os.path.join(d, "rot.json")); stR.add(25544, "ISS")
+    clk = [t0]
+    class ER(E): pass
+    exr = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: [], now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk))
+    exr.tick()
+    assert not cmds and exr.rotor_text == "", cmds                      # earlier than PRE_S before rise: rotor left alone
+    clk[0] = t0 + timedelta(minutes=8)                                  # 2 minutes before rise: inside PRE_S
+    exr.tick()
+    assert any(c.startswith("P ") for c in cmds) and "rise" in exr.rotor_text, (cmds, exr.rotor_text)   # inside PRE_S: pointed once at the rise
+    n = len(cmds); exr.tick(); assert len(cmds) == n, "pre-positioning happens once"
+    clk[0] = t0 + timedelta(minutes=12)
+    exr.tick()
+    assert "tracking" in exr.rotor_text and len(cmds) > n, (cmds, exr.rotor_text)                # tracking, through groundtrack's own threshold logic
+    # a running groundtrack pass has the rotor: hands off
+    open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
+    busy = [dict(station="BEAM", name="G", norad=1, aos=t0 + timedelta(minutes=10), los=t0 + timedelta(minutes=17), running=True)]
+    exb = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: busy, now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk))
+    m = len(cmds); exb.tick(); assert len(cmds) == m and exb.rotor_text == ""
+    ls.close()
+
 # ---- heard(): bursts logged during a pass, near the channel
 lg = os.path.join(d, "heard.jsonl")
 pa = dict(key="101393@p", norad=101393, rise=now, set=now + timedelta(minutes=8))

@@ -15,12 +15,14 @@ import errno
 import json
 import os
 import re
+import socket
 import threading
 import time
 from datetime import datetime, timedelta, timezone
 
 MARGIN_S = 60.0         # a pass needs the radio from this long before AOS ...
 TAIL_S = 30.0           # ... to this long after LOS
+PRE_S = 180.0          # the rotor is pointed at a pass's start this long before AOS
 LEASE_S = 30.0          # radio lease asked of the scanner, renewed every tick while a window is open
 
 
@@ -325,6 +327,51 @@ def owner(decision, conflicts):
     return "groundtrack" if any(c.get("running", True) for c in conflicts) else "scanner"
 
 
+# ------------------------------------------------------------------------ rotor
+class GroundtrackRotor:
+    """Drives the antenna rotor with groundtrack's own code, so it moves exactly as groundtrack would: its Rotctld client, its
+    lead-ahead search, its drift thresholds and minimum interval (rot_host/rot_port/rot_threshold_* in the station's
+    satellites.yaml, read through its rotor_settings.py), and its pre-positioning. Imported from the groundtrack checkout, so
+    a change there changes this too."""
+
+    def __init__(self, root, stations=None):
+        import importlib
+        import sys
+        import yaml
+        root = os.path.abspath(os.path.expanduser(root))
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        self.rp = importlib.import_module("run_passes")
+        self.settings = importlib.import_module("rotor_settings")
+        only = {x.upper() for x in stations} if stations else None
+        for name, folder in _station_dirs(root).items():
+            if only and name.upper() not in only:
+                continue
+            try:
+                with open(os.path.join(folder, "satellites.yaml")) as f:
+                    cfg = yaml.safe_load(f) or {}
+            except (OSError, yaml.YAMLError):
+                continue
+            if "rot_host" in cfg and "rot_port" in cfg:
+                self.station, self.cfg = name, cfg
+                self.rot = self.rp.Rotctld(cfg["rot_host"], cfg["rot_port"])
+                self.limits = self.settings.effective(cfg)
+                return
+        raise RuntimeError("no station in %s has rot_host/rot_port in its satellites.yaml" % root)
+
+    def preposition(self, sat, observer, ts, aos_dt):
+        """Point where the satellite will rise (once), as groundtrack does between passes."""
+        el, az = self.rp.elevation_deg(sat, observer, ts.from_datetime(aos_dt))
+        self.rot.point(az, max(el, 0.0))
+
+    def track(self, sat, observer, ts, now, los_dt):
+        """One tracking decision, as groundtrack's pass loop makes it each second."""
+        el, az = self.rp.elevation_deg(sat, observer, ts.from_datetime(now))
+        L = self.limits
+        self.rp.maybe_update_rotor(self.rot, sat, observer, ts, now, az, el, los_dt, threshold_deg=L["az"],
+                                   threshold_az_deg=L["az"], threshold_el_deg=L["el"], min_interval_s=L["interval"])
+
+
 # ---------------------------------------------------------------------- executor
 class Executor:
     """Every few seconds: does anything need the radio right now?
@@ -336,8 +383,9 @@ class Executor:
 
     `plan()` returns the current list of investigation passes (dict with norad, rise, set, key); `gt()` the groundtrack passes."""
 
-    def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc)):
+    def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc), rotor=None, sat_of=None):
         self.e, self.store, self.plan, self.gt, self.now = engine, store, plan, gt, now
+        self.rotor, self.sat_of, self.rotor_text, self._pre_key = rotor, sat_of, "", None
         self.locked = False
         self.state = dict(action="idle", why="")
         self.stop = threading.Event()
@@ -395,9 +443,47 @@ class Executor:
                 self.e.set_mode("sweep")
                 self.locked = False
             self.state = dict(action="idle", why="")
+        try:
+            self._steer()
+        except Exception as e:                              # noqa: BLE001
+            self.rotor_text = "rotor error: %s" % e
+        self.state["rotor"] = self.rotor_text
         return self.state
 
-    def run(self, every=5.0):
+    def _steer(self):
+        """Point the rotor at the pass the scanner owns, with groundtrack's own strategy: point at the rise position once
+        shortly before AOS, then track from AOS on. Never while a running groundtrack pass has the rotor."""
+        if not (self.rotor and self.sat_of):
+            return
+        now = self.now()
+        gtp = self.gt()
+        if any(g.get("running", True) and g["aos"] - timedelta(seconds=MARGIN_S) <= now <= g["los"] + timedelta(seconds=TAIL_S) for g in gtp):
+            self.rotor_text = ""
+            return
+        decisions = self.store.decisions()
+        cand = [p for p in self.plan()
+                if _utc(p["rise"]) - timedelta(seconds=PRE_S) <= now <= _utc(p["set"]) + timedelta(seconds=TAIL_S)
+                and owner(decisions.get(p["key"]), find_conflicts(p["rise"], p["set"], gtp)) == "scanner"]
+        if not cand:
+            self.rotor_text, self._pre_key = "", None
+            return
+        active = [p for p in cand if _utc(p["rise"]) <= now]
+        p = max(active, key=lambda q: q["max_el"]) if active else min(cand, key=lambda q: q["rise"])
+        info = self.sat_of(p["norad"])
+        if info is None:
+            return
+        sat, observer, ts = info
+        name = p.get("name") or p["norad"]
+        if now < _utc(p["rise"]):
+            if self._pre_key != p["key"]:
+                self.rotor.preposition(sat, observer, ts, _utc(p["rise"]))
+                self._pre_key = p["key"]
+            self.rotor_text = "rotor pointed at %s's rise" % name
+        else:
+            self.rotor.track(sat, observer, ts, now, _utc(p["set"]))
+            self.rotor_text = "rotor tracking %s" % name
+
+    def run(self, every=1.0):
         while not self.stop.wait(every):
             try:
                 self.tick()

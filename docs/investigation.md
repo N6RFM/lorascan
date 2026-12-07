@@ -16,6 +16,10 @@ Passes that overlap in time (the 257 family flies together) share one row, with 
 
 **Recent passes** lists your satellites' passes of the last 24 hours with the bursts logged during each (a minute either side, within 30 kHz of the channel when one is set) and how many were CRC ok. **Ignore passes below N°** hides low passes: they are not listed and the scanner does not park for them.
 
+## Pointing the rotor
+
+Add `--rotor` (with `--groundtrack DIR`) and the scanner points the antenna rotor at passes it owns, using **groundtrack's own rotor code and settings**: its `Rotctld` client, its lead-ahead search, its drift thresholds and minimum interval (`rot_host`, `rot_port`, `rot_threshold_*`, `rot_min_interval_s` in the station's `satellites.yaml`), and its pre-positioning. The rotor is pointed at where the satellite will rise about 3 minutes before AOS, then tracked from AOS to LOS. It never moves while a running groundtrack pass has the rotor, and groundtrack's passes are not touched. If the station has no `rot_host`/`rot_port`, the page says "rotor off" and why. Off by default.
+
 ## Test the handover
 
 **Test radio handover** (about 15 s) pretends a groundtrack pass has started: the scanner lets go of the radio, a second program tries to open it (SoapySDR radios), and the scanner takes it back. Green means another program could have used the radio. Run it once after setup; no pass or groundtrack is needed.
