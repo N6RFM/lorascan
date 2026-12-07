@@ -114,6 +114,25 @@ clock[0] = a1 + timedelta(minutes=1)
 assert ex.tick()["action"] == "idle"
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
 
+# ---- heard(): bursts logged during a pass, near the channel
+lg = os.path.join(d, "heard.jsonl")
+pa = dict(key="101393@p", norad=101393, rise=now, set=now + timedelta(minutes=8))
+with open(lg, "w") as f:
+    for dt, fhz, ok in ((-30, 436.905e6, True), (120, 436.906e6, False), (200, 436.900e6, True), (200, 435.2e6, True), (900, 436.905e6, True)):
+        f.write(json.dumps(dict(t=(now + timedelta(seconds=dt)).strftime("%Y-%m-%dT%H:%M:%S.000"), f_hz=fhz, crc_ok=ok)) + "\n")
+h = iv.heard(lg, [pa], {101393: 436.905})
+assert h["101393@p"] == (3, 2), h                       # the 435.2 MHz burst and the one 15 min later are not this pass
+assert iv.heard(lg, [pa], {})["101393@p"] == (4, 3)      # no channel: everything in the window
+assert iv.heard(os.path.join(d, "none.jsonl"), [pa], {})["101393@p"] == (0, 0)
+# ---- family of 2026-257 objects from an OMM elements file
+fp = os.path.join(d, "fam.json")
+json.dump([dict(OBJECT_ID="2026-257D", NORAD_CAT_ID=101391), dict(OBJECT_ID="2026-257F", NORAD_CAT_ID=101393), dict(OBJECT_ID="2025-001A", NORAD_CAT_ID=5)], open(fp, "w"))
+assert iv.family_from_elements(fp) == [(101391, "2026-257D"), (101393, "2026-257F")]
+assert iv.family_from_elements(os.path.join(d, "nope.json")) == []
+st3 = iv.Store(os.path.join(d, "s3.json"))
+assert st3.min_el() == 10.0
+st3.set_min_el(25); assert iv.Store(os.path.join(d, "s3.json")).min_el() == 25.0
+
 # ---- web API end to end (synthetic elements so a pass exists)
 ep = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.000000")
 omm = dict(OBJECT_NAME="OBJECT F", OBJECT_ID="2026-257F", EPOCH=ep, MEAN_MOTION=15.245, ECCENTRICITY=0.0012, INCLINATION=97.39,
@@ -142,6 +161,10 @@ k = r["passes"][0]["key"]
 assert call("/api/investigate/decide", dict(key=k, who="scanner"))["ok"]
 pp = call("/api/investigate?hours=72")["passes"][0]
 assert pp["decision"] == "scanner" and pp["chosen"] == "scanner"
+assert call("/api/investigate/minel", dict(min_el=30))["ok"] and call("/api/investigate")["min_el"] == 30.0
+assert "past" in call("/api/investigate")
+fr = call("/api/investigate/family", {})
+assert fr["ok"] and fr["added"] == 1, fr                                   # OBJECT F (2026-257F) from the elements file
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
 e2.start(); time.sleep(2)
 r = call("/api/investigate/test", {})

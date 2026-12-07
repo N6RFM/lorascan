@@ -375,6 +375,20 @@ def make_handler(engine, ident):
                     store.remove(body.get("norad", 0)); o["cache"]["t"] = 0.0
                 elif act == "freq":
                     store.set_freq(body.get("norad", 0), body.get("f_mhz"))
+                elif act == "minel":
+                    try:
+                        store.set_min_el(body.get("min_el", 10)); o["cache"]["t"] = 0.0
+                    except (TypeError, ValueError):
+                        return self._send(200, json.dumps(dict(ok=False, error="not a number")))
+                elif act == "family":
+                    path = ident.get("elements") or (default_elements_path(engine) if os.path.exists(default_elements_path(engine)) else "")
+                    fam = o["iv"].family_from_elements(path, "2026-257") if path else []
+                    if not fam:
+                        return self._send(200, json.dumps(dict(ok=False, error="no 2026-257 objects found in the orbital elements (use a JSON elements file, updated on the Passes page)")))
+                    for n, name in fam:
+                        store.add(n, name)
+                    o["cache"]["t"] = 0.0
+                    return self._send(200, json.dumps(dict(ok=True, added=len(fam))))
                 elif act == "test":
                     return self._send(200, json.dumps(handover_test(engine, ident)))
                 elif act == "decide":
@@ -637,13 +651,14 @@ def investigations(engine, ident):
     folder = os.path.dirname(os.path.abspath(engine.cfg.log_path))
     store = iv.Store(os.path.join(folder, "investigations.json"))
     gt = iv.Groundtrack(ident.get("groundtrack"), ident.get("radio_serial"), ident.get("groundtrack_stations"))
-    cache = dict(t=0.0, rows=[], hours=0.0, err="")
+    cache = dict(t=0.0, rows=[], past=[], hours=0.0, err="", min_el=None)
 
-    def plan(hours=72.0, min_el=10.0):
+    def plan(hours=72.0):
         """Passes of the investigation targets (cached for 2 minutes): [dict(norad, name, rise, peak, set, max_el, az, dir, key)]."""
-        if time.time() - cache["t"] < 120 and cache["hours"] >= hours:
+        min_el = store.min_el()
+        if time.time() - cache["t"] < 120 and cache["hours"] >= hours and cache["min_el"] == min_el:
             return cache["rows"]
-        rows, err = [], ""
+        rows, past, err = [], [], ""
         targets = store.targets()
         try:
             path = ident.get("elements")
@@ -662,14 +677,12 @@ def investigations(engine, ident):
                 err = "; ".join("NORAD %d is not in the orbital elements" % t["norad"] for t in targets if t["norad"] not in allsats)
                 me = wgs84.latlon(ident["lat"], ident["lon"], ident.get("alt") or 0.0)
                 now = datetime.now(timezone.utc)
-                for r in P.predict(sats, me, now - timedelta(minutes=10), hours, min_el, step_s=0, ts=ts):
-                    if r["set"] < now:
-                        continue
+                for r in P.predict(sats, me, now - timedelta(hours=24), hours + 24, min_el, step_s=0, ts=ts):
                     r["key"] = iv.pass_key(r["norad"], r["rise"])
-                    rows.append(r)
+                    (rows if r["set"] >= now - timedelta(seconds=60) else past).append(r)
         except Exception as e:                              # noqa: BLE001
             err = "%s: %s" % (type(e).__name__, e)
-        cache.update(t=time.time(), rows=rows, hours=hours, err=err)
+        cache.update(t=time.time(), rows=rows, past=past, hours=hours, err=err, min_el=min_el)
         return rows
 
     ex = iv.Executor(engine, store, plan, gt.passes)
@@ -724,7 +737,18 @@ def investigations_json(engine, ident, hours=72.0):
                         chosen=dec.get(r["key"], ""), decision=iv.owner(dec.get(r["key"]), cons),
                         conflicts=[dict(station=c["station"], name=c["name"], running=c["running"],
                                         aos=c["aos"].isoformat(), los=c["los"].isoformat()) for c in cons]))
-    return dict(ok=True, targets=store.targets(), passes=out, error=o["cache"]["err"],
+    past = []
+    ptargets = {t["norad"]: t for t in store.targets()}
+    prow = [r for r in o["cache"]["past"] if r["set"] < now - timedelta(seconds=60) and r["norad"] in ptargets]
+    prow.sort(key=lambda r: r["rise"], reverse=True)
+    prow = prow[:25]
+    hd = iv.heard(engine.cfg.log_path, prow, {n: t.get("f_mhz") for n, t in ptargets.items()})
+    for r in prow:
+        b, c = hd.get(r["key"], (0, 0))
+        t = ptargets[r["norad"]]
+        past.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], rise=r["rise"].isoformat(), set=r["set"].isoformat(),
+                         max_el=round(r["max_el"], 1), bursts=b, crc_ok=c))
+    return dict(ok=True, targets=store.targets(), passes=out, past=past, min_el=store.min_el(), error=o["cache"]["err"],
                 groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp)),
                 executor=o["ex"].state, held=engine.held, mode=engine.mode, hours=hours, now=now.isoformat())
 

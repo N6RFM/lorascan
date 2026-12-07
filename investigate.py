@@ -41,7 +41,7 @@ class Store:
 
     def __init__(self, path):
         self.path, self.lock = path, threading.RLock()
-        self.data = dict(targets=[], decisions={})
+        self.data = dict(targets=[], decisions={}, min_el=10.0)
         try:
             with open(path) as f:
                 d = json.load(f)
@@ -91,9 +91,79 @@ class Store:
                 self.data["decisions"].pop(key, None)
             self.save()
 
+    def min_el(self):
+        with self.lock:
+            return float(self.data.get("min_el", 10.0))
+
+    def set_min_el(self, v):
+        with self.lock:
+            self.data["min_el"] = max(0.0, min(float(v), 80.0))
+            self.save()
+
     def decisions(self):
         with self.lock:
             return dict(self.data["decisions"])
+
+
+# ------------------------------------------------------------------------ family / heard
+def family_from_elements(path, prefix="2026-257"):
+    """[(norad, name)] of the objects in a JSON (OMM) elements file whose international designator starts with `prefix`."""
+    out = []
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return out
+    for o in data if isinstance(data, list) else []:
+        try:
+            if str(o.get("OBJECT_ID", "")).startswith(prefix):
+                out.append((int(o["NORAD_CAT_ID"]), str(o.get("OBJECT_ID") or o.get("OBJECT_NAME") or "")))
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+    return sorted(set(out))
+
+
+def _log_time(t):
+    try:
+        d = datetime.fromisoformat(str(t).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def heard(log_path, passes, f_by_norad, tail_bytes=6_000_000, chan_khz=30.0):
+    """{pass key: (bursts, crc_ok)}: detections logged during each pass (a minute either side), within chan_khz of the
+    target's channel when it has one. Reads only the end of the log."""
+    out = {p["key"]: [0, 0] for p in passes}
+    if not passes:
+        return {}
+    try:
+        with open(log_path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - tail_bytes))
+            raw = f.read().decode("utf-8", "replace").splitlines()
+        if size > tail_bytes:
+            raw = raw[1:]
+    except OSError:
+        return {k: tuple(v) for k, v in out.items()}
+    wins = [(p["key"], _utc(p["rise"]) - timedelta(seconds=MARGIN_S), _utc(p["set"]) + timedelta(seconds=TAIL_S), p["norad"]) for p in passes]
+    for line in raw:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        t = _log_time(r.get("t"))
+        if t is None:
+            continue
+        for key, a, b, norad in wins:
+            if a <= t <= b:
+                f = f_by_norad.get(norad)
+                if f and abs(float(r.get("f_hz", 0)) / 1e6 - float(f)) * 1000.0 > chan_khz:
+                    continue
+                out[key][0] += 1
+                out[key][1] += 1 if r.get("crc_ok") else 0
+    return {k: tuple(v) for k, v in out.items()}
 
 
 # ------------------------------------------------------------------------ lookup
