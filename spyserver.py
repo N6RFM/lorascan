@@ -138,6 +138,12 @@ class SpyServerSource:
             pass
         self.sock = None
 
+    def release(self):
+        """Give the radio back (the server sees the client leave) so another program can open it. A later start() reconnects."""
+        self.close()
+        self.info = {}
+        self._last_seq = None
+
     # --------------------------------------------------------------------- data
     def _to_complex(self, mtype, body):
         if mtype == MSG_INT16_IQ:

@@ -136,6 +136,10 @@ class Engine:
         self.deadline = 0.0
         self.discard_until = 0.0
         self.force_switch = None
+        # radio lease: another program (e.g. groundtrack) can ask us to let go of the radio for a while
+        self.hold_until = 0.0
+        self.hold_by = ""
+        self.held = False
         self.slice_hits = [collections.deque(maxlen=50) for _ in self.centers]
         self.slice_obs_s = [0.0] * len(self.centers)
         self.slice_started = time.time()
@@ -210,6 +214,52 @@ class Engine:
                         self.q.appendleft(("gap",))
             self.qcv.notify()
 
+    # ------------------------------------------------------------- radio lease
+    def hold(self, lease_s=120.0, by=""):
+        """Ask the scanner to release the radio. The request lapses after lease_s unless it is renewed, so a program that
+        dies cannot leave the scanner locked out; call again (or hold(0) / release()) to renew or end it."""
+        if lease_s <= 0:
+            return self.release()
+        self.hold_until = time.time() + float(lease_s)
+        self.hold_by = by or self.hold_by
+        return self.hold_state()
+
+    def release(self):
+        self.hold_until = 0.0
+        self.hold_by = ""
+        return self.hold_state()
+
+    def hold_wanted(self):
+        return time.time() < self.hold_until
+
+    def hold_state(self):
+        return dict(held=self.held, wanted=self.hold_wanted(), by=self.hold_by,
+                    seconds_left=max(0.0, self.hold_until - time.time()))
+
+    def _wait_released(self):
+        """Radio is closed: wait here until nobody wants it any more."""
+        while not self.stop.is_set() and self.hold_wanted():
+            self.stop.wait(0.5)
+
+    def _reopen(self, center):
+        """Open the radio again after a hold, retrying while the other program is still letting go of it."""
+        while not self.stop.is_set():
+            if self.hold_wanted():                      # asked again while we were reopening
+                return False
+            try:
+                fs = self.src.start(center)
+                if abs(fs - self.fs) > 1.0:
+                    raise RuntimeError(f"source fs {fs} != configured fs {self.fs}")
+                return True
+            except Exception as e:                      # noqa: BLE001
+                self.stats["last_error"] = f"reopen: {type(e).__name__}: {e}"
+                try:
+                    self.src.release()
+                except Exception:                       # noqa: BLE001
+                    pass
+                self.stop.wait(5.0)
+        return False
+
     def _reader(self):
         try:
             c0 = self.centers[0]
@@ -217,25 +267,29 @@ class Engine:
             if abs(fs - self.fs) > 1.0:
                 raise RuntimeError(f"source fs {fs} != configured fs {self.fs}")
             self._switch(0, time.time())
-            for chunk in self.src.blocks():
+            while not self.stop.is_set():
+                self._stream()
+                if self.stop.is_set() or not self.hold_wanted():
+                    break
+                # someone asked for the radio: let go of it, wait, take it back
+                self.src.release()
+                self.held = True
+                self._put(("gap",))
+                self.bus.publish(dict(type="hold", held=True, by=self.hold_by))
+                self._wait_released()
                 if self.stop.is_set():
                     break
-                now = time.time()
-                self.stats["rx_samples"] += len(chunk)
-                self._rx_hist.append((now, self.stats["rx_samples"]))
-                if self.force_switch is not None:
-                    i, self.force_switch = self.force_switch, None
-                    if i != self.idx:
-                        self._switch(i, now)
-                elif self.mode == "sweep" and now >= self.deadline and len(self.centers) > 1:
-                    holding = self.pending_n > 0 and now < self.deadline + self.cfg.hold_max_s
-                    if not holding:
-                        self._switch((self.idx + 1) % len(self.centers), now)
-                if now < self.discard_until:
-                    continue
-                if self.cfg.invert_iq:
-                    chunk = np.conj(chunk)
-                self._put(("data", self.slice_id, chunk, now), len(chunk))
+                while not self.stop.is_set():
+                    if self._reopen(self.centers[self.idx]):
+                        break
+                    if self.hold_wanted():              # re-asked: back to waiting
+                        self._wait_released()
+                self.held = False
+                self.stats["last_error"] = ""
+                self.stats["rx_samples"] = 0
+                self._rx_hist.clear()
+                self._switch(self.idx, time.time())
+                self.bus.publish(dict(type="hold", held=False, by=""))
         except Exception as e:                      # noqa: BLE001
             self.stats["last_error"] = f"reader: {type(e).__name__}: {e}"
             self.bus.publish(dict(type="error", msg=self.stats["last_error"]))
@@ -243,6 +297,28 @@ class Engine:
             self.stop.set()
             with self.qcv:
                 self.qcv.notify_all()
+
+    def _stream(self):
+        """Pull blocks from the radio until it stops or someone asks for it."""
+        for chunk in self.src.blocks():
+            if self.stop.is_set() or self.hold_wanted():
+                break
+            now = time.time()
+            self.stats["rx_samples"] += len(chunk)
+            self._rx_hist.append((now, self.stats["rx_samples"]))
+            if self.force_switch is not None:
+                i, self.force_switch = self.force_switch, None
+                if i != self.idx:
+                    self._switch(i, now)
+            elif self.mode == "sweep" and now >= self.deadline and len(self.centers) > 1:
+                holding = self.pending_n > 0 and now < self.deadline + self.cfg.hold_max_s
+                if not holding:
+                    self._switch((self.idx + 1) % len(self.centers), now)
+            if now < self.discard_until:
+                continue
+            if self.cfg.invert_iq:
+                chunk = np.conj(chunk)
+            self._put(("data", self.slice_id, chunk, now), len(chunk))
 
     # ------------------------------------------------------------------- worker
     def _reset_segment(self, flush=True):
@@ -507,7 +583,7 @@ class Engine:
             load=self.stats["proc_ms"] / 1000 / hop_s, pending=self.pending_n,
             n_det=self.stats["n_det"], n_dec=self.stats["n_dec"], n_crc=self.stats["n_crc"],
             retunes=self.stats["retunes"], uptime=now - self.stats["started"],
-            error=self.stats["last_error"], elements=self.elements_state(),
+            error=self.stats["last_error"], elements=self.elements_state(), held=self.held,
             slices=[dict(center=c, obs_s=round(self.slice_obs_s[i], 1), hits=len(self.slice_hits[i]))
                     for i, c in enumerate(self.centers)])
 
@@ -523,9 +599,9 @@ class Engine:
     def _heartbeat(self, st):
         """One line a minute: proves the scanner was running and keeping up at that moment."""
         base, _ = os.path.splitext(self.cfg.log_path)
-        line = "%s center=%.3f load=%.2f rx_msps=%.2f dropped_s=%.1f det=%d crc=%d\n" % (
+        line = "%s center=%.3f load=%.2f rx_msps=%.2f dropped_s=%.1f det=%d crc=%d%s\n" % (
             iso(time.time())[:19] + "Z", st["center"] / 1e6, st["load"], st["rx_sps"] / 1e6,
-            st["dropped_s"], st["n_det"], st["n_crc"])
+            st["dropped_s"], st["n_det"], st["n_crc"], " HELD" if st.get("held") else "")
         el = st.get("elements")
         if el and el.get("days") is not None:
             line = line.rstrip("\n") + " elements_age=%.1fd%s\n" % (

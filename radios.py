@@ -70,6 +70,14 @@ class _StreamSource:
     def _check_alive(self):
         pass
 
+    def release(self):
+        """Close the device so another program can open it; a later start() opens it again."""
+        self.close()
+        with self._lock:
+            self._q = queue.Queue()
+            self._queued = 0
+        self._closed = False
+
     def measure_rate(self, seconds=2.5):
         n, t0 = 0, None
         for x in self.blocks():
@@ -311,6 +319,9 @@ class SoapySource(_StreamSource):
 
     def close(self):
         self._closed = True
+        th = getattr(self, "thread", None)
+        if th is not None and th.is_alive() and th is not threading.current_thread():
+            th.join(3.0)                           # the reader sees _closed within its 0.5 s read timeout
         try:
             if self.started:
                 self.dev.deactivateStream(self.stream)
@@ -318,3 +329,8 @@ class SoapySource(_StreamSource):
         except Exception:
             pass
         self.started = False
+
+    def release(self):
+        super().release()
+        self.dev = self.stream = None              # drop the device handle itself so the driver lets go of the radio
+        self.error = None
