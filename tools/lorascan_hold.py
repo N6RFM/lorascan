@@ -66,38 +66,52 @@ def release(url, log=print):
 
 
 def run(real, args, url=DEFAULT_URL, lease_s=90.0, wait_s=45.0, settle_s=2.0, log=print):
-    """Hold the radio, run `python3 -u real args...`, hand the radio back. Returns the program's exit code."""
+    """Hold the radio, run `python3 -u real args...`, hand the radio back. Returns the program's exit code.
+
+    SIGTERM/SIGINT (groundtrack's end-of-pass) are caught from the very start: one that arrives while the scanner is still
+    letting go of the radio is passed on to the program the moment it exists, and a program that dies of that signal counts
+    as a clean stop (exit 0)."""
     if "--help" in args or "-h" in args:
         return subprocess.call([sys.executable, "-u", real] + list(args))
-    state = acquire(url, lease_s, wait_s, settle_s, log=log)
-    stop = threading.Event()
-
-    def renew():
-        while not stop.wait(max(5.0, lease_s / 3.0)):
-            try:
-                _call(url, "/api/hold", dict(action="hold", lease_s=lease_s, by="groundtrack"))
-            except (urllib.error.URLError, OSError, ValueError):
-                pass
-
-    if state != "no-scanner":
-        threading.Thread(target=renew, daemon=True).start()
-    proc = subprocess.Popen([sys.executable, "-u", real] + list(args))
+    box = dict(proc=None, sig=None)
 
     def forward(sig, _frm):
-        try:
-            proc.send_signal(sig)
-        except OSError:
-            pass
+        box["sig"] = sig
+        if box["proc"] is not None:
+            try:
+                box["proc"].send_signal(sig)
+            except OSError:
+                pass
     old = {s: signal.signal(s, forward) for s in (signal.SIGTERM, signal.SIGINT)}
+    stop = threading.Event()
+    state = "no-scanner"
     try:
-        rc = proc.wait()
+        state = acquire(url, lease_s, wait_s, settle_s, log=log)
+
+        def renew():
+            while not stop.wait(max(5.0, lease_s / 3.0)):
+                try:
+                    _call(url, "/api/hold", dict(action="hold", lease_s=lease_s, by="groundtrack"))
+                except (urllib.error.URLError, OSError, ValueError):
+                    pass
+
+        if state != "no-scanner":
+            threading.Thread(target=renew, daemon=True).start()
+        if box["sig"] is not None:                 # told to stop before it even started
+            return 0
+        box["proc"] = subprocess.Popen([sys.executable, "-u", real] + list(args))
+        if box["sig"] is not None:
+            box["proc"].send_signal(box["sig"])
+        rc = box["proc"].wait()
+        if box["sig"] is not None and rc == -int(box["sig"]):
+            rc = 0
+        return rc
     finally:
         stop.set()
         for s, h in old.items():
             signal.signal(s, h)
         if state != "no-scanner":
             release(url, log=log)
-    return rc
 
 
 def main(argv=None):

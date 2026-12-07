@@ -43,7 +43,9 @@ d = tempfile.mkdtemp()
 quick = os.path.join(d, "quick.py")
 open(quick, "w").write("import sys; print('ran', sys.argv[1:]); sys.exit(3)\n")
 slow = os.path.join(d, "slow.py")
-open(slow, "w").write("import signal, sys, time\nsignal.signal(signal.SIGTERM, lambda *a: sys.exit(0))\ntime.sleep(60)\n")
+ready = os.path.join(d, "ready")
+open(slow, "w").write("import signal, sys, time\nsignal.signal(signal.SIGTERM, lambda *a: sys.exit(0))\n"
+                      "open(%r, 'w').write('1')\ntime.sleep(60)\n" % ready)
 
 # 1. exit code passes through, hold then release
 rc = lh.run(quick, ["--record-iq", "1"], url, lease_s=30, wait_s=5, settle_s=0, log=lambda *_: None)
@@ -64,8 +66,23 @@ t0 = time.time()
 while not state["held"] and time.time() - t0 < 10:
     time.sleep(0.1)
 assert state["held"], "wrapper never asked for the radio"
+while not os.path.exists(ready) and time.time() - t0 < 20:      # the program is running and has its handler
+    time.sleep(0.1)
+assert os.path.exists(ready), "program never started"
 w.send_signal(signal.SIGTERM)
 assert w.wait(15) == 0
+assert state["log"][-1] == "release" and state["held"] is False, state["log"]
+
+# 3b. SIGTERM straight after the hold, before the program has installed a handler: still a clean stop, radio handed back
+os.remove(ready)
+state["log"].clear()
+w = subprocess.Popen([sys.executable, os.path.join(HERE, "..", "tools", "lorascan_hold.py"), "--scanner", url,
+                      "--settle", "0", "--", slow])
+t0 = time.time()
+while not state["held"] and time.time() - t0 < 10:
+    time.sleep(0.02)
+w.send_signal(signal.SIGTERM)
+assert w.wait(15) == 0, "early SIGTERM was not a clean stop"
 assert state["log"][-1] == "release" and state["held"] is False, state["log"]
 
 # 4. no scanner at all: the program still runs
