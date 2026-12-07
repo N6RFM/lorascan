@@ -364,7 +364,7 @@ class Executor:
                     mine.append(p)
         for p in mine:
             f = freq.get(p["norad"])
-            idx = self._slice_for(float(f) * 1e6) if f else None
+            idx = self._slice_for(float(f) * 1e6) if f else (0 if len(self.e.centers) == 1 else None)
             if idx is not None:
                 return "scan", dict(idx=idx, norad=p["norad"], text="investigating %s" % p["key"])
         for g in gtp:

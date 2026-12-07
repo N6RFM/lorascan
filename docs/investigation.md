@@ -10,6 +10,8 @@ The **Investigations** button on the scanner page opens `/investigate`.
 
 - **Add the 2026-257 family** adds every object whose designator starts 2026-257 from your orbital elements file (a JSON one; update it on the Passes page).
 
+Passes that overlap in time (the 257 family flies together) share one row, with the satellites listed in it. Your satellites show as small chips; a channel box appears on a chip only when the scanner has more than one slice, since with a single slice (a band of 2 MHz or less) no channel is needed. The page prints cleanly (Ctrl+P).
+
 ## What the scanner heard
 
 **Recent passes** lists your satellites' passes of the last 24 hours with the bursts logged during each (a minute either side, within 30 kHz of the channel when one is set) and how many were CRC ok. **Ignore passes below N°** hides low passes: they are not listed and the scanner does not park for them.

@@ -114,6 +114,14 @@ clock[0] = a1 + timedelta(minutes=1)
 assert ex.tick()["action"] == "idle"
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
 
+# ---- one slice covers the whole band: a target with no channel is still scanned
+class E1(E):
+    centers = [436.0e6]
+e1 = E1(); st1 = iv.Store(os.path.join(d, "one.json")); st1.add(555, "NOCHAN")
+p1 = dict(norad=555, rise=a1 + timedelta(minutes=2), set=a1 + timedelta(minutes=8), key=iv.pass_key(555, a1 + timedelta(minutes=2)))
+ex1 = iv.Executor(e1, st1, lambda: [p1], lambda *a: [], now=lambda: a1 + timedelta(minutes=3))
+assert ex1.tick()["action"] == "scan" and e1.mode == "lock" and e1.idx == 0
+
 # ---- heard(): bursts logged during a pass, near the channel
 lg = os.path.join(d, "heard.jsonl")
 pa = dict(key="101393@p", norad=101393, rise=now, set=now + timedelta(minutes=8))
