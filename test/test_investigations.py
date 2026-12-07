@@ -24,11 +24,10 @@ now = datetime.now(UTC).replace(microsecond=0)
 st = iv.Store(os.path.join(d, "inv.json"))
 st.add(101393, "CSTP", "ABCD-1111-2222-3333-4444", 436.905)
 st.add(101395, "H")
-st.decide("101393@x", "scanner")
 st2 = iv.Store(os.path.join(d, "inv.json"))
-assert [t["norad"] for t in st2.targets()] == [101393, 101395] and st2.decisions() == {"101393@x": "scanner"}
+assert [t["norad"] for t in st2.targets()] == [101393, 101395]
 st2.remove(101393)
-assert [t["norad"] for t in st2.targets()] == [101395] and st2.decisions() == {}
+assert [t["norad"] for t in st2.targets()] == [101395]
 
 # ---- lookup by NORAD and by SatNOGS ID (fake DB)
 class DB:
@@ -96,22 +95,18 @@ mypass = dict(norad=101393, rise=a1 + timedelta(minutes=2), set=a1 + timedelta(m
 clock = [now]
 ex = iv.Executor(e, store, lambda: [mypass], g.passes, now=lambda: clock[0])
 assert ex.tick()["action"] == "idle"
-clock[0] = a1 - timedelta(seconds=30)               # groundtrack's pass is about to start: yield (undecided conflict)
+clock[0] = a1 - timedelta(seconds=30)               # groundtrack's pass is about to start: the radio goes to it
 assert ex.tick()["action"] == "yield" and e.wanted
-store.decide(mypass["key"], "scanner")              # now the scanner gets the overlapping pass
+clock[0] = a1 + timedelta(minutes=3)                # our pass overlaps it: groundtrack wins
+assert ex.tick()["action"] == "yield" and e.mode == "sweep"
+clock[0] = a1 + timedelta(minutes=30)
+assert ex.tick()["action"] == "idle" and not e.wanted
+open(os.path.join(gt, "beam", "run_passes.lock"), "w").write("999999999")             # groundtrack not running: nothing to yield to
 clock[0] = a1 + timedelta(minutes=3)
 s = ex.tick()
-assert s["action"] == "scan" and e.mode == "lock" and e.idx == 1 and not e.wanted, (s, e.calls)   # 436.905 is in the 437.0 slice
-clock[0] = a1 + timedelta(minutes=30)
+assert s["action"] == "scan" and e.mode == "lock" and e.idx == 1, (s, e.calls)      # 436.905 is in the 437.0 slice
+clock[0] = a1 + timedelta(hours=1)
 assert ex.tick()["action"] == "idle" and e.mode == "sweep"
-clock[0] = a1 + timedelta(minutes=1)
-store.decide(mypass["key"], "")
-assert ex.tick()["action"] == "yield", "no choice made and groundtrack has a running pass in the way: groundtrack gets it"
-store.decide(mypass["key"], "groundtrack")
-assert ex.tick()["action"] == "yield"
-open(os.path.join(gt, "beam", "run_passes.lock"), "w").write("999999999")             # groundtrack not running: nothing to yield to
-clock[0] = a1 + timedelta(minutes=1)
-assert ex.tick()["action"] == "idle"
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
 
 # ---- web API end to end (synthetic elements so a pass exists)
@@ -138,10 +133,7 @@ r = call("/api/investigate?hours=72")
 assert r["ok"] and r["targets"][0]["norad"] == 70001 and r["targets"][0]["f_mhz"] == 436.905, r
 assert r["passes"] and r["passes"][0]["key"].startswith("70001@"), r
 assert r["groundtrack"]["configured"] and r["groundtrack"]["n_passes"] >= 1
-k = r["passes"][0]["key"]
-assert call("/api/investigate/decide", dict(key=k, who="scanner"))["ok"]
-pp = call("/api/investigate?hours=72")["passes"][0]
-assert pp["decision"] == "scanner" and pp["chosen"] == "scanner"
+assert r["passes"][0]["decision"] in ("scanner", "groundtrack")
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
 e2.start(); time.sleep(2)
 r = call("/api/investigate/test", {})

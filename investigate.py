@@ -1,9 +1,9 @@
 # lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Investigations: pick satellites by NORAD or SatNOGS ID, see their passes, and, if N6RFM/groundtrack runs on the same radio,
-decide per pass who gets the radio.
+groundtrack always gets the radio for its own passes.
 
-    Store      the list of satellites you are investigating and your per-pass decisions (investigations.json)
+    Store      the list of satellites you are investigating and (investigations.json)
     lookup()   NORAD number or SatNOGS ID -> NORAD, name and the frequencies the SatNOGS DB lists
     Groundtrack  reads groundtrack's approved passes (schedule.yaml per station) and whether run_passes.py is running
     find_conflicts()  which of your passes overlap a groundtrack pass
@@ -36,12 +36,12 @@ def pass_key(norad, rise):
 
 # ------------------------------------------------------------------------- store
 class Store:
-    """investigations.json: {"targets": [{norad, name, satnogs_id, f_mhz}], "decisions": {key: who}, "yield": bool}.
+    """investigations.json: {"targets": [{norad, name, satnogs_id, f_mhz}]}.
     who is "scanner" (the scanner investigates this pass) or "groundtrack" (the scanner keeps off the radio)."""
 
     def __init__(self, path):
         self.path, self.lock = path, threading.RLock()
-        self.data = dict(targets=[], decisions={})
+        self.data = dict(targets=[])
         try:
             with open(path) as f:
                 d = json.load(f)
@@ -80,20 +80,7 @@ class Store:
     def remove(self, norad):
         with self.lock:
             self.data["targets"] = [t for t in self.data["targets"] if t["norad"] != int(norad)]
-            self.data["decisions"] = {k: v for k, v in self.data["decisions"].items() if not k.startswith("%d@" % int(norad))}
             self.save()
-
-    def decide(self, key, who):
-        with self.lock:
-            if who in ("scanner", "groundtrack"):
-                self.data["decisions"][key] = who
-            else:
-                self.data["decisions"].pop(key, None)
-            self.save()
-
-    def decisions(self):
-        with self.lock:
-            return dict(self.data["decisions"])
 
 
 # ------------------------------------------------------------------------ lookup
@@ -248,10 +235,8 @@ def find_conflicts(rise, set_, gt_passes, margin_s=MARGIN_S, tail_s=TAIL_S):
     return [g for g in gt_passes if g["aos"] - timedelta(seconds=margin_s) < b and g["los"] + timedelta(seconds=tail_s) > a]
 
 
-def owner(decision, conflicts):
-    """Who gets a pass: what you chose, else groundtrack when it has a running pass in the way, else the scanner."""
-    if decision in ("scanner", "groundtrack"):
-        return decision
+def owner(conflicts):
+    """Who gets a pass: groundtrack when it has a running pass in the way, otherwise the scanner."""
     return "groundtrack" if any(c.get("running", True) for c in conflicts) else "scanner"
 
 
@@ -259,9 +244,8 @@ def owner(decision, conflicts):
 class Executor:
     """Every few seconds: does anything need the radio right now?
 
-    - a target pass that is the scanner's (the default, unless groundtrack has a running pass in the way and you did not
-      choose otherwise) and whose target has a channel: lock the scanner's slice that covers it
-    - a running groundtrack pass on the shared radio: keep the scanner off the radio, unless a pass of the scanner's overlaps it
+    - a target pass with no running groundtrack pass in the way, and whose target has a channel: lock the scanner's slice
+    - a running groundtrack pass on the shared radio: keep the scanner off the radio
     - otherwise: if the scanner was locked by this executor, sweep again
 
     `plan()` returns the current list of investigation passes (dict with norad, rise, set, key); `gt()` the groundtrack passes."""
@@ -284,13 +268,12 @@ class Executor:
     def desired(self):
         """-> (action, detail): ("scan", idx), ("yield", text), or ("sweep", "")."""
         now = self.now()
-        decisions = self.store.decisions()
         freq = {t["norad"]: t.get("f_mhz") for t in self.store.targets()}
         gtp = self.gt()
         mine = []
         for p in self.plan():
             if _utc(p["rise"]) - timedelta(seconds=MARGIN_S) <= now <= _utc(p["set"]) + timedelta(seconds=TAIL_S):
-                if owner(decisions.get(p["key"]), find_conflicts(p["rise"], p["set"], gtp)) == "scanner":
+                if owner(find_conflicts(p["rise"], p["set"], gtp)) == "scanner":
                     mine.append(p)
         for p in mine:
             f = freq.get(p["norad"])

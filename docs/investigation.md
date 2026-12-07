@@ -22,4 +22,6 @@ If the scanner was started with groundtrack's folder, the page also reads ground
 python3 scan.py ... --groundtrack ~/Desktop/groundtrack --groundtrack-stations BEAM
 ```
 
-While it is running, the scanner steps off the radio for every groundtrack pass. A target pass that overlaps one (with a minute of margin) is shaded and **goes to groundtrack by default**; use its menu to give it to the scanner instead. If you do, un-approve that pass in groundtrack (`plan_passes.py`) and restart `run_passes.py`, or groundtrack will still try it; the page reminds you. Groundtrack needs no changes for any of this.
+While groundtrack is running, **groundtrack always gets the radio for its own passes**. The scanner steps off from a minute before each one until 30 s after. A target pass that overlaps one is shaded and says "Groundtrack", with the groundtrack pass that is in the way. Nothing to decide.
+
+To have the scanner take such a pass instead, un-approve the groundtrack pass (`plan_passes.py`) and restart `run_passes.py`; the page then shows the target pass as the scanner's. Groundtrack needs no changes for any of this.
