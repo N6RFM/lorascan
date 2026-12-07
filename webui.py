@@ -375,6 +375,8 @@ def make_handler(engine, ident):
                     store.remove(body.get("norad", 0)); o["cache"]["t"] = 0.0
                 elif act == "freq":
                     store.set_freq(body.get("norad", 0), body.get("f_mhz"))
+                elif act == "test":
+                    return self._send(200, json.dumps(handover_test(engine, ident)))
                 elif act == "decide":
                     store.decide(str(body.get("key") or ""), body.get("who") or "")
                 else:
@@ -674,6 +676,32 @@ def investigations(engine, ident):
     ex.start()
     _INV["o"] = dict(iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
     return _INV["o"]
+
+
+def handover_test(engine, ident):
+    """Pretend a groundtrack pass has started: release the radio, check that another program could open it, take it back."""
+    import subprocess
+    import sys
+    t0 = time.time()
+    engine.hold(45.0, "test")
+    try:
+        while not engine.held and time.time() - t0 < 15:
+            time.sleep(0.25)
+        if not engine.held:
+            return dict(ok=False, error="the scanner did not let go of the radio within 15 s")
+        args = ident.get("soapy_args")
+        if not args:
+            return dict(ok=True, probed=False, msg="The scanner released the radio and took it back. (Another program opening it is only checked for SoapySDR radios.)")
+        code = "import SoapySDR,sys\nd=SoapySDR.Device(sys.argv[1])\nprint('opened')\n"
+        try:
+            r = subprocess.run([sys.executable, "-c", code, args], capture_output=True, text=True, timeout=20)
+            free, why = r.returncode == 0 and "opened" in r.stdout, (r.stderr or r.stdout).strip()[-200:]
+        except Exception as e:                              # noqa: BLE001
+            free, why = False, str(e)
+        return dict(ok=True, probed=True, free=free, why=why,
+                    msg="The radio was free for another program while the scanner held off." if free else "The scanner let go, but another program could not open the radio: " + why)
+    finally:
+        engine.release()
 
 
 def investigations_json(engine, ident, hours=72.0):

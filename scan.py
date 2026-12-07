@@ -182,7 +182,8 @@ def main(argv=None):
     import re as _re
     serial = a.serial or (_re.search(r"serial=([0-9A-Fa-f]+)", a.soapy_args or "") or [None, None])[1]
     ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt, callsign=a.callsign, groundtrack=a.groundtrack,
-                 groundtrack_stations=a.groundtrack_stations, radio_serial=serial)
+                 groundtrack_stations=a.groundtrack_stations, radio_serial=serial,
+                 soapy_args=(a.soapy_args if a.radio == "soapy" else None))
     webui.serve(e, ident, a.host, a.port)
     print(f"UI: http://{a.host if a.host != '0.0.0.0' else 'localhost'}:{a.port}/   log: {os.path.abspath(cfg.log_path)}")
     e.start()
