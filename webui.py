@@ -674,8 +674,10 @@ def investigations(engine, ident):
                 ts = load.timescale()
                 allsats = load_elements(path, ts)
                 sats = {t["norad"]: allsats[t["norad"]] for t in targets if t["norad"] in allsats}
+                cache.update(allsats=allsats, ts=ts)
                 err = "; ".join("NORAD %d is not in the orbital elements" % t["norad"] for t in targets if t["norad"] not in allsats)
                 me = wgs84.latlon(ident["lat"], ident["lon"], ident.get("alt") or 0.0)
+                cache["me"] = me
                 now = datetime.now(timezone.utc)
                 for r in P.predict(sats, me, now - timedelta(hours=24), hours + 24, min_el, step_s=0, ts=ts):
                     r["key"] = iv.pass_key(r["norad"], r["rise"])
@@ -685,7 +687,21 @@ def investigations(engine, ident):
         cache.update(t=time.time(), rows=rows, past=past, hours=hours, err=err, min_el=min_el)
         return rows
 
-    ex = iv.Executor(engine, store, plan, gt.passes)
+    def sat_of(norad):
+        s, me, ts = cache.get("allsats", {}).get(norad), cache.get("me"), cache.get("ts")
+        return None if s is None or me is None or ts is None else (s, me, ts)
+
+    rotor, rotor_err = None, ""
+    if ident.get("rotor"):
+        try:
+            if not ident.get("groundtrack"):
+                raise RuntimeError("--rotor needs --groundtrack DIR")
+            rotor = iv.GroundtrackRotor(ident["groundtrack"], ident.get("groundtrack_stations"))
+        except Exception as e:                              # noqa: BLE001
+            rotor_err = "%s: %s" % (type(e).__name__, e)
+    ex = iv.Executor(engine, store, plan, gt.passes, rotor=rotor, sat_of=sat_of)
+    if rotor_err:
+        ex.rotor_text = "rotor off: " + rotor_err
     ex.start()
     _INV["o"] = dict(iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
     return _INV["o"]
