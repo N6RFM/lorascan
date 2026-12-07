@@ -748,7 +748,7 @@ def investigations_json(engine, ident, hours=72.0):
         t = ptargets[r["norad"]]
         past.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], rise=r["rise"].isoformat(), set=r["set"].isoformat(),
                          max_el=round(r["max_el"], 1), bursts=b, crc_ok=c))
-    return dict(ok=True, targets=store.targets(), passes=out, past=past, min_el=store.min_el(), error=o["cache"]["err"],
+    return dict(ok=True, targets=store.targets(), passes=out, past=past, min_el=store.min_el(), n_slices=len(engine.centers), error=o["cache"]["err"],
                 groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp)),
                 executor=o["ex"].state, held=engine.held, mode=engine.mode, hours=hours, now=now.isoformat())
 

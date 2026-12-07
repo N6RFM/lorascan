@@ -26,6 +26,12 @@
   table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:5px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
   th { color:var(--dim); font-weight:600; }
   tr.conf td { background:#2a2113; }
+  .chip { display:inline-flex; align-items:center; gap:4px; margin:2px 6px 2px 0; padding:2px 4px 2px 9px; border:1px solid var(--line); border-radius:14px; background:var(--panel2); }
+  .chip input { width:68px; padding:1px 5px; font-size:12px; } .chip button { border:0; background:none; padding:0 6px; font-size:15px; line-height:1; color:var(--dim); }
+  .sats span { display:inline-block; margin-right:10px; white-space:nowrap; }
+  td.when { white-space:nowrap; } tr.conf td { background:#2a2113; }
+  @media print { :root { --bg:#fff; --panel:#fff; --panel2:#fff; --line:#999; --text:#000; --dim:#444; --teal:#000; --amber:#8a5a00; --red:#a00; --green:#060; --blue:#005; }
+    tr.conf td { background:#fff3d6; } #test, #testmsg, #fam, #add, #id, #clear { display:none; } header a { display:none; } }
   .pill { display:inline-block; padding:1px 8px; border-radius:10px; border:1px solid var(--line); font-size:12px; }
   .pill.on { border-color:var(--green); color:var(--green); } .pill.warn { border-color:var(--amber); color:var(--amber); }
 </style>
@@ -44,17 +50,18 @@
         <input type="text" id="id" placeholder="NORAD number or SatNOGS ID" autocomplete="off">
         <button id="add">Add</button>
         <button id="fam" title="Add every 2026-257 object found in the orbital elements">Add the 2026-257 family</button>
+        <button id="clear" title="Remove every satellite from the list">Remove all</button>
         <span id="addmsg" class="dim"></span>
       </div>
     </div>
-    <table id="targets"></table>
+    <div class="pad" id="targets" style="border-top:1px solid var(--line)"></div>
   </section>
 
   <section>
     <h2><span>Passes</span>
       <span class="row">
         <label class="dim">ignore passes below <input class="f mono" type="text" id="minel" size="3" style="width:46px"> &deg;</label>
-        <label class="dim">next <select id="hours"><option>24</option><option selected>72</option><option>168</option></select> h</label>
+        <label class="dim">next <select id="hours"><option selected>24</option><option>72</option><option>168</option></select> h</label>
       </span></h2>
     <div class="pad" id="gt"></div>
     <div class="pad row" style="border-top:1px solid var(--line)">
@@ -75,6 +82,17 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tm = iso => new Date(iso).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
 const hm = iso => new Date(iso).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+const short = n => String(n || '').replace(/^20\d\d-/, '');
+function groups(list) {                              // passes that overlap in time are one row
+  const s = list.slice().sort((a, b) => new Date(a.rise) - new Date(b.rise)), out = [];
+  for (const p of s) {
+    const g = out[out.length - 1];
+    if (g && new Date(p.rise) < new Date(g.end)) { g.items.push(p); if (new Date(p.set) > new Date(g.end)) g.end = p.set; }
+    else out.push({start: p.rise, end: p.set, items: [p]});
+  }
+  out.forEach(g => g.items.sort((a, b) => String(a.name).localeCompare(String(b.name))));
+  return out;
+}
 const post = (p, b) => fetch('/api/investigate/' + p, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r => r.json());
 
 async function load() {
@@ -87,12 +105,13 @@ function draw(r) {
   $('#status').innerHTML = ex.action === 'scan' ? `<span class="ok">scanner is on a target: ${esc(ex.why)}</span>`
     : ex.action === 'yield' ? `<span class="warn">radio handed to ${esc(ex.why)}</span>` : '';
 
+  const multi = (r.n_slices || 1) > 1;
   $('#targets').innerHTML = r.targets.length
-    ? '<tr><th>NORAD</th><th>Name</th><th>Channel MHz</th><th></th></tr>' + r.targets.map(t =>
-      `<tr><td class="mono">${t.norad}</td><td>${esc(t.name)}</td>
-       <td><input class="f mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="needed"></td>
-       <td><button data-rm="${t.norad}">Remove</button></td></tr>`).join('')
-    : '<tr><td class="dim pad">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</td></tr>';
+    ? r.targets.map(t => `<span class="chip" title="NORAD ${t.norad}">${esc(short(t.name) || t.norad)}
+        ${multi || t.f_mhz ? `<input class="mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="MHz" title="channel in MHz">` : ''}
+        <button data-rm="${t.norad}" title="Remove">&times;</button></span>`).join('')
+      + `<div class="dim" style="margin-top:6px">${multi ? 'Give each satellite its channel (MHz) so the scanner knows which part of the band to watch.' : 'The scanner covers the whole band at once, so no channels are needed.'}</div>`
+    : '<span class="dim">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</span>';
 
   const g = r.groundtrack;
   const run = g.configured ? g.stations.filter(s => s.running).map(s => s.station) : [];
@@ -100,34 +119,48 @@ function draw(r) {
     : run.length ? `<span class="ok">Groundtrack running (${esc(run.join(', '))})</span>: the scanner hands over the radio for its passes.`
     : '<span class="warn">Groundtrack is not running</span>: the radio is the scanner\'s.';
 
-  const noF = new Set(r.targets.filter(t => !t.f_mhz).map(t => t.norad));
-  const rows = r.passes.map(p => {
-    const c = p.conflicts || [];
+  const noF = new Set(multi ? r.targets.filter(t => !t.f_mhz).map(t => t.norad) : []);
+  const gs = groups(r.passes);
+  const rows = gs.map(G => {
+    const cons = []; const seen = new Set();
+    G.items.forEach(p => (p.conflicts || []).forEach(x => { const k = x.station + x.name + x.aos; if (!seen.has(k)) { seen.add(k); cons.push(x); } }));
+    const cp = G.items.filter(p => (p.conflicts || []).length);
     let who;
-    if (c.length) {
-      who = `<select data-d="${p.key}">
-        <option value="groundtrack" ${p.decision === 'groundtrack' ? 'selected' : ''}>Groundtrack</option>
-        <option value="scanner" ${p.decision === 'scanner' ? 'selected' : ''}>Scanner</option></select>`;
-    } else who = noF.has(p.norad) ? '<span class="warn">set a channel</span>' : 'Scanner';
-    let note = c.map(x => `<div class="warn">${esc(x.station)} ${esc(x.name)} ${hm(x.aos)}&ndash;${hm(x.los)}</div>`).join('');
-    if (p.decision === 'scanner' && c.some(x => x.running)) note += '<div class="err">Un-approve it in groundtrack (plan_passes.py), then restart run_passes.py.</div>';
-    return `<tr class="${c.length ? 'conf' : ''}"><td>${tm(p.rise)}&ndash;${hm(p.set)}</td><td class="mono">${p.max_el}&deg;</td>
-      <td class="mono">${p.az[0]} &rarr; ${p.az[2]}</td><td>${esc(p.name)} <span class="dim mono">${p.norad}</span></td><td>${who}</td><td>${note}</td></tr>`;
+    if (cp.length) {
+      const dec = cp[0].decision;
+      who = `<select data-d="${cp.map(p => p.key).join(',')}">
+        <option value="groundtrack" ${dec === 'groundtrack' ? 'selected' : ''}>Groundtrack</option>
+        <option value="scanner" ${dec === 'scanner' ? 'selected' : ''}>Scanner</option></select>`;
+    } else {
+      const miss = G.items.filter(p => noF.has(p.norad));
+      who = miss.length ? `<span class="warn">set a channel for ${miss.map(p => esc(short(p.name))).join(', ')}</span>` : 'Scanner';
+    }
+    let note = cons.map(x => `<div class="warn">${esc(x.station)} ${esc(x.name)} ${hm(x.aos)}&ndash;${hm(x.los)}</div>`).join('');
+    if (cp.some(p => p.decision === 'scanner' && p.conflicts.some(x => x.running))) note += '<div class="err">Un-approve it in groundtrack (plan_passes.py), then restart run_passes.py.</div>';
+    const top = G.items.reduce((a, b) => b.max_el > a.max_el ? b : a);
+    return `<tr class="${cons.length ? 'conf' : ''}"><td class="when">${tm(G.start)}&ndash;${hm(G.end)}</td><td class="mono">${top.max_el}&deg;</td>
+      <td class="mono">${top.az[0]} &rarr; ${top.az[2]}</td><td class="sats">${G.items.map(p => `<span title="NORAD ${p.norad}, max ${p.max_el}&deg;">${esc(short(p.name))}</span>`).join('')}</td><td>${who}</td><td>${note}</td></tr>`;
   });
   $('#passes').innerHTML = rows.length
-    ? '<tr><th>When</th><th>Max el</th><th>Az</th><th>Satellite</th><th>Radio goes to</th><th>Conflict</th></tr>' + rows.join('') : '';
-  const me = $('#minel'); if (document.activeElement !== me) me.value = r.min_el;
-  $('#past').innerHTML = (r.past || []).length
-    ? '<tr><th>When</th><th>Max el</th><th>Satellite</th><th>Bursts heard</th><th>CRC ok</th></tr>' + r.past.map(p =>
-      `<tr><td>${tm(p.rise)}&ndash;${hm(p.set)}</td><td class="mono">${p.max_el}&deg;</td><td>${esc(p.name)} <span class="dim mono">${p.norad}</span></td>
-       <td class="${p.bursts ? 'ok' : 'dim'}">${p.bursts}</td><td class="${p.crc_ok ? 'ok' : 'dim'}">${p.crc_ok}</td></tr>`).join('')
+    ? '<tr><th>When</th><th>Max el</th><th>Az</th><th>Satellites</th><th>Radio goes to</th><th>Groundtrack in the way</th></tr>' + rows.join('') : '';
+  const me = $('#minel');
+  const pg = groups((r.past || []).map(p => Object.assign({}, p, {az: [0, 0, 0]}))).reverse();
+  $('#past').innerHTML = pg.length
+    ? '<tr><th>When</th><th>Max el</th><th>Heard</th></tr>' + pg.map(G => {
+      const hit = G.items.filter(p => p.bursts);
+      const top = G.items.reduce((a, b) => b.max_el > a.max_el ? b : a);
+      return `<tr><td class="when">${tm(G.start)}&ndash;${hm(G.end)}</td><td class="mono">${top.max_el}&deg;</td><td class="sats">` + (hit.length
+        ? hit.map(p => `<span class="ok">${esc(short(p.name))} ${p.bursts}${p.crc_ok ? ' (' + p.crc_ok + ' CRC ok)' : ''}</span>`).join('') + (G.items.length > hit.length ? `<span class="dim">+${G.items.length - hit.length} silent</span>` : '')
+        : `<span class="dim">nothing heard (${G.items.map(p => esc(short(p.name))).join(' ')})</span>`) + '</td></tr>';
+    }).join('')
     : '<tr><td class="dim pad">No passes of your satellites in the last 24 hours.</td></tr>';
+  if (document.activeElement !== me) me.value = r.min_el;
   $('#passnote').textContent = r.error || (r.targets.length && !rows.length ? 'No passes in this window.' : '');
 }
 
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.dataset.d !== undefined) { await post('decide', {key:t.dataset.d, who:t.value}); load(); }
+  if (t.dataset.d !== undefined) { for (const k of t.dataset.d.split(',')) await post('decide', {key:k, who:t.value}); load(); }
   else if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
   else if (t.id === 'hours') load();
   else if (t.id === 'minel') { await post('minel', {min_el:t.value}); load(); }
@@ -135,6 +168,7 @@ document.addEventListener('change', async e => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rm) { await post('remove', {norad:b.dataset.rm}); load(); }
+  else if (b.id === 'clear') { if (confirm('Remove every satellite from the list?')) { for (const t of (await (await fetch('/api/investigate')).json()).targets) await post('remove', {norad:t.norad}); load(); } }
   else if (b.id === 'fam') {
     $('#addmsg').textContent = 'adding…';
     const r = await post('family', {});
