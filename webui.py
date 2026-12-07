@@ -167,8 +167,6 @@ def make_handler(engine, ident):
                 return self._logrange()
             if path.startswith("/api/review/"):
                 return self._review(path)
-            if path == "/api/hold":
-                return self._send(200, json.dumps(dict(ok=True, **engine.hold_state())))
             if path == "/api/state":
                 return self._send(200, json.dumps(engine.snapshot()))
             if path == "/api/log":
@@ -384,17 +382,6 @@ def make_handler(engine, ident):
                 else:
                     return self._send(404, json.dumps(dict(ok=False, error="unknown action")))
                 return self._send(200, json.dumps(dict(ok=True)))
-            if path == "/api/hold":
-                # radio lease for another program: {"action": "hold", "lease_s": 120, "by": "groundtrack"} or {"action": "release"}
-                if body.get("action") == "release":
-                    st = engine.release()
-                else:
-                    try:
-                        lease = float(body.get("lease_s", 120))
-                    except (TypeError, ValueError):
-                        lease = 120.0
-                    st = engine.hold(min(max(lease, 1.0), 3600.0), str(body.get("by") or "")[:40])
-                return self._send(200, json.dumps(dict(ok=True, **st)))
             if path == "/api/control":
                 if body.get("mode") == "lock":
                     engine.set_mode("lock", body.get("idx", 0))

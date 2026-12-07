@@ -22,4 +22,4 @@ A target pass that overlaps a groundtrack pass (with a minute of margin) is shad
 
 If you give a pass to the scanner, groundtrack will still try it unless you un-approve it there (`plan_passes.py`) and restart `run_passes.py`; the page reminds you. Groundtrack needs no changes for any of this.
 
-The checkbox "scanner stays off the radio during groundtrack passes" lets the scanner release the Airspy automatically while groundtrack runs a pass, and take it back afterwards (radio lease: `POST /api/hold`, `{"action":"release"}` to end early).
+The checkbox "scanner stays off the radio during groundtrack passes" lets the scanner release the Airspy automatically while groundtrack runs a pass, and take it back afterwards.
