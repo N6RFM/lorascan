@@ -97,9 +97,15 @@ function draw(r) {
   const rows = r.passes.map(p => {
     const c = p.conflicts || [];
     let who;
-    if (c.length) who = p.decision === 'groundtrack' ? '<b>Groundtrack</b>' : 'Scanner <span class="dim">(groundtrack not running)</span>';
-    else who = noF.has(p.norad) ? '<span class="warn">set a channel</span>' : 'Scanner';
+    if (c.length) {
+      const o = p.chosen || '';
+      who = `<select data-d="${p.key}">
+        <option value="" ${o ? '' : 'selected'}>${p.decision === 'groundtrack' ? 'Groundtrack (default)' : 'Scanner (groundtrack idle)'}</option>
+        <option value="scanner" ${o === 'scanner' ? 'selected' : ''}>Scanner</option>
+        <option value="groundtrack" ${o === 'groundtrack' ? 'selected' : ''}>Groundtrack</option></select>`;
+    } else who = noF.has(p.norad) ? '<span class="warn">set a channel</span>' : 'Scanner';
     let note = c.map(x => `<div class="warn">${esc(x.station)} ${esc(x.name)} ${hm(x.aos)}&ndash;${hm(x.los)}</div>`).join('');
+    if (p.decision === 'scanner' && c.some(x => x.running)) note += '<div class="err">Un-approve it in groundtrack (plan_passes.py), then restart run_passes.py.</div>';
     return `<tr class="${c.length ? 'conf' : ''}"><td>${tm(p.rise)}&ndash;${hm(p.set)}</td><td class="mono">${p.max_el}&deg;</td>
       <td class="mono">${p.az[0]} &rarr; ${p.az[2]}</td><td>${esc(p.name)} <span class="dim mono">${p.norad}</span></td><td>${who}</td><td>${note}</td></tr>`;
   });
@@ -110,7 +116,8 @@ function draw(r) {
 
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
+  if (t.dataset.d !== undefined) { await post('decide', {key:t.dataset.d, who:t.value}); load(); }
+  else if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
   else if (t.id === 'hours') load();
 });
 document.addEventListener('click', async e => {

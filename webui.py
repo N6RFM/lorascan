@@ -377,6 +377,8 @@ def make_handler(engine, ident):
                     store.set_freq(body.get("norad", 0), body.get("f_mhz"))
                 elif act == "test":
                     return self._send(200, json.dumps(handover_test(engine, ident)))
+                elif act == "decide":
+                    store.decide(str(body.get("key") or ""), body.get("who") or "")
                 else:
                     return self._send(404, json.dumps(dict(ok=False, error="unknown action")))
                 return self._send(200, json.dumps(dict(ok=True)))
@@ -708,6 +710,7 @@ def investigations_json(engine, ident, hours=72.0):
     rows = o["plan"](hours)
     now = datetime.now(timezone.utc)
     gtp = gt.passes(now, hours)
+    dec = store.decisions()
     names = {t["norad"]: t for t in store.targets()}
     out = []
     for r in rows:
@@ -718,7 +721,7 @@ def investigations_json(engine, ident, hours=72.0):
         out.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], f_mhz=t.get("f_mhz"),
                         rise=r["rise"].isoformat(), peak=r["peak"].isoformat(), set=r["set"].isoformat(),
                         max_el=round(r["max_el"], 1), az=[round(x) for x in r["az"]], dir=r["dir"],
-                        decision=iv.owner(cons),
+                        chosen=dec.get(r["key"], ""), decision=iv.owner(dec.get(r["key"]), cons),
                         conflicts=[dict(station=c["station"], name=c["name"], running=c["running"],
                                         aos=c["aos"].isoformat(), los=c["los"].isoformat()) for c in cons]))
     return dict(ok=True, targets=store.targets(), passes=out, error=o["cache"]["err"],
