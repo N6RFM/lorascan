@@ -43,6 +43,7 @@
       <div class="row">
         <input type="text" id="id" placeholder="NORAD number or SatNOGS ID" autocomplete="off">
         <button id="add">Add</button>
+        <button id="fam" title="Add every 2026-257 object found in the orbital elements">Add the 2026-257 family</button>
         <span id="addmsg" class="dim"></span>
       </div>
     </div>
@@ -52,6 +53,7 @@
   <section>
     <h2><span>Passes</span>
       <span class="row">
+        <label class="dim">ignore passes below <input class="f mono" type="text" id="minel" size="3" style="width:46px"> &deg;</label>
         <label class="dim">next <select id="hours"><option>24</option><option selected>72</option><option>168</option></select> h</label>
       </span></h2>
     <div class="pad" id="gt"></div>
@@ -61,6 +63,11 @@
     </div>
     <table id="passes"></table>
     <div class="pad dim" id="passnote"></div>
+  </section>
+
+  <section>
+    <h2><span>Recent passes (last 24 h): what the scanner heard</span></h2>
+    <table id="past"></table>
   </section>
 </main>
 <script>
@@ -109,6 +116,12 @@ function draw(r) {
   });
   $('#passes').innerHTML = rows.length
     ? '<tr><th>When</th><th>Max el</th><th>Az</th><th>Satellite</th><th>Radio goes to</th><th>Conflict</th></tr>' + rows.join('') : '';
+  const me = $('#minel'); if (document.activeElement !== me) me.value = r.min_el;
+  $('#past').innerHTML = (r.past || []).length
+    ? '<tr><th>When</th><th>Max el</th><th>Satellite</th><th>Bursts heard</th><th>CRC ok</th></tr>' + r.past.map(p =>
+      `<tr><td>${tm(p.rise)}&ndash;${hm(p.set)}</td><td class="mono">${p.max_el}&deg;</td><td>${esc(p.name)} <span class="dim mono">${p.norad}</span></td>
+       <td class="${p.bursts ? 'ok' : 'dim'}">${p.bursts}</td><td class="${p.crc_ok ? 'ok' : 'dim'}">${p.crc_ok}</td></tr>`).join('')
+    : '<tr><td class="dim pad">No passes of your satellites in the last 24 hours.</td></tr>';
   $('#passnote').textContent = r.error || (r.targets.length && !rows.length ? 'No passes in this window.' : '');
 }
 
@@ -117,10 +130,17 @@ document.addEventListener('change', async e => {
   if (t.dataset.d !== undefined) { await post('decide', {key:t.dataset.d, who:t.value}); load(); }
   else if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
   else if (t.id === 'hours') load();
+  else if (t.id === 'minel') { await post('minel', {min_el:t.value}); load(); }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.rm) { await post('remove', {norad:b.dataset.rm}); load(); }
+  else if (b.id === 'fam') {
+    $('#addmsg').textContent = 'adding…';
+    const r = await post('family', {});
+    $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${r.added} objects</span>` : `<span class="err">${esc(r.error)}</span>`;
+    load();
+  }
   else if (b.id === 'test') {
     b.disabled = true; $('#testmsg').innerHTML = 'testing…';
     try { const r = await post('test', {}); $('#testmsg').innerHTML = r.ok ? `<span class="${r.probed === false || r.free ? 'ok' : 'err'}">${esc(r.msg)}</span>` : `<span class="err">${esc(r.error)}</span>`; }

@@ -8,6 +8,12 @@ The **Investigations** button on the scanner page opens `/investigate`.
 - Or press **+investigate** beside a satellite on the scanner's next-passes list, on the pass-times page, or on the review page (per row, "Investigate").
 - The list is saved in `investigations.json` next to the detection log.
 
+- **Add the 2026-257 family** adds every object whose designator starts 2026-257 from your orbital elements file (a JSON one; update it on the Passes page).
+
+## What the scanner heard
+
+**Recent passes** lists your satellites' passes of the last 24 hours with the bursts logged during each (a minute either side, within 30 kHz of the channel when one is set) and how many were CRC ok. **Ignore passes below N°** hides low passes: they are not listed and the scanner does not park for them.
+
 ## Test the handover
 
 **Test radio handover** (about 15 s) pretends a groundtrack pass has started: the scanner lets go of the radio, a second program tries to open it (SoapySDR radios), and the scanner takes it back. Green means another program could have used the radio. Run it once after setup; no pass or groundtrack is needed.
