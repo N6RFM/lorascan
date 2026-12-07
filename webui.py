@@ -377,8 +377,6 @@ def make_handler(engine, ident):
                     store.set_freq(body.get("norad", 0), body.get("f_mhz"))
                 elif act == "decide":
                     store.decide(str(body.get("key") or ""), body.get("who") or "")
-                elif act == "yield":
-                    store.set_yield(bool(body.get("on")))
                 else:
                     return self._send(404, json.dumps(dict(ok=False, error="unknown action")))
                 return self._send(200, json.dumps(dict(ok=True)))
@@ -695,10 +693,10 @@ def investigations_json(engine, ident, hours=72.0):
         out.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], f_mhz=t.get("f_mhz"),
                         rise=r["rise"].isoformat(), peak=r["peak"].isoformat(), set=r["set"].isoformat(),
                         max_el=round(r["max_el"], 1), az=[round(x) for x in r["az"]], dir=r["dir"],
-                        decision=dec.get(r["key"], ""),
+                        chosen=dec.get(r["key"], ""), decision=iv.owner(dec.get(r["key"]), cons),
                         conflicts=[dict(station=c["station"], name=c["name"], running=c["running"],
                                         aos=c["aos"].isoformat(), los=c["los"].isoformat()) for c in cons]))
-    return dict(ok=True, targets=store.targets(), yield_groundtrack=store.yield_groundtrack, passes=out, error=o["cache"]["err"],
+    return dict(ok=True, targets=store.targets(), passes=out, error=o["cache"]["err"],
                 groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp)),
                 executor=o["ex"].state, held=engine.held, mode=engine.mode, hours=hours, now=now.isoformat())
 

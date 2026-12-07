@@ -41,7 +41,7 @@ class Store:
 
     def __init__(self, path):
         self.path, self.lock = path, threading.RLock()
-        self.data = dict(targets=[], decisions={}, yield_groundtrack=True)
+        self.data = dict(targets=[], decisions={})
         try:
             with open(path) as f:
                 d = json.load(f)
@@ -94,15 +94,6 @@ class Store:
     def decisions(self):
         with self.lock:
             return dict(self.data["decisions"])
-
-    @property
-    def yield_groundtrack(self):
-        return bool(self.data.get("yield_groundtrack", True))
-
-    def set_yield(self, on):
-        with self.lock:
-            self.data["yield_groundtrack"] = bool(on)
-            self.save()
 
 
 # ------------------------------------------------------------------------ lookup
@@ -257,13 +248,20 @@ def find_conflicts(rise, set_, gt_passes, margin_s=MARGIN_S, tail_s=TAIL_S):
     return [g for g in gt_passes if g["aos"] - timedelta(seconds=margin_s) < b and g["los"] + timedelta(seconds=tail_s) > a]
 
 
+def owner(decision, conflicts):
+    """Who gets a pass: what you chose, else groundtrack when it has a running pass in the way, else the scanner."""
+    if decision in ("scanner", "groundtrack"):
+        return decision
+    return "groundtrack" if any(c.get("running", True) for c in conflicts) else "scanner"
+
+
 # ---------------------------------------------------------------------- executor
 class Executor:
     """Every few seconds: does anything need the radio right now?
 
-    - a pass you gave to "scanner" (and whose target has a channel): lock the scanner's slice that covers it
-    - a groundtrack pass on the shared radio: keep the scanner off the radio (when `yield` is on, or you gave it to groundtrack),
-      unless a pass you gave to the scanner overlaps it
+    - a target pass that is the scanner's (the default, unless groundtrack has a running pass in the way and you did not
+      choose otherwise) and whose target has a channel: lock the scanner's slice that covers it
+    - a running groundtrack pass on the shared radio: keep the scanner off the radio, unless a pass of the scanner's overlaps it
     - otherwise: if the scanner was locked by this executor, sweep again
 
     `plan()` returns the current list of investigation passes (dict with norad, rise, set, key); `gt()` the groundtrack passes."""
@@ -288,22 +286,22 @@ class Executor:
         now = self.now()
         decisions = self.store.decisions()
         freq = {t["norad"]: t.get("f_mhz") for t in self.store.targets()}
+        gtp = self.gt()
         mine = []
         for p in self.plan():
-            if decisions.get(p["key"]) == "scanner" and _utc(p["rise"]) - timedelta(seconds=MARGIN_S) <= now <= _utc(p["set"]) + timedelta(seconds=TAIL_S):
-                mine.append(p)
+            if _utc(p["rise"]) - timedelta(seconds=MARGIN_S) <= now <= _utc(p["set"]) + timedelta(seconds=TAIL_S):
+                if owner(decisions.get(p["key"]), find_conflicts(p["rise"], p["set"], gtp)) == "scanner":
+                    mine.append(p)
         for p in mine:
             f = freq.get(p["norad"])
             idx = self._slice_for(float(f) * 1e6) if f else None
             if idx is not None:
                 return "scan", dict(idx=idx, norad=p["norad"], text="investigating %s" % p["key"])
-        for g in self.gt():
+        for g in gtp:
             if not g.get("running", True):                  # scheduled, but nothing is running it: the radio stays ours
                 continue
             if g["aos"] - timedelta(seconds=MARGIN_S) <= now <= g["los"] + timedelta(seconds=TAIL_S):
-                overlap = any(g in find_conflicts(p["rise"], p["set"], [g]) for p in mine)
-                gave = any(decisions.get(p["key"]) == "groundtrack" and g in find_conflicts(p["rise"], p["set"], [g]) for p in self.plan())
-                if (self.store.yield_groundtrack or gave) and not overlap:
+                if not any(g in find_conflicts(p["rise"], p["set"], [g]) for p in mine):
                     return "yield", "groundtrack %s %s" % (g["station"], g["name"])
         return "sweep", ""
 

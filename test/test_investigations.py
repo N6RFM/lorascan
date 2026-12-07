@@ -104,10 +104,9 @@ s = ex.tick()
 assert s["action"] == "scan" and e.mode == "lock" and e.idx == 1 and not e.wanted, (s, e.calls)   # 436.905 is in the 437.0 slice
 clock[0] = a1 + timedelta(minutes=30)
 assert ex.tick()["action"] == "idle" and e.mode == "sweep"
-store.set_yield(False)
 clock[0] = a1 + timedelta(minutes=1)
 store.decide(mypass["key"], "")
-assert ex.tick()["action"] == "idle", "yield off and nothing given to groundtrack: the scanner keeps the radio"
+assert ex.tick()["action"] == "yield", "no choice made and groundtrack has a running pass in the way: groundtrack gets it"
 store.decide(mypass["key"], "groundtrack")
 assert ex.tick()["action"] == "yield"
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write("999999999")             # groundtrack not running: nothing to yield to
@@ -141,8 +140,8 @@ assert r["passes"] and r["passes"][0]["key"].startswith("70001@"), r
 assert r["groundtrack"]["configured"] and r["groundtrack"]["n_passes"] >= 1
 k = r["passes"][0]["key"]
 assert call("/api/investigate/decide", dict(key=k, who="scanner"))["ok"]
-assert call("/api/investigate?hours=72")["passes"][0]["decision"] == "scanner"
-assert call("/api/investigate/yield", dict(on=False))["ok"] and call("/api/investigate")["yield_groundtrack"] is False
+pp = call("/api/investigate?hours=72")["passes"][0]
+assert pp["decision"] == "scanner" and pp["chosen"] == "scanner"
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
 srv.shutdown()
 print("investigations OK")

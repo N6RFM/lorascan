@@ -10,7 +10,7 @@ The **Investigations** button on the scanner page opens `/investigate`.
 
 ## Passes and conflicts
 
-The page lists the targets' passes for the next 24, 72 or 168 hours (needs current orbital elements). Tick **investigate** on a pass to have the scanner sit on that channel for it.
+The page lists the targets' passes for the next 24, 72 or 168 hours (needs current orbital elements). Every pass goes to the scanner, which sits on the target's channel for it. A target with no channel shows "set a channel".
 
 If the scanner was started with groundtrack's folder, the page also reads groundtrack's approved passes for the receivers that share this radio and shows whether `run_passes.py` is running:
 
@@ -18,8 +18,4 @@ If the scanner was started with groundtrack's folder, the page also reads ground
 python3 scan.py ... --groundtrack ~/Desktop/groundtrack --groundtrack-stations BEAM
 ```
 
-A target pass that overlaps a groundtrack pass (with a minute of margin) is shaded, and you choose **Scanner gets it** or **Groundtrack gets it**. Undecided conflicts go to groundtrack: the scanner stays off the radio for them.
-
-If you give a pass to the scanner, groundtrack will still try it unless you un-approve it there (`plan_passes.py`) and restart `run_passes.py`; the page reminds you. Groundtrack needs no changes for any of this.
-
-The checkbox "scanner stays off the radio during groundtrack passes" lets the scanner release the Airspy automatically while groundtrack runs a pass, and take it back afterwards.
+While it is running, the scanner steps off the radio for every groundtrack pass. A target pass that overlaps one (with a minute of margin) is shaded and **goes to groundtrack by default**; use its menu to give it to the scanner instead. If you do, un-approve that pass in groundtrack (`plan_passes.py`) and restart `run_passes.py`, or groundtrack will still try it; the page reminds you. Groundtrack needs no changes for any of this.

@@ -42,11 +42,9 @@
     <div class="pad">
       <div class="row">
         <input type="text" id="id" placeholder="NORAD number or SatNOGS ID" autocomplete="off">
-        <label class="dim">channel MHz <input class="f mono" type="text" id="f" placeholder="optional"></label>
         <button id="add">Add</button>
         <span id="addmsg" class="dim"></span>
       </div>
-      <div class="dim" style="margin-top:6px">A SatNOGS ID looks like EVPS-3932-6760-8444-4986. The channel is where the scanner sits during a pass you give to it (the SatNOGS DB fills it in when it lists exactly one).</div>
     </div>
     <table id="targets"></table>
   </section>
@@ -67,68 +65,54 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const tm = iso => new Date(iso).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'});
 const hm = iso => new Date(iso).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 const post = (p, b) => fetch('/api/investigate/' + p, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r => r.json());
-let busy = false;
 
 async function load() {
-  if (busy) return;
   const r = await (await fetch('/api/investigate?hours=' + $('#hours').value)).json();
   draw(r);
 }
 
 function draw(r) {
   const ex = r.executor || {};
-  $('#status').innerHTML = ex.action === 'scan' ? `<span class="ok">scanner sitting on a target: ${esc(ex.why)}</span>`
-    : ex.action === 'yield' ? `<span class="warn">scanner off the radio for ${esc(ex.why)}</span>`
-    : r.held ? '<span class="warn">scanner off the radio (held)</span>' : 'scanner sweeping';
+  $('#status').innerHTML = ex.action === 'scan' ? `<span class="ok">scanner is on a target: ${esc(ex.why)}</span>`
+    : ex.action === 'yield' ? `<span class="warn">radio handed to ${esc(ex.why)}</span>` : '';
 
   $('#targets').innerHTML = r.targets.length
-    ? '<tr><th>NORAD</th><th>Name</th><th>SatNOGS ID</th><th>Channel MHz</th><th></th></tr>' + r.targets.map(t =>
-      `<tr><td class="mono">${t.norad}</td><td>${esc(t.name)}</td><td class="mono dim">${esc(t.satnogs_id)}</td>
-       <td><input class="f mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="needed to sit on it"></td>
+    ? '<tr><th>NORAD</th><th>Name</th><th>Channel MHz</th><th></th></tr>' + r.targets.map(t =>
+      `<tr><td class="mono">${t.norad}</td><td>${esc(t.name)}</td>
+       <td><input class="f mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="needed"></td>
        <td><button data-rm="${t.norad}">Remove</button></td></tr>`).join('')
-    : '<tr><td class="dim pad">Nothing yet: add a NORAD number or a SatNOGS ID above.</td></tr>';
+    : '<tr><td class="dim pad">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</td></tr>';
 
   const g = r.groundtrack;
-  let gh = '';
-  if (!g.configured) gh = '<span class="dim">groundtrack: not configured (start the scanner with <span class="mono">--groundtrack DIR</span> to see pass conflicts).</span>';
-  else {
-    const run = g.stations.filter(s => s.running).map(s => s.station);
-    gh = `groundtrack: ${run.length ? '<span class="ok">running (' + esc(run.join(', ')) + ')</span>' : '<span class="warn">not running</span>'}, ${g.n_passes} approved pass(es) on this radio in the window. `
-       + `<label><input type="checkbox" id="yield" ${r.yield_groundtrack ? 'checked' : ''}> scanner stays off the radio during groundtrack passes</label>`;
-  }
-  $('#gt').innerHTML = gh;
-  const y = $('#yield'); if (y) y.onchange = () => post('yield', {on:y.checked});
+  const run = g.configured ? g.stations.filter(s => s.running).map(s => s.station) : [];
+  $('#gt').innerHTML = !g.configured ? '<span class="dim">Groundtrack not linked (start the scanner with <span class="mono">--groundtrack DIR</span> to see conflicts).</span>'
+    : run.length ? `<span class="ok">Groundtrack running (${esc(run.join(', '))})</span>: the scanner hands over the radio for its passes.`
+    : '<span class="warn">Groundtrack is not running</span>: the radio is the scanner\'s.';
 
+  const noF = new Set(r.targets.filter(t => !t.f_mhz).map(t => t.norad));
   const rows = r.passes.map(p => {
     const c = p.conflicts || [];
-    const live = c.filter(x => x.running);
     let who;
-    if (!c.length) {
-      who = `<label><input type="checkbox" data-d="${p.key}" ${p.decision === 'scanner' ? 'checked' : ''}> investigate</label>`;
-    } else {
-      who = `<select data-d="${p.key}"><option value="">choose…</option>
-        <option value="scanner" ${p.decision === 'scanner' ? 'selected' : ''}>Scanner gets it</option>
-        <option value="groundtrack" ${p.decision === 'groundtrack' ? 'selected' : ''}>Groundtrack gets it</option></select>`;
-    }
-    let note = '';
     if (c.length) {
-      note = c.map(x => `<div class="warn">${esc(x.station)} ${esc(x.name)} ${hm(x.aos)}–${hm(x.los)}${x.running ? '' : ' (groundtrack not running)'}</div>`).join('');
-      if (p.decision === 'scanner' && live.length) note += '<div class="err">Groundtrack will still try this pass: un-approve it there (plan_passes.py) and restart its run_passes.py.</div>';
-      if (!p.decision) note += '<div class="dim">undecided: the scanner stays off the radio for the groundtrack pass</div>';
-    }
-    if (p.decision === 'scanner' && !p.f_mhz) note += '<div class="warn">set a channel above so the scanner can sit on it</div>';
-    return `<tr class="${c.length ? 'conf' : ''}"><td>${tm(p.rise)}</td><td>${hm(p.peak)}</td><td>${hm(p.set)}</td><td class="mono">${p.max_el}&deg;</td>
-      <td class="mono">${p.az.join(' &rarr; ')}</td><td>${esc(p.name)} <span class="dim mono">${p.norad}</span></td><td>${who}</td><td>${note}</td></tr>`;
+      const o = p.chosen || '';
+      who = `<select data-d="${p.key}">
+        <option value="" ${o ? '' : 'selected'}>${p.decision === 'groundtrack' ? 'Groundtrack (default)' : 'Scanner (groundtrack idle)'}</option>
+        <option value="scanner" ${o === 'scanner' ? 'selected' : ''}>Scanner</option>
+        <option value="groundtrack" ${o === 'groundtrack' ? 'selected' : ''}>Groundtrack</option></select>`;
+    } else who = noF.has(p.norad) ? '<span class="warn">set a channel</span>' : 'Scanner';
+    let note = c.map(x => `<div class="warn">${esc(x.station)} ${esc(x.name)} ${hm(x.aos)}&ndash;${hm(x.los)}</div>`).join('');
+    if (p.decision === 'scanner' && c.some(x => x.running)) note += '<div class="err">Un-approve it in groundtrack (plan_passes.py), then restart run_passes.py.</div>';
+    return `<tr class="${c.length ? 'conf' : ''}"><td>${tm(p.rise)}&ndash;${hm(p.set)}</td><td class="mono">${p.max_el}&deg;</td>
+      <td class="mono">${p.az[0]} &rarr; ${p.az[2]}</td><td>${esc(p.name)} <span class="dim mono">${p.norad}</span></td><td>${who}</td><td>${note}</td></tr>`;
   });
   $('#passes').innerHTML = rows.length
-    ? '<tr><th>Rise</th><th>Peak</th><th>Set</th><th>Max el</th><th>Azimuth rise → peak → set</th><th>Satellite</th><th>Who gets it</th><th>Conflict</th></tr>' + rows.join('')
-    : '';
-  $('#passnote').textContent = r.error || (!r.targets.length ? '' : rows.length ? '' : 'No passes in this window.');
+    ? '<tr><th>When</th><th>Max el</th><th>Az</th><th>Satellite</th><th>Radio goes to</th><th>Conflict</th></tr>' + rows.join('') : '';
+  $('#passnote').textContent = r.error || (r.targets.length && !rows.length ? 'No passes in this window.' : '');
 }
 
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.dataset.d !== undefined) { busy = true; await post('decide', {key:t.dataset.d, who: t.type === 'checkbox' ? (t.checked ? 'scanner' : '') : t.value}); busy = false; load(); }
+  if (t.dataset.d !== undefined) { await post('decide', {key:t.dataset.d, who:t.value}); load(); }
   else if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
   else if (t.id === 'hours') load();
 });
@@ -137,9 +121,9 @@ document.addEventListener('click', async e => {
   if (b.dataset.rm) { await post('remove', {norad:b.dataset.rm}); load(); }
   else if (b.id === 'add') {
     $('#addmsg').textContent = 'looking up…';
-    const r = await post('add', {id:$('#id').value, f_mhz:$('#f').value});
-    $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${esc(r.found.name || r.found.norad)}${r.found.freqs_mhz.length > 1 ? ' (SatNOGS lists ' + r.found.freqs_mhz.join(', ') + ' MHz: set the channel)' : ''}</span>` : `<span class="err">${esc(r.error)}</span>`;
-    if (r.ok) { $('#id').value = ''; $('#f').value = ''; }
+    const r = await post('add', {id:$('#id').value});
+    $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${esc(r.found.name || r.found.norad)}${r.found.freqs_mhz.length > 1 ? ' (SatNOGS lists ' + r.found.freqs_mhz.join(', ') + ' MHz: type the channel)' : ''}</span>` : `<span class="err">${esc(r.error)}</span>`;
+    if (r.ok) { $('#id').value = ''; }
     load();
   }
 });
