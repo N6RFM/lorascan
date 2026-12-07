@@ -10,7 +10,7 @@ The **Investigations** button on the scanner page opens `/investigate`.
 
 - **Add the 2026-257 family** adds every object whose designator starts 2026-257 from your orbital elements file (a JSON one; update it on the Passes page).
 
-Passes that overlap in time (the 257 family flies together) share one row, with the satellites listed in it. Your satellites show as small chips; a channel box appears on a chip only when the scanner has more than one slice, since with a single slice (a band of 2 MHz or less) no channel is needed. The page prints cleanly (Ctrl+P).
+Passes that overlap in time (the 257 family flies together) share one row, with the satellites listed in it. Your satellites show as small chips; every chip has a channel box. With a single slice (a band of 2 MHz or less) it is optional and only narrows the "heard" counts to bursts near that channel; with several slices the scanner needs it to know which slice to watch. The page prints cleanly (Ctrl+P).
 
 ## What the scanner heard
 
