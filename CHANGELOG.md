@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Investigation mode (docs/investigation.md): `targets.json` and `tools/targets.py`; `tools/scoreboard.py` (per-target evidence from per-pass free-offset Doppler fits: SUPPORTED / LEADING / OPEN); `tools/calib.py` (per-station receiver offset from a certain reference satellite); `tools/advise.py` (passes of your targets, time in the fixed beam, best single pointing).
+- Radio lease so lorascan can share the Airspy with N6RFM/groundtrack: `POST /api/hold` makes the scanner release the radio (it reopens it when the hold is released or the lease lapses), `tools/lorascan_hold.py` wraps a groundtrack pass script; `targets.py shim` writes one. Sources gained `release()`. The heartbeat log marks held minutes `HELD`.
+
 - **`tools/dopcheck.py --hdr HEX`**: fit only the frames whose payload starts with HEX (for example `--hdr 4a` or `--hdr 00027ec03e`). Several satellites can share a channel (435.41 MHz carries 2025-313AG's 68-byte frames and a 0x4A 130-byte frame in the same passes), and Identify then fits them as one transmitter and names nothing; this fits one frame family at a time.
 
 ## 0.6.4 (2026-12-06)

@@ -110,8 +110,11 @@ class SimSource:
                 if a == s:
                     self.sent_log.append((s / self.fs, tx.name, k))
 
+    def release(self):
+        pass
+
     def blocks(self):
-        t0 = time.time()
+        t0 = time.time() - self.idx / self.fs       # a restart after a hold carries on from where the stream was
         self.t_wall0 = t0
         while True:
             n = self.chunk

@@ -21,6 +21,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Quick start](#quick-start) | install and first run (below) |
 | [Choosing the radio](docs/radios.md) | Airspy through a spyserver, native Airspy R2 / Mini, SoapySDR |
 | [Using the scanner](docs/usage.md) | everyday commands, sweeping versus sitting on one channel, the web UI |
+| [Investigation mode](docs/investigation.md) | targets, evidence scoreboard, receiver calibration, pointing advisor, sharing the radio with groundtrack |
 | [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, and the stale-elements warning |
 | [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, PROVES spacecraft IDs |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |

@@ -1,0 +1,10 @@
+{
+ "_help": "Investigation targets (see tools/targets.py). norad = candidate objects that might be the transmitter; hdr = frame header to fit on a shared channel.",
+ "targets": [
+  {"name": "257F", "norad": [101393], "f0_mhz": 436.905, "span_khz": 30, "hdr": "00027ec03e",
+   "goal": "Is the 436.9 MHz CSTP beacon 2026-257F? Needs 3+ bursts per pass over 2+ passes.",
+   "note": "-11.6 kHz from 436.905 is real (26 ppm), not receiver error."},
+  {"name": "257H", "norad": [101395], "f0_mhz": 436.55, "span_khz": 30, "hdr": "00027ec03e",
+   "goal": "Second 2026-257 beacon on 436.55 MHz (68-byte frames).", "note": "Polytech Universe-3 (57191) shares this channel."}
+ ]
+}
