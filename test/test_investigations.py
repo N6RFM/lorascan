@@ -143,5 +143,12 @@ assert call("/api/investigate/decide", dict(key=k, who="scanner"))["ok"]
 pp = call("/api/investigate?hours=72")["passes"][0]
 assert pp["decision"] == "scanner" and pp["chosen"] == "scanner"
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
+e2.start(); time.sleep(2)
+r = call("/api/investigate/test", {})
+assert r["ok"] and r["probed"] is False, r      # simulator: released and taken back
+for _ in range(60):
+    if not e2.held: break
+    time.sleep(0.25)
+assert e2.held is False, "scanner did not take the radio back"
 srv.shutdown()
 print("investigations OK")

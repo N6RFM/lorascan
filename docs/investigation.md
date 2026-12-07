@@ -8,6 +8,10 @@ The **Investigations** button on the scanner page opens `/investigate`.
 - Or press **+investigate** beside a satellite on the scanner's next-passes list, on the pass-times page, or on the review page (per row, "Investigate").
 - The list is saved in `investigations.json` next to the detection log.
 
+## Test the handover
+
+**Test radio handover** (about 15 s) pretends a groundtrack pass has started: the scanner lets go of the radio, a second program tries to open it (SoapySDR radios), and the scanner takes it back. Green means another program could have used the radio. Run it once after setup; no pass or groundtrack is needed.
+
 ## Passes and conflicts
 
 The page lists the targets' passes for the next 24, 72 or 168 hours (needs current orbital elements). Every pass goes to the scanner, which sits on the target's channel for it. A target with no channel shows "set a channel".
