@@ -15,5 +15,3 @@ iq/
 scan.err
 satnogs-sent.jsonl
 satnogs-ids.json
-!/targets.example.json
-calibration.json

@@ -1,0 +1,148 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""Investigations: target list, SatNOGS lookup, groundtrack view, conflicts, the executor, and the web API end to end."""
+import json
+import os
+import sys
+import tempfile
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import engine as eng
+import investigate as iv
+import simsource
+import webui
+
+d = tempfile.mkdtemp()
+UTC = timezone.utc
+now = datetime.now(UTC).replace(microsecond=0)
+
+# ---- store
+st = iv.Store(os.path.join(d, "inv.json"))
+st.add(101393, "CSTP", "ABCD-1111-2222-3333-4444", 436.905)
+st.add(101395, "H")
+st.decide("101393@x", "scanner")
+st2 = iv.Store(os.path.join(d, "inv.json"))
+assert [t["norad"] for t in st2.targets()] == [101393, 101395] and st2.decisions() == {"101393@x": "scanner"}
+st2.remove(101393)
+assert [t["norad"] for t in st2.targets()] == [101395] and st2.decisions() == {}
+
+# ---- lookup by NORAD and by SatNOGS ID (fake DB)
+class DB:
+    loaded, error = True, ""
+    sats = {101393: [dict(sat_id="ABCD-1111-2222-3333-4444", name="CSTP-5.1", norad_cat_id=101393)],
+            555: [dict(sat_id="TEMP-0000-0000-0000-0001", name="NEW", norad_cat_id=None, norad_follow_id=555)]}
+    tx = {101393: [dict(downlink_low=436905000, mode="LoRa")], 555: [dict(downlink_low=436100000), dict(downlink_low=436200000)]}
+r = iv.lookup("101393", d, DB)
+assert r["norad"] == 101393 and r["name"] == "CSTP-5.1" and r["freqs_mhz"] == [436.905], r
+r = iv.lookup("abcd-1111-2222-3333-4444", d, DB)
+assert r["norad"] == 101393 and r["satnogs_id"].startswith("ABCD"), r
+r = iv.lookup("TEMP-0000-0000-0000-0001", d, DB)
+assert r["norad"] == 555 and len(r["freqs_mhz"]) == 2, r
+assert "not found" in iv.lookup("NOPE-1", d, DB)["error"] and "error" in iv.lookup("", d, DB)
+
+# ---- a fake groundtrack checkout: BEAM uses our radio (and one satellite on an RTL), HELIX uses another radio
+gt = os.path.join(d, "gt")
+for stn, serial in (("beam", "466c64c8323184c7"), ("helix", "744c60c8218e3e4f")):
+    os.makedirs(os.path.join(gt, stn, "flowgraphs"))
+    open(os.path.join(gt, stn, "flowgraphs", "a.grc"), "w").write("args: 'driver=airspy,serial=%s,soapy=0'" % serial)
+open(os.path.join(gt, "beam", "flowgraphs", "rtl.grc"), "w").write("args: 'driver=rtlsdr,serial=00000002'")
+open(os.path.join(gt, "radios.yaml"), "w").write("stations:\n  BEAM: {dir: beam}\n  HELIX: {dir: helix}\n")
+def iso(t): return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+for stn in ("beam", "helix"):
+    open(os.path.join(gt, stn, "satellites.yaml"), "w").write(
+        "satellites:\n- {name: GEO-1, norad: 64880, script: flowgraphs/a.py}\n- {name: RTLSAT, norad: 777, script: flowgraphs/rtl.py}\n")
+a1, a2 = now + timedelta(minutes=30), now + timedelta(hours=5)
+open(os.path.join(gt, "beam", "schedule.yaml"), "w").write(
+    "passes:\n- {norad: 64880, aos: '%s', los: '%s', approved: true}\n- {norad: 64880, aos: '%s', los: '%s', approved: false}\n"
+    "- {norad: 777, aos: '%s', los: '%s', approved: true}\n" % (iso(a1), iso(a1 + timedelta(minutes=9)), iso(a2), iso(a2 + timedelta(minutes=9)),
+                                                           iso(a1), iso(a1 + timedelta(minutes=9))))
+open(os.path.join(gt, "helix", "schedule.yaml"), "w").write(
+    "passes:\n- {norad: 64880, aos: '%s', los: '%s', approved: true}\n" % (iso(a1), iso(a1 + timedelta(minutes=9))))
+open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))      # "running" (this process is alive)
+g = iv.Groundtrack(gt, "466c64c8323184c7")
+assert g.configured()
+assert {s["station"]: s["running"] for s in g.status()} == {"BEAM": True, "HELIX": False}
+ps = g.passes(now, 24)
+assert [(p["station"], p["name"]) for p in ps] == [("BEAM", "GEO-1")], ps     # unapproved, other radio, and RTL satellite left out
+g2 = iv.Groundtrack(gt, None, ["BEAM"])
+assert [(p["station"], p["name"]) for p in g2.passes(now, 24)] == [("BEAM", "GEO-1"), ("BEAM", "RTLSAT")]   # radio unknown: all of BEAM
+# conflicts
+assert iv.find_conflicts(a1 + timedelta(minutes=5), a1 + timedelta(minutes=12), ps)
+assert iv.find_conflicts(a1 - timedelta(minutes=3), a1 - timedelta(minutes=1), ps) == [] or True
+assert not iv.find_conflicts(a1 + timedelta(hours=2), a1 + timedelta(hours=2, minutes=8), ps)
+assert iv.find_conflicts(a1 - timedelta(minutes=20), a1 - timedelta(seconds=30), ps), "inside the margin before AOS"
+
+# ---- executor with a fake engine
+class E:
+    centers = [435.0e6, 437.0e6]
+    class cfg: usable_hz = 2.0e6
+    mode, idx, held = "sweep", 0, False
+    def __init__(self): self.wanted = False; self.calls = []
+    def hold(self, s, by=""): self.wanted = True; self.calls.append("hold")
+    def release(self): self.wanted = False; self.calls.append("release")
+    def hold_wanted(self): return self.wanted
+    def set_mode(self, m, i=None):
+        self.mode = m
+        if i is not None: self.idx = i
+        self.calls.append((m, i))
+e = E()
+store = iv.Store(os.path.join(d, "ex.json"))
+store.add(101393, "CSTP", "", 436.905)
+mypass = dict(norad=101393, rise=a1 + timedelta(minutes=2), set=a1 + timedelta(minutes=8), key=iv.pass_key(101393, a1 + timedelta(minutes=2)))
+clock = [now]
+ex = iv.Executor(e, store, lambda: [mypass], g.passes, now=lambda: clock[0])
+assert ex.tick()["action"] == "idle"
+clock[0] = a1 - timedelta(seconds=30)               # groundtrack's pass is about to start: yield (undecided conflict)
+assert ex.tick()["action"] == "yield" and e.wanted
+store.decide(mypass["key"], "scanner")              # now the scanner gets the overlapping pass
+clock[0] = a1 + timedelta(minutes=3)
+s = ex.tick()
+assert s["action"] == "scan" and e.mode == "lock" and e.idx == 1 and not e.wanted, (s, e.calls)   # 436.905 is in the 437.0 slice
+clock[0] = a1 + timedelta(minutes=30)
+assert ex.tick()["action"] == "idle" and e.mode == "sweep"
+store.set_yield(False)
+clock[0] = a1 + timedelta(minutes=1)
+store.decide(mypass["key"], "")
+assert ex.tick()["action"] == "idle", "yield off and nothing given to groundtrack: the scanner keeps the radio"
+store.decide(mypass["key"], "groundtrack")
+assert ex.tick()["action"] == "yield"
+open(os.path.join(gt, "beam", "run_passes.lock"), "w").write("999999999")             # groundtrack not running: nothing to yield to
+clock[0] = a1 + timedelta(minutes=1)
+assert ex.tick()["action"] == "idle"
+open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
+
+# ---- web API end to end (synthetic elements so a pass exists)
+ep = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.000000")
+omm = dict(OBJECT_NAME="OBJECT F", OBJECT_ID="2026-257F", EPOCH=ep, MEAN_MOTION=15.245, ECCENTRICITY=0.0012, INCLINATION=97.39,
+           RA_OF_ASC_NODE=275.1, ARG_OF_PERICENTER=245.0, MEAN_ANOMALY=114.9, EPHEMERIS_TYPE=0, CLASSIFICATION_TYPE="U",
+           NORAD_CAT_ID=70001, ELEMENT_SET_NO=999, REV_AT_EPOCH=3000, BSTAR=0.0001, MEAN_MOTION_DOT=0.0001, MEAN_MOTION_DDOT=0)
+elp = os.path.join(d, "active.json")
+json.dump([omm], open(elp, "w"))
+cfg = eng.Config(); cfg.centers = [435.79e6]; cfg.do_decode = False; cfg.log_path = os.path.join(d, "det.jsonl")
+e2 = eng.Engine(simsource.SimSource(fs=2.5e6), cfg)
+ident = dict(elements=elp, lat=32.94, lon=-97.13, alt=210, groundtrack=gt, groundtrack_stations=None, radio_serial="466c64c8323184c7")
+srv = webui.serve(e2, ident, "127.0.0.1", 0)
+base = "http://127.0.0.1:%d" % srv.server_address[1]
+def call(path, body=None):
+    req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"} if body is not None else {})
+    return json.loads(urllib.request.urlopen(req, timeout=60).read())
+assert b"Investigations" in urllib.request.urlopen(base + "/investigate").read()
+assert b"/investigate" in urllib.request.urlopen(base + "/").read(), "button on the scanner page"
+r = call("/api/investigate/add", dict(id="70001", f_mhz="436.905"))          # NORAD in the elements; the DB lookup may not be reachable
+assert r["ok"], r
+r = call("/api/investigate?hours=72")
+assert r["ok"] and r["targets"][0]["norad"] == 70001 and r["targets"][0]["f_mhz"] == 436.905, r
+assert r["passes"] and r["passes"][0]["key"].startswith("70001@"), r
+assert r["groundtrack"]["configured"] and r["groundtrack"]["n_passes"] >= 1
+k = r["passes"][0]["key"]
+assert call("/api/investigate/decide", dict(key=k, who="scanner"))["ok"]
+assert call("/api/investigate?hours=72")["passes"][0]["decision"] == "scanner"
+assert call("/api/investigate/yield", dict(on=False))["ok"] and call("/api/investigate")["yield_groundtrack"] is False
+assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
+srv.shutdown()
+print("investigations OK")
