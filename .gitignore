@@ -20,5 +20,3 @@ scan.out
 alias-*.txt
 satnogs-sent.jsonl
 satnogs-ids.json
-!/targets.example.json
-calibration.json

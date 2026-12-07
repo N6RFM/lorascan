@@ -137,7 +137,7 @@ function draw() {
                                             : `<span class="out">never (closest ${Math.round(r.beam.closest)}&deg;)</span>`) : '';
     h += `<tr class="row${i === sel ? ' sel' : ''}${live ? ' now' : ''}" data-i="${i}"><td>${fmtL(a)}</td><td class="dim">${fmtU(a)}</td>`
        + `<td>${live ? 'now' : eta(a - now)}</td><td class="n">${Math.round(r.max_el)}&deg;</td><td>${r.dir}</td>`
-       + `<td class="mono">${r.az.map(pt).join(' &gt; ')}</td><td>${r.label || r.name} <span class="dim">(${r.norad})</span></td>`
+       + `<td class="mono">${r.az.map(pt).join(' &gt; ')}</td><td>${r.label || r.name} <span class="dim">(${r.norad})</span> <a href="#" class="pick" data-n="${r.norad}" title="Add to Investigations">+investigate</a></td>`
        + (beam ? `<td>${bm}</td>` : '') + `<td class="dim">${r.best ? `az ${r.best.az}&deg; el ${r.best.el}&deg;, ${Math.round(r.best.seconds)} s` : ''}</td></tr>`;
   });
   if (!data.rows.length) h += '<tr><td colspan="9" class="dim">No passes in that window.</td></tr>';
@@ -219,6 +219,12 @@ $('#elem-file').onchange = async e => { const f = e.target.files[0]; if (!f) ret
   try { const r = await (await fetch('/api/elements/upload', {method: 'POST', headers: {'X-Filename': f.name}, body: f})).json(); elemMsg(r); if (r.ok) await load(), elemMsg(r); }
   catch (x) { elemMsg({ok: false, text: 'Upload failed: ' + x}); } e.target.value = ''; };
 load(); setInterval(draw, 30000); setInterval(load, 300000);
+document.addEventListener('click', async e => {
+  const a = e.target.closest('a.pick'); if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = await (await fetch('/api/investigate/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:a.dataset.n})})).json();
+  a.outerHTML = r.ok ? '<span style="color:#5fd68b">picked</span>' : '<span style="color:#ee5d5d" title="' + (r.error||'') + '">failed</span>';
+});
 </script>
 </body>
 </html>

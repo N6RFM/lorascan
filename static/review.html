@@ -129,11 +129,25 @@ function tags(gs) { const s = el('span'); for (const g of gs) s.append(el('span'
 
 const fRange = () => { const lo = parseFloat($('#f-lo').value), hi = parseFloat($('#f-hi').value); return [isNaN(lo) ? -Infinity : lo, isNaN(hi) ? Infinity : hi]; };
 const fText = fs => { const u = [...new Set(fs.map(f => f.toFixed(3)))].sort(); return u.length > 1 ? `${u[0]}-${u[u.length - 1]}` : u[0] || ''; };
+async function pick(norads, note) {
+  let ok = 0, bad = '';
+  for (const n of norads) {
+    const r = await (await fetch('/api/investigate/add', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: String(n)})})).json();
+    if (r.ok) ok++; else bad = r.error;
+  }
+  if (note) note.textContent = ok ? `${ok} added to Investigations` + (bad ? '; ' + bad : '') : (bad || 'nothing added');
+  return ok;
+}
+function pickBtn(norads) {
+  const b = el('button', {title: 'Add to Investigations: see its passes and sort out radio conflicts'}, 'Investigate');
+  b.onclick = async e => { e.stopPropagation(); b.textContent = '…'; b.textContent = (await pick(norads)) ? 'picked ✓' : 'failed'; };
+  return b;
+}
 function renderSats() {
   const q = $('#q').value.trim().toLowerCase(), uns = $('#only-unsent').checked, [flo, fhi] = fRange();
   const rows = sats.filter(s => (!uns || s.unsent > 0) && s.freqs.some(f => f >= flo && f <= fhi) && (!q || String(s.norad).includes(q) || (s.name + ' ' + s.db_name + ' ' + s.tinygs + ' ' + s.listed + ' ' + s.freqs.map(f => f.toFixed(3)).join(' ')).toLowerCase().includes(q))).sort(cmp);
   const t = $('#tbl'); t.textContent = '';
-  t.append(head([[null, ''], ['listed', 'Satellite'], ['name', 'Catalogue'], ['norad', 'NORAD', 1], ['f_min', 'MHz', 1], ['xc', 'SatNOGS / TinyGS cross-check'], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'To send', 1], ['not_eligible', 'Not sendable', 1], ['last', 'Last heard (UTC)']]));
+  t.append(head([[null, ''], ['listed', 'Satellite'], ['name', 'Catalogue'], ['norad', 'NORAD', 1], ['f_min', 'MHz', 1], ['xc', 'SatNOGS / TinyGS cross-check'], ['grades', 'Grade'], ['passes', 'Passes', 1], ['dets', 'Dets', 1], ['frames', 'Frames', 1], ['sent', 'Sent', 1], ['unsent', 'To send', 1], ['not_eligible', 'Not sendable', 1], ['last', 'Last heard (UTC)'], [null, '']]));
   for (const s of rows) {
     const c = el('input', {type: 'checkbox', checked: ticked.has(s.norad)});
     c.onclick = e => { e.stopPropagation(); c.checked ? ticked.add(s.norad) : ticked.delete(s.norad); selNote(); };
@@ -143,7 +157,8 @@ function renderSats() {
       el('td', {className: 'x-' + s.x.code, title: s.x.db_name ? `SatNOGS: ${s.x.db_name} (${s.x.sat_id})` : ''}, s.x.text), el('td', {}, tags(s.grades)),
       el('td', {className: 'n'}, String(s.passes)), el('td', {className: 'n'}, String(s.dets)), el('td', {className: 'n'}, String(s.frames)),
       el('td', {className: 'n sent'}, String(s.sent)), el('td', {className: 'n ' + (s.unsent ? 'unsent' : 'dim')}, String(s.unsent)),
-      el('td', {className: 'n dim', title: 'Frames of passes that are not graded identified (probable / resolved from close calls): never offered for upload'}, String(s.not_eligible)), el('td', {className: 'mono'}, utc(s.last)));
+      el('td', {className: 'n dim', title: 'Frames of passes that are not graded identified (probable / resolved from close calls): never offered for upload'}, String(s.not_eligible)), el('td', {className: 'mono'}, utc(s.last)),
+      el('td', {}, pickBtn([s.norad])));
     tr.onclick = () => { cur = s.norad; loadDetail(); renderSats(); };
     t.append(tr);
   }

@@ -4,7 +4,7 @@
 import contextlib
 import io
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import os
 import queue
 import tempfile
@@ -141,6 +141,17 @@ def make_handler(engine, ident):
             if path == "/review":
                 with open(os.path.join(HERE, "static", "review.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/investigate":
+                with open(os.path.join(HERE, "static", "investigate.html"), "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/api/investigate":
+                from urllib.parse import parse_qs, urlparse
+                q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                try:
+                    hours = max(1.0, min(float(q.get("hours", 72)), 168.0))
+                except ValueError:
+                    hours = 72.0
+                return self._send(200, json.dumps(investigations_json(engine, ident, hours)))
             if path == "/passes":
                 with open(os.path.join(HERE, "static", "passes.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
@@ -156,8 +167,6 @@ def make_handler(engine, ident):
                 return self._logrange()
             if path.startswith("/api/review/"):
                 return self._review(path)
-            if path == "/api/hold":
-                return self._send(200, json.dumps(dict(ok=True, **engine.hold_state())))
             if path == "/api/state":
                 return self._send(200, json.dumps(engine.snapshot()))
             if path == "/api/log":
@@ -345,17 +354,32 @@ def make_handler(engine, ident):
                 body = {}
             else:
                 body = self._body()
-            if path == "/api/hold":
-                # radio lease for another program: {"action": "hold", "lease_s": 120, "by": "groundtrack"} or {"action": "release"}
-                if body.get("action") == "release":
-                    st = engine.release()
-                else:
+            if path.startswith("/api/investigate/"):
+                o = investigations(engine, ident)
+                store, act = o["store"], path.rsplit("/", 1)[1]
+                if act == "add":
+                    r = o["iv"].lookup(body.get("id"), o["folder"])
+                    if r.get("error"):
+                        return self._send(200, json.dumps(dict(ok=False, error=r["error"])))
+                    f = body.get("f_mhz")
                     try:
-                        lease = float(body.get("lease_s", 120))
+                        f = float(f) if f not in (None, "") else None
                     except (TypeError, ValueError):
-                        lease = 120.0
-                    st = engine.hold(min(max(lease, 1.0), 3600.0), str(body.get("by") or "")[:40])
-                return self._send(200, json.dumps(dict(ok=True, **st)))
+                        f = None
+                    if f is None and len(r["freqs_mhz"]) == 1:
+                        f = r["freqs_mhz"][0]
+                    store.add(r["norad"], r["name"], r["satnogs_id"], f)
+                    o["cache"]["t"] = 0.0
+                    return self._send(200, json.dumps(dict(ok=True, found=r)))
+                if act == "remove":
+                    store.remove(body.get("norad", 0)); o["cache"]["t"] = 0.0
+                elif act == "freq":
+                    store.set_freq(body.get("norad", 0), body.get("f_mhz"))
+                elif act == "decide":
+                    store.decide(str(body.get("key") or ""), body.get("who") or "")
+                else:
+                    return self._send(404, json.dumps(dict(ok=False, error="unknown action")))
+                return self._send(200, json.dumps(dict(ok=True)))
             if path == "/api/control":
                 if body.get("mode") == "lock":
                     engine.set_mode("lock", body.get("idx", 0))
@@ -598,6 +622,84 @@ def run_identify(engine, ident):
     except Exception as e:                      # noqa: BLE001
         return {"ok": False, "text": f"identify failed: {type(e).__name__}: {e}\n{err.getvalue()}"}
     return {"ok": True, "text": (out.getvalue() or "(no groups)") + err.getvalue()}
+
+
+_INV = {}
+
+
+def investigations(engine, ident):
+    """The Investigations page's state (store, groundtrack view, pass plan, executor), created once per scanner."""
+    if "o" in _INV:
+        return _INV["o"]
+    import investigate as iv
+    folder = os.path.dirname(os.path.abspath(engine.cfg.log_path))
+    store = iv.Store(os.path.join(folder, "investigations.json"))
+    gt = iv.Groundtrack(ident.get("groundtrack"), ident.get("radio_serial"), ident.get("groundtrack_stations"))
+    cache = dict(t=0.0, rows=[], hours=0.0, err="")
+
+    def plan(hours=72.0, min_el=10.0):
+        """Passes of the investigation targets (cached for 2 minutes): [dict(norad, name, rise, peak, set, max_el, az, dir, key)]."""
+        if time.time() - cache["t"] < 120 and cache["hours"] >= hours:
+            return cache["rows"]
+        rows, err = [], ""
+        targets = store.targets()
+        try:
+            path = ident.get("elements")
+            if not path and os.path.exists(default_elements_path(engine)):
+                path = default_elements_path(engine)
+            if targets and (not path or ident.get("lat") is None or ident.get("lon") is None):
+                err = "Pass times need --lat/--lon and orbital elements (--elements, or Update elements on the Passes page)."
+            elif targets:
+                import passes as P
+                from datetime import timezone
+                from skyfield.api import load, wgs84
+                from retune_scheduler import load_elements
+                ts = load.timescale()
+                allsats = load_elements(path, ts)
+                sats = {t["norad"]: allsats[t["norad"]] for t in targets if t["norad"] in allsats}
+                err = "; ".join("NORAD %d is not in the orbital elements" % t["norad"] for t in targets if t["norad"] not in allsats)
+                me = wgs84.latlon(ident["lat"], ident["lon"], ident.get("alt") or 0.0)
+                now = datetime.now(timezone.utc)
+                for r in P.predict(sats, me, now - timedelta(minutes=10), hours, min_el, step_s=0, ts=ts):
+                    if r["set"] < now:
+                        continue
+                    r["key"] = iv.pass_key(r["norad"], r["rise"])
+                    rows.append(r)
+        except Exception as e:                              # noqa: BLE001
+            err = "%s: %s" % (type(e).__name__, e)
+        cache.update(t=time.time(), rows=rows, hours=hours, err=err)
+        return rows
+
+    ex = iv.Executor(engine, store, plan, gt.passes)
+    ex.start()
+    _INV["o"] = dict(iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
+    return _INV["o"]
+
+
+def investigations_json(engine, ident, hours=72.0):
+    o = investigations(engine, ident)
+    iv, store, gt = o["iv"], o["store"], o["gt"]
+    rows = o["plan"](hours)
+    now = datetime.now(timezone.utc)
+    gtp = gt.passes(now, hours)
+    dec = store.decisions()
+    names = {t["norad"]: t for t in store.targets()}
+    out = []
+    for r in rows:
+        if r["rise"] > now + timedelta(hours=hours):
+            continue
+        cons = iv.find_conflicts(r["rise"], r["set"], gtp)
+        t = names.get(r["norad"], {})
+        out.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], f_mhz=t.get("f_mhz"),
+                        rise=r["rise"].isoformat(), peak=r["peak"].isoformat(), set=r["set"].isoformat(),
+                        max_el=round(r["max_el"], 1), az=[round(x) for x in r["az"]], dir=r["dir"],
+                        chosen=dec.get(r["key"], ""), decision=iv.owner(dec.get(r["key"]), cons),
+                        conflicts=[dict(station=c["station"], name=c["name"], running=c["running"],
+                                        aos=c["aos"].isoformat(), los=c["los"].isoformat()) for c in cons]))
+    return dict(ok=True, targets=store.targets(), passes=out, error=o["cache"]["err"],
+                groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp)),
+                executor=o["ex"].state, held=engine.held, mode=engine.mode, hours=hours, now=now.isoformat())
+
 
 
 def serve(engine, ident, host="0.0.0.0", port=8080):
