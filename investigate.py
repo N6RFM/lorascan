@@ -93,6 +93,16 @@ class Store:
                 self.data["decisions"].pop(key, None)
             self.save()
 
+    def rotor_on(self, default=False):
+        with self.lock:
+            v = self.data.get("rotor")
+            return bool(default) if v is None else bool(v)
+
+    def set_rotor(self, on):
+        with self.lock:
+            self.data["rotor"] = bool(on)
+            self.save()
+
     def min_el(self):
         with self.lock:
             return float(self.data.get("min_el", 10.0))
@@ -383,9 +393,9 @@ class Executor:
 
     `plan()` returns the current list of investigation passes (dict with norad, rise, set, key); `gt()` the groundtrack passes."""
 
-    def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc), rotor=None, sat_of=None):
+    def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc), rotor=None, sat_of=None, rotor_default=False):
         self.e, self.store, self.plan, self.gt, self.now = engine, store, plan, gt, now
-        self.rotor, self.sat_of, self.rotor_text, self._pre_key = rotor, sat_of, "", None
+        self.rotor, self.sat_of, self.rotor_text, self._pre_key, self.rotor_default = rotor, sat_of, "", None, rotor_default
         self.locked = False
         self.state = dict(action="idle", why="")
         self.stop = threading.Event()
@@ -454,6 +464,9 @@ class Executor:
         """Point the rotor at the pass the scanner owns, with groundtrack's own strategy: point at the rise position once
         shortly before AOS, then track from AOS on. Never while a running groundtrack pass has the rotor."""
         if not (self.rotor and self.sat_of):
+            return
+        if not self.store.rotor_on(self.rotor_default):
+            self.rotor_text, self._pre_key = "", None
             return
         now = self.now()
         gtp = self.gt()

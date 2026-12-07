@@ -155,7 +155,7 @@ if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
     stR = iv.Store(os.path.join(d, "rot.json")); stR.add(25544, "ISS")
     clk = [t0]
     class ER(E): pass
-    exr = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: [], now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk))
+    exr = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: [], now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk), rotor_default=True)
     exr.tick()
     assert not cmds and exr.rotor_text == "", cmds                      # earlier than PRE_S before rise: rotor left alone
     clk[0] = t0 + timedelta(minutes=8)                                  # 2 minutes before rise: inside PRE_S
@@ -168,8 +168,14 @@ if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
     # a running groundtrack pass has the rotor: hands off
     open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
     busy = [dict(station="BEAM", name="G", norad=1, aos=t0 + timedelta(minutes=10), los=t0 + timedelta(minutes=17), running=True)]
-    exb = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: busy, now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk))
+    exb = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: busy, now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk), rotor_default=True)
     m = len(cmds); exb.tick(); assert len(cmds) == m and exb.rotor_text == ""
+    # the page's checkbox: off means hands off, even for a pass the scanner owns
+    open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
+    stR.set_rotor(False)
+    exo = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: [], now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk), rotor_default=True)
+    m = len(cmds); exo.tick(); assert len(cmds) == m and exo.rotor_text == ""
+    stR.set_rotor(True); exo.tick(); assert len(cmds) > m
     ls.close()
 
 # ---- heard(): bursts logged during a pass, near the channel
@@ -220,7 +226,9 @@ assert call("/api/investigate/decide", dict(key=k, who="scanner"))["ok"]
 pp = call("/api/investigate?hours=72")["passes"][0]
 assert pp["decision"] == "scanner" and pp["chosen"] == "scanner"
 assert call("/api/investigate/minel", dict(min_el=30))["ok"] and call("/api/investigate")["min_el"] == 30.0
-assert "past" in call("/api/investigate")
+jj = call("/api/investigate")
+assert "past" in jj and jj["rotor_available"] is False and "rot_host" in jj["rotor_err"], jj.get("rotor_err")
+assert call("/api/investigate/rotor", dict(on=True))["ok"] and call("/api/investigate")["rotor_on"] is True
 fr = call("/api/investigate/family", {})
 assert fr["ok"] and fr["added"] == 1, fr                                   # OBJECT F (2026-257F) from the elements file
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
