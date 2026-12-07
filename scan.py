@@ -81,8 +81,8 @@ def main(argv=None):
     ap.add_argument("--groundtrack-stations", nargs="+", metavar="NAME",
                     help="only these groundtrack stations use this radio (default: all, minus satellites whose flowgraph names another radio)")
     ap.add_argument("--rotor", action="store_true",
-                    help="with --groundtrack: the scanner points the antenna rotor at passes it owns, using groundtrack's own rotor code and "
-                         "settings (rot_host/rot_port in the station's satellites.yaml). Off by default")
+                    help="with --groundtrack: start with 'point the antenna rotor for the scanner's passes' ticked on the Investigations page "
+                         "(it uses groundtrack's own rotor code and settings). Without it the box starts unticked; tick it on the page")
     ap.add_argument("--callsign", help="your callsign, pre-fills the SatNOGS DB upload (e.g. N6RFM/5)")
     ap.add_argument("--version", action="version", version="lorascan " + __version__)
     a = ap.parse_args(argv)

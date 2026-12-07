@@ -18,7 +18,7 @@ Passes that overlap in time (the 257 family flies together) share one row, with 
 
 ## Pointing the rotor
 
-Add `--rotor` (with `--groundtrack DIR`) and the scanner points the antenna rotor at passes it owns, using **groundtrack's own rotor code and settings**: its `Rotctld` client, its lead-ahead search, its drift thresholds and minimum interval (`rot_host`, `rot_port`, `rot_threshold_*`, `rot_min_interval_s` in the station's `satellites.yaml`), and its pre-positioning. The rotor is pointed at where the satellite will rise about 3 minutes before AOS, then tracked from AOS to LOS. It never moves while a running groundtrack pass has the rotor, and groundtrack's passes are not touched. If the station has no `rot_host`/`rot_port`, the page says "rotor off" and why. Off by default.
+When the scanner is linked to groundtrack (`--groundtrack DIR`) and a station there has `rot_host`/`rot_port` in its `satellites.yaml`, the Passes box has a checkbox **Point the antenna rotor for passes the scanner owns**. It starts unticked (tick it on the page; `--rotor` starts it ticked), and the choice is remembered. Ticked, the scanner uses **groundtrack's own rotor code and settings**: its `Rotctld` client, lead-ahead search, drift thresholds and minimum interval, and its pre-positioning. The rotor is pointed at the rise position about 3 minutes before AOS, then tracked from AOS to LOS. It never moves while a running groundtrack pass has the rotor, and groundtrack's passes are not touched. If it cannot be used the page says why.
 
 ## Test the handover
 

@@ -64,6 +64,10 @@
         <label class="dim">next <select id="hours"><option selected>24</option><option>72</option><option>168</option></select> h</label>
       </span></h2>
     <div class="pad" id="gt"></div>
+    <div class="pad row" id="rotrow" style="border-top:1px solid var(--line);display:none">
+      <label><input type="checkbox" id="rotor"> Point the antenna rotor for passes the scanner owns</label>
+      <span class="dim" id="rotmsg"></span>
+    </div>
     <div class="pad row" style="border-top:1px solid var(--line)">
       <button id="test" title="Pretends a groundtrack pass has started: the scanner lets go of the radio, a second program tries to open it, then the scanner takes it back (about 15 s)">Test radio handover</button>
       <span id="testmsg" class="dim">Checks that the scanner really frees the radio. Takes about 15 seconds; the scanner pauses briefly.</span>
@@ -114,6 +118,10 @@ function draw(r) {
       + `<div class="dim" style="margin-top:6px">${multi ? 'Give each satellite its channel (MHz) so the scanner knows which part of the band to watch.' : 'The scanner covers the whole band at once, so channels are optional here: type a satellite\'s channel (MHz) to count only bursts near it as "heard".'}</div>`
     : '<span class="dim">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</span>';
 
+  $('#rotrow').style.display = (r.rotor_available || r.rotor_err) ? '' : 'none';
+  $('#rotor').disabled = !r.rotor_available; $('#rotor').checked = !!r.rotor_on;
+  $('#rotmsg').innerHTML = r.rotor_available ? 'Uses groundtrack\'s own rotor code and settings; never while a groundtrack pass has the rotor.'
+    : `<span class="warn">rotor unavailable: ${esc(r.rotor_err)}</span>`;
   const g = r.groundtrack;
   const run = g.configured ? g.stations.filter(s => s.running).map(s => s.station) : [];
   $('#gt').innerHTML = !g.configured ? '<span class="dim">Groundtrack not linked (start the scanner with <span class="mono">--groundtrack DIR</span> to see conflicts).</span>'
@@ -164,6 +172,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.d !== undefined) { for (const k of t.dataset.d.split(',')) await post('decide', {key:k, who:t.value}); load(); }
   else if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
   else if (t.id === 'hours') load();
+  else if (t.id === 'rotor') { await post('rotor', {on:t.checked}); load(); }
   else if (t.id === 'minel') { await post('minel', {min_el:t.value}); load(); }
 });
 document.addEventListener('click', async e => {
