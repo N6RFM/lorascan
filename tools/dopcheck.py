@@ -55,6 +55,8 @@ def main(argv=None):
     ap.add_argument("--f0", type=float, default=437.4e6, help="nominal transmit frequency, Hz (PROVES 437.4e6)")
     ap.add_argument("--norad", type=int, nargs="+", default=[69795, 69796, 69797, 69798, 69799])
     ap.add_argument("--bw", type=int, help="only detections with this bandwidth, Hz")
+    ap.add_argument("--hdr", help="only frames whose payload starts with this hex (e.g. 4a, 00027ec03e): fits one frame family "
+                    "at a time when several satellites share a channel")
     ap.add_argument("--span-khz", type=float, default=150.0,
                     help="only detections within this many kHz of --f0 (default 150; 0 = all)")
     a = ap.parse_args(argv)
@@ -81,6 +83,8 @@ def main(argv=None):
             if key in seen:                    # overlapping archive files repeat lines
                 continue
             seen.add(key)
+            if a.hdr and not (d.get("payload_hex") or "").lower().startswith(a.hdr.lower()):
+                continue
             if (t0 <= d["_t"] <= t1 and (a.bw is None or d.get("bw") == a.bw)
                     and (not a.span_khz or abs((d.get("f_hz") or 0) - a.f0) <= a.span_khz * 1e3)):
                 dets.append(d)

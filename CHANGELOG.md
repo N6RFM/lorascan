@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`tools/dopcheck.py --hdr HEX`**: fit only the frames whose payload starts with HEX (for example `--hdr 4a` or `--hdr 00027ec03e`). Several satellites can share a channel (435.41 MHz carries 2025-313AG's 68-byte frames and a 0x4A 130-byte frame in the same passes), and Identify then fits them as one transmitter and names nothing; this fits one frame family at a time.
+
 ## 0.6.4 (2026-12-06)
 
 - **`tools/boots.py`, `tools/dopcheck.py`: identical log lines are counted once.** Overlapping archive files (`cat detections*.jsonl`) repeat every detection; duplicates inflated frame counts and let one burst repeated three times win dopcheck's "best-fitting object" with a spread of 0 Hz. Lines are now deduplicated on (time, frequency, payload).
