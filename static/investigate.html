@@ -120,8 +120,7 @@ function draw(r) {
 
   $('#rotrow').style.display = (r.rotor_available || r.rotor_err) ? '' : 'none';
   $('#rotor').disabled = !r.rotor_available; $('#rotor').checked = !!r.rotor_on;
-  $('#rotmsg').innerHTML = r.rotor_available ? 'Uses groundtrack\'s own rotor code and settings; never while a groundtrack pass has the rotor.'
-    : `<span class="warn">rotor unavailable: ${esc(r.rotor_err)}</span>`;
+  $('#rotmsg').innerHTML = r.rotor_available ? '' : `<span class="warn">rotor unavailable: ${esc(r.rotor_err)}</span>`;
   const g = r.groundtrack;
   const run = g.configured ? g.stations.filter(s => s.running).map(s => s.station) : [];
   $('#gt').innerHTML = !g.configured ? '<span class="dim">Groundtrack not linked (start the scanner with <span class="mono">--groundtrack DIR</span> to see conflicts).</span>'
