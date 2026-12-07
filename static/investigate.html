@@ -108,9 +108,9 @@ function draw(r) {
   const multi = (r.n_slices || 1) > 1;
   $('#targets').innerHTML = r.targets.length
     ? r.targets.map(t => `<span class="chip" title="NORAD ${t.norad}">${esc(short(t.name) || t.norad)}
-        ${multi || t.f_mhz ? `<input class="mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="MHz" title="channel in MHz">` : ''}
+        ${true ? `<input class="mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="MHz" title="channel in MHz">` : ''}
         <button data-rm="${t.norad}" title="Remove">&times;</button></span>`).join('')
-      + `<div class="dim" style="margin-top:6px">${multi ? 'Give each satellite its channel (MHz) so the scanner knows which part of the band to watch.' : 'The scanner covers the whole band at once, so no channels are needed.'}</div>`
+      + `<div class="dim" style="margin-top:6px">${multi ? 'Give each satellite its channel (MHz) so the scanner knows which part of the band to watch.' : 'The scanner covers the whole band at once, so channels are optional here: type a satellite\'s channel (MHz) to count only bursts near it as "heard".'}</div>`
     : '<span class="dim">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</span>';
 
   const g = r.groundtrack;
