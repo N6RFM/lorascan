@@ -39,7 +39,8 @@ class DB:
 r = iv.lookup("101393", d, DB)
 assert r["norad"] == 101393 and r["name"] == "CSTP-5.1" and r["freqs_mhz"] == [436.905], r
 r = iv.lookup("abcd-1111-2222-3333-4444", d, DB)
-assert r["norad"] == 101393 and r["satnogs_id"].startswith("ABCD"), r
+assert r["norad"] == 101393 and r["satnogs_id"].startswith("ABCD") and r["kind"] == "satnogs", r
+assert iv.lookup("101393", d, DB)["kind"] == "norad"
 r = iv.lookup("TEMP-0000-0000-0000-0001", d, DB)
 assert r["norad"] == 555 and len(r["freqs_mhz"]) == 2, r
 assert "not found" in iv.lookup("NOPE-1", d, DB)["error"] and "error" in iv.lookup("", d, DB)
@@ -231,8 +232,17 @@ def call(path, body=None):
     return json.loads(urllib.request.urlopen(req, timeout=60).read())
 assert b"Investigations" in urllib.request.urlopen(base + "/investigate").read()
 assert b"/investigate" in urllib.request.urlopen(base + "/").read(), "button on the scanner page"
+bad = call("/api/investigate/add", dict(id="70001", f_mhz="abc"))
+assert not bad["ok"] and "MHz" in bad["error"] and call("/api/investigate")["targets"] == [], bad     # a bad channel adds nothing
 r = call("/api/investigate/add", dict(id="70001", f_mhz="436.905"))          # NORAD in the elements; the DB lookup may not be reachable
 assert r["ok"], r
+fd = r["found"]
+assert fd["kind"] == "norad" and fd["norad"] == 70001 and fd["f_mhz"] == 436.905 and fd["f_from"] == "typed", fd
+assert fd["name"] == "OBJECT F" and fd["name_from"] == "elements", fd                  # the page says where the name came from
+assert call("/api/investigate/freq", dict(norad=70001, f_mhz="436.9"))["f_mhz"] == 436.9
+assert not call("/api/investigate/freq", dict(norad=70001, f_mhz="x"))["ok"]
+assert call("/api/investigate/freq", dict(norad=70001, f_mhz=""))["f_mhz"] is None
+assert call("/api/investigate/freq", dict(norad=70001, f_mhz="436.905"))["ok"]
 r = call("/api/investigate?hours=72")
 assert r["ok"] and r["targets"][0]["norad"] == 70001 and r["targets"][0]["f_mhz"] == 436.905, r
 assert r["targets"][0]["name"] == "OBJECT F", r["targets"]       # SatNOGS may not know the object: the elements file's name is shown, not the bare NORAD

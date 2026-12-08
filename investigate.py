@@ -214,7 +214,8 @@ def lookup(token, cache_dir, db=None):
         if not norad:
             return dict(error="%s has no NORAD number yet in the SatNOGS DB" % token)
     freqs = sorted({round(float(t["downlink_low"]) / 1e6, 4) for t in db.tx.get(norad, []) if t.get("downlink_low")})
-    return dict(norad=norad, name=(sat or {}).get("name") or "", satnogs_id=(sat or {}).get("sat_id") or "", freqs_mhz=freqs)
+    return dict(norad=norad, name=(sat or {}).get("name") or "", satnogs_id=(sat or {}).get("sat_id") or "", freqs_mhz=freqs,
+                kind="norad" if token.isdigit() else "satnogs")
 
 
 # ------------------------------------------------------------------- groundtrack

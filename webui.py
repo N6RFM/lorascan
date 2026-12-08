@@ -358,23 +358,48 @@ def make_handler(engine, ident):
                 o = investigations(engine, ident)
                 store, act = o["store"], path.rsplit("/", 1)[1]
                 if act == "add":
+                    raw_f = body.get("f_mhz")
+                    f, f_from = None, ""
+                    if raw_f not in (None, ""):
+                        try:
+                            f = float(str(raw_f).strip())
+                            if not 100.0 <= f <= 3000.0:
+                                raise ValueError
+                            f_from = "typed"
+                        except (TypeError, ValueError):
+                            return self._send(200, json.dumps(dict(ok=False, error="the channel must be a frequency in MHz, for example 436.55")))
                     r = o["iv"].lookup(body.get("id"), o["folder"])
                     if r.get("error"):
                         return self._send(200, json.dumps(dict(ok=False, error=r["error"])))
-                    f = body.get("f_mhz")
-                    try:
-                        f = float(f) if f not in (None, "") else None
-                    except (TypeError, ValueError):
-                        f = None
                     if f is None and len(r["freqs_mhz"]) == 1:
-                        f = r["freqs_mhz"][0]
+                        f, f_from = r["freqs_mhz"][0], "satnogs"
                     store.add(r["norad"], r["name"], r["satnogs_id"], f)
+                    r["name_from"] = "satnogs" if r["name"] else ""
+                    if not r["name"]:                       # SatNOGS may not know a new object: the orbital elements do
+                        o["cache"]["t"] = 0.0
+                        try:
+                            o["plan"]()
+                            nm = getattr(o["cache"].get("allsats", {}).get(r["norad"]), "name", "") or ""
+                        except Exception:                   # noqa: BLE001
+                            nm = ""
+                        if nm:
+                            r["name"], r["name_from"] = nm, "elements"
+                            store.add(r["norad"], nm, r["satnogs_id"], f)
+                    r["f_mhz"], r["f_from"] = f, f_from
                     o["cache"]["t"] = 0.0
                     return self._send(200, json.dumps(dict(ok=True, found=r)))
                 if act == "remove":
                     store.remove(body.get("norad", 0)); o["cache"]["t"] = 0.0
                 elif act == "freq":
-                    store.set_freq(body.get("norad", 0), body.get("f_mhz"))
+                    raw_f = body.get("f_mhz")
+                    try:
+                        f = float(str(raw_f).strip()) if raw_f not in (None, "") else None
+                        if f is not None and not 100.0 <= f <= 3000.0:
+                            raise ValueError
+                    except (TypeError, ValueError):
+                        return self._send(200, json.dumps(dict(ok=False, error="the channel must be a frequency in MHz, for example 436.55")))
+                    store.set_freq(body.get("norad", 0), f)
+                    return self._send(200, json.dumps(dict(ok=True, f_mhz=f)))
                 elif act == "rotortest":
                     return self._send(200, json.dumps(o["ex"].rotor_test()))
                 elif act == "rotor":
