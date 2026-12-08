@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Investigations: a target the SatNOGS DB does not know (a new object) now shows its name from the orbital elements (for example 2025-313AA) instead of the bare NORAD number.
 - **Fix: identification named KOSAR's frames as a Starlink.** A pass whose frames carry a layout only one satellite sends (KOSAR 1.5's `TINYGS` text) now keeps that name when the Doppler winner is a constellation that cannot transmit LoRa; the Doppler fit to it is a coincidence, and the summary says so.
 
 ## 0.7.1 (2026-12-08)

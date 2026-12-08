@@ -235,6 +235,7 @@ r = call("/api/investigate/add", dict(id="70001", f_mhz="436.905"))          # N
 assert r["ok"], r
 r = call("/api/investigate?hours=72")
 assert r["ok"] and r["targets"][0]["norad"] == 70001 and r["targets"][0]["f_mhz"] == 436.905, r
+assert r["targets"][0]["name"] == "OBJECT F", r["targets"]       # SatNOGS may not know the object: the elements file's name is shown, not the bare NORAD
 assert r["passes"] and r["passes"][0]["key"].startswith("70001@"), r
 assert r["groundtrack"]["configured"] and r["groundtrack"]["n_passes"] >= 1
 k = r["passes"][0]["key"]
