@@ -128,17 +128,25 @@ GT_SRC = os.environ.get("GROUNDTRACK_DIR") or "/home/claude/n6rfm/groundtrack"
 if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
     cmds, rpos = [], [100.0, 20.0]
     ls = socket.socket(); ls.bind(("127.0.0.1", 0)); ls.listen(5); rport = ls.getsockname()[1]
+    def handle(c):                                      # like rotctld: one persistent connection, many commands
+        while True:
+            try:
+                data = c.recv(256).decode()
+            except OSError:
+                return
+            if not data:
+                return
+            cmds.append(data.strip())
+            if data.startswith("P "):
+                rpos[:] = [float(x) for x in data.split()[1:3]]
+            c.sendall(("%.1f\n%.1f\n" % tuple(rpos)).encode() if data.startswith("p") else b"RPRT 0\n")
     def serve():
         while True:
             try:
                 c, _ = ls.accept()
             except OSError:
                 return
-            data = c.recv(256).decode()
-            cmds.append(data.strip())
-            if data.startswith("P "):
-                rpos[:] = [float(x) for x in data.split()[1:3]]
-            c.sendall(("%.1f\n%.1f\n" % tuple(rpos)).encode() if data.startswith("p") else b"RPRT 0\n"); c.close()
+            threading.Thread(target=handle, args=(c,), daemon=True).start()
     threading.Thread(target=serve, daemon=True).start()
     rr = os.path.join(d, "gtrot"); os.makedirs(os.path.join(rr, "beam"))
     for f in ("run_passes.py", "rotor_settings.py", "passinfo.py"):
