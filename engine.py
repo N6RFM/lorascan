@@ -242,7 +242,7 @@ class Engine:
         while not self.stop.is_set() and self.hold_wanted():
             self.stop.wait(0.5)
 
-    def _log(self, msg):
+    def _radio_log(self, msg):
         print(time.strftime("%H:%M:%S"), "radio:", msg, file=sys.stderr, flush=True)
 
     def _reopen(self, center):
@@ -257,7 +257,7 @@ class Engine:
                 return True
             except Exception as e:                      # noqa: BLE001
                 self.stats["last_error"] = f"reopen: {type(e).__name__}: {e}"
-                self._log(f"reopen failed, retrying in 5 s: {type(e).__name__}")
+                self._radio_log(f"reopen failed, retrying in 5 s: {type(e).__name__}")
                 try:
                     self.src.release()
                 except Exception:                       # noqa: BLE001
@@ -279,7 +279,7 @@ class Engine:
                 # someone asked for the radio: let go of it, wait, take it back
                 self.src.release()
                 self.held = True
-                self._log(f"released for {self.hold_by or 'another program'}")
+                self._radio_log(f"released for {self.hold_by or 'another program'}")
                 self._put(("gap",))
                 self.bus.publish(dict(type="hold", held=True, by=self.hold_by))
                 self._wait_released()
@@ -291,7 +291,7 @@ class Engine:
                     if self.hold_wanted():              # re-asked: back to waiting
                         self._wait_released()
                 self.held = False
-                self._log("radio reopened")
+                self._radio_log("radio reopened")
                 self.stats["last_error"] = ""
                 self.stats["rx_samples"] = 0
                 self._rx_hist.clear()
