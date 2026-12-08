@@ -62,14 +62,16 @@ class Store:
         with self.lock:
             return [dict(t) for t in self.data["targets"]]
 
-    def add(self, norad, name="", satnogs_id="", f_mhz=None):
+    def add(self, norad, name="", satnogs_id="", f_mhz=None, via=""):
+        """via = how the person named it: "norad" or "satnogs" (shown on the chip); "" when picked from a list."""
         with self.lock:
             for t in self.data["targets"]:
                 if t["norad"] == int(norad):
-                    t.update({k: v for k, v in (("name", name), ("satnogs_id", satnogs_id), ("f_mhz", f_mhz)) if v})
+                    t.update({k: v for k, v in (("name", name), ("satnogs_id", satnogs_id), ("f_mhz", f_mhz), ("via", via)) if v})
                     break
             else:
-                self.data["targets"].append(dict(norad=int(norad), name=name or "", satnogs_id=satnogs_id or "", f_mhz=f_mhz))
+                self.data["targets"].append(dict(norad=int(norad), name=name or "", satnogs_id=satnogs_id or "", f_mhz=f_mhz,
+                                                 via=via or ""))
             self.save()
 
     def set_freq(self, norad, f_mhz):

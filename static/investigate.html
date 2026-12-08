@@ -114,9 +114,12 @@ function draw(r) {
 
   const multi = (r.n_slices || 1) > 1;
   $('#targets').innerHTML = r.targets.length
-    ? r.targets.map(t => `<span class="chip" title="NORAD ${t.norad}">${esc(short(t.name) || t.norad)}
-        ${true ? `<input class="mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="MHz" title="channel in MHz">` : ''}
-        <button data-rm="${t.norad}" title="Remove">&times;</button></span>`).join('')
+    ? r.targets.map(t => {
+        const ident = t.via === 'satnogs' && t.satnogs_id ? `SatNOGS ID ${t.satnogs_id}` : `NORAD ${t.norad}`;
+        return `<span class="chip" title="${esc(t.name || '')} &middot; NORAD ${t.norad}${t.satnogs_id ? ' &middot; SatNOGS ID ' + esc(t.satnogs_id) : ''}">
+        <b>${esc(short(t.name) || 'unnamed')}</b> <span class="dim mono" style="font-size:11px">${esc(ident)}</span>
+        <input class="mono" type="text" value="${t.f_mhz ?? ''}" data-f="${t.norad}" placeholder="channel" title="channel in MHz, for example 436.55"><span class="dim" style="font-size:11px">MHz</span>
+        <button data-rm="${t.norad}" title="Remove">&times;</button></span>`; }).join('')
       + `<div class="dim" style="margin-top:6px">${multi ? 'Give each satellite its channel (MHz) so the scanner knows which part of the band to watch.' : 'The scanner covers the whole band at once, so channels are optional here: type a satellite\'s channel (MHz) to count only bursts near it as "heard".'}</div>`
     : '<span class="dim">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</span>';
 
@@ -173,7 +176,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.d !== undefined) { for (const k of t.dataset.d.split(',')) await post('decide', {key:k, who:t.value}); load(); }
   else if (t.dataset.f !== undefined) {
     const r = await post('freq', {norad:t.dataset.f, f_mhz:t.value});
-    const who = (t.closest('.chip').firstChild.textContent || '').trim() || ('NORAD ' + t.dataset.f);
+    const who = (t.closest('.chip').querySelector('b').textContent || '').trim() || ('NORAD ' + t.dataset.f);
     $('#addmsg').innerHTML = !r.ok ? `<span class="err">${esc(who)}: ${esc(r.error)}</span>`
       : `<span class="ok">${esc(who)} (NORAD ${esc(t.dataset.f)}): ${r.f_mhz ? 'channel set to ' + r.f_mhz + ' MHz' : 'channel cleared (no channel set)'}</span>`;
     load();

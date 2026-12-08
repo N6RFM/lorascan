@@ -373,7 +373,7 @@ def make_handler(engine, ident):
                         return self._send(200, json.dumps(dict(ok=False, error=r["error"])))
                     if f is None and len(r["freqs_mhz"]) == 1:
                         f, f_from = r["freqs_mhz"][0], "satnogs"
-                    store.add(r["norad"], r["name"], r["satnogs_id"], f)
+                    store.add(r["norad"], r["name"], r["satnogs_id"], f, r["kind"])
                     r["name_from"] = "satnogs" if r["name"] else ""
                     if not r["name"]:                       # SatNOGS may not know a new object: the orbital elements do
                         o["cache"]["t"] = 0.0
@@ -384,7 +384,7 @@ def make_handler(engine, ident):
                             nm = ""
                         if nm:
                             r["name"], r["name_from"] = nm, "elements"
-                            store.add(r["norad"], nm, r["satnogs_id"], f)
+                            store.add(r["norad"], nm, r["satnogs_id"], f, r["kind"])
                     r["f_mhz"], r["f_from"] = f, f_from
                     o["cache"]["t"] = 0.0
                     return self._send(200, json.dumps(dict(ok=True, found=r)))

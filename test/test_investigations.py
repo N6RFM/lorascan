@@ -238,7 +238,8 @@ r = call("/api/investigate/add", dict(id="70001", f_mhz="436.905"))          # N
 assert r["ok"], r
 fd = r["found"]
 assert fd["kind"] == "norad" and fd["norad"] == 70001 and fd["f_mhz"] == 436.905 and fd["f_from"] == "typed", fd
-assert fd["name"] == "OBJECT F" and fd["name_from"] == "elements", fd                  # the page says where the name came from
+assert fd["name"] == "OBJECT F" and fd["name_from"] == "elements", fd
+assert call("/api/investigate")["targets"][0]["via"] == "norad"                         # the chip says how you named it                  # the page says where the name came from
 assert call("/api/investigate/freq", dict(norad=70001, f_mhz="436.9"))["f_mhz"] == 436.9
 assert not call("/api/investigate/freq", dict(norad=70001, f_mhz="x"))["ok"]
 assert call("/api/investigate/freq", dict(norad=70001, f_mhz=""))["f_mhz"] is None
