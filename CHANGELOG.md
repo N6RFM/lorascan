@@ -6,7 +6,7 @@
   - Pick satellites by NORAD number or SatNOGS id, with "Add the 2026-257 family", or "+investigate" on the scanner's next-passes list, the pass-times page and the review page.
   - Passes of your satellites, one row per group of overlapping passes, with "ignore passes below N°" and a "Recent passes" table of bursts heard (and CRC ok) per pass.
   - With `--groundtrack DIR` (and `--groundtrack-stations NAME...`): the scanner lets go of the radio for groundtrack's passes and takes it back, overlapping passes are flagged and go to groundtrack unless you give them to the scanner, and a "Test radio handover" button checks the handover in about 15 s.
-  - A checkbox points the antenna rotor at passes the scanner owns, using groundtrack's own rotor code and settings (`--rotor` starts it ticked).
+  - A checkbox points the antenna rotor at passes the scanner owns, using groundtrack's own rotor code and settings (`--rotor` starts it ticked), and a "Test rotor" button checks it moves.
 - The scanner can let go of the radio and take it back (a lease the Investigations page uses). Sources gained `release()`. The heartbeat log marks held minutes `HELD`.
 
 - **`tools/dopcheck.py --hdr HEX`**: fit only the frames whose payload starts with HEX (for example `--hdr 4a` or `--hdr 00027ec03e`). Several satellites can share a channel (435.41 MHz carries 2025-313AG's 68-byte frames and a 0x4A 130-byte frame in the same passes), and Identify then fits them as one transmitter and names nothing; this fits one frame family at a time.

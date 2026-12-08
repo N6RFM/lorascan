@@ -126,7 +126,7 @@ assert ex1.tick()["action"] == "scan" and e1.mode == "lock" and e1.idx == 0
 import shutil, socket, threading
 GT_SRC = os.environ.get("GROUNDTRACK_DIR") or "/home/claude/n6rfm/groundtrack"
 if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
-    cmds = []
+    cmds, rpos = [], [100.0, 20.0]
     ls = socket.socket(); ls.bind(("127.0.0.1", 0)); ls.listen(5); rport = ls.getsockname()[1]
     def serve():
         while True:
@@ -136,7 +136,9 @@ if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
                 return
             data = c.recv(256).decode()
             cmds.append(data.strip())
-            c.sendall(b"0.0\n0.0\n" if data.startswith("p") else b"RPRT 0\n"); c.close()
+            if data.startswith("P "):
+                rpos[:] = [float(x) for x in data.split()[1:3]]
+            c.sendall(("%.1f\n%.1f\n" % tuple(rpos)).encode() if data.startswith("p") else b"RPRT 0\n"); c.close()
     threading.Thread(target=serve, daemon=True).start()
     rr = os.path.join(d, "gtrot"); os.makedirs(os.path.join(rr, "beam"))
     for f in ("run_passes.py", "rotor_settings.py", "passinfo.py"):
@@ -176,6 +178,12 @@ if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
     exo = iv.Executor(ER(), stR, lambda: [rp1], lambda *a: [], now=lambda: clk[0], rotor=gr, sat_of=lambda n: (sat, me, tsk), rotor_default=True)
     m = len(cmds); exo.tick(); assert len(cmds) == m and exo.rotor_text == ""
     stR.set_rotor(True); exo.tick(); assert len(cmds) > m
+    # the page's rotor test: nudges +5 deg, sees it arrive, sends it back
+    exo.rotor_text = ""
+    before = list(rpos)
+    r = exo.rotor_test(wait_s=10)
+    assert r["ok"] and "moved from az %.0f to az %.0f" % (before[0], before[0] + 5) in r["msg"], r
+    assert rpos == before, (rpos, before)
     ls.close()
 
 # ---- heard(): bursts logged during a pass, near the channel
