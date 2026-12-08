@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- **Investigations page** (button on the scanner page; `/investigate`): pick satellites by NORAD number or SatNOGS id, or press "+investigate" next to a satellite on the scanner's next-passes list, the pass-times page, or the review page. It lists their passes, all going to the scanner. With `--groundtrack DIR` (and optionally `--groundtrack-stations NAME...`) it also flags overlaps with groundtrack's approved passes on this radio: those default to groundtrack, and a menu gives one to the scanner. The scanner steps off the radio for groundtrack passes by itself. Also: "Recent passes" shows bursts heard during each pass of the last 24 h, "ignore passes below N°", and "Add the 2026-257 family". A checkbox on the page makes the scanner point the antenna rotor at passes it owns, with groundtrack's own rotor code and settings (`--rotor` starts it ticked). A "Test radio handover" button checks the handover in about 15 s without waiting for a pass.
-- The scanner can now let go of the radio and take it back (a lease the Investigations page uses during groundtrack passes). Sources gained `release()`. The heartbeat log marks held minutes `HELD`.
+- **Investigations page** (button on the scanner page, `/investigate`; see `docs/investigation.md`):
+  - Pick satellites by NORAD number or SatNOGS id, with "Add the 2026-257 family", or "+investigate" on the scanner's next-passes list, the pass-times page and the review page.
+  - Passes of your satellites, one row per group of overlapping passes, with "ignore passes below N°" and a "Recent passes" table of bursts heard (and CRC ok) per pass.
+  - With `--groundtrack DIR` (and `--groundtrack-stations NAME...`): the scanner lets go of the radio for groundtrack's passes and takes it back, overlapping passes are flagged and go to groundtrack unless you give them to the scanner, and a "Test radio handover" button checks the handover in about 15 s.
+  - A checkbox points the antenna rotor at passes the scanner owns, using groundtrack's own rotor code and settings (`--rotor` starts it ticked).
+- The scanner can let go of the radio and take it back (a lease the Investigations page uses). Sources gained `release()`. The heartbeat log marks held minutes `HELD`.
 
 - **`tools/dopcheck.py --hdr HEX`**: fit only the frames whose payload starts with HEX (for example `--hdr 4a` or `--hdr 00027ec03e`). Several satellites can share a channel (435.41 MHz carries 2025-313AG's 68-byte frames and a 0x4A 130-byte frame in the same passes), and Identify then fits them as one transmitter and names nothing; this fits one frame family at a time.
 
