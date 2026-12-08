@@ -50,7 +50,16 @@ pass: it competes for CPU and the scanner will drop samples.
 ## The web UI
 
 Waterfall of the current slice, a table of detections (time, frequency, SF/BW, SNR, decode state, payload, a "who"
-hint), slice status, and the load pill. The Detections toolbar:
+hint), slice status, and the load pill.
+
+Three sliders under the waterfall change how it looks (they are display only; detection never reads the waterfall):
+**Smooth** is how many short spectra are averaged into each row (×1 is raw and very noisy, ×16 is the default and ripples by about
+1 dB like an ordinary SDR waterfall, ×256 is nearly flat), **Contrast** is how many dB the colours cover, and **Brightness**
+moves the noise floor up or down in the colours. **Reset** restores the defaults. The settings are kept in the browser. LoRa
+signals around -10 dB SNR do not show in a spectrum however you set these: their power is spread over the whole channel, and the
+detector finds them by de-chirping, which gains about 20 dB.
+
+The Detections toolbar:
 
 | Button | What it does |
 |---|---|

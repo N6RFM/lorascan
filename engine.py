@@ -29,6 +29,7 @@ import numpy as np
 
 import classify
 import identhint
+import display
 import lora_decode
 from version import __version__
 from lora_detect import SliceDetector
@@ -124,6 +125,7 @@ class Engine:
                                  cfg.spacing, cfg.thr_off, cfg.min_run, cfg.workers)
         self.N = self.det.N
         self.hop = self.N // 2
+        self.wf_avg = display.KDEFAULT        # averages per waterfall row (display only)
         self.centers = list(cfg.centers)
         self.pool = ThreadPoolExecutor(max_workers=2)
         self.stop = threading.Event()
@@ -224,6 +226,12 @@ class Engine:
         self.hold_until = time.time() + float(lease_s)
         self.hold_by = by or self.hold_by
         return self.hold_state()
+
+    def set_display(self, avg=None):
+        """Waterfall smoothing: how many short FFTs make one row.  Display only."""
+        if avg is not None:
+            self.wf_avg = display.clamp_avg(avg)
+        return dict(avg=self.wf_avg)
 
     def release(self):
         self.hold_until = 0.0
@@ -384,13 +392,13 @@ class Engine:
 
     def _process_block(self, block, abs0, center):
         t = time.time()
-        row, hits = self.det.process(block, center)
+        _row, hits = self.det.process(block, center)
         ms = (time.time() - t) * 1000
         self.stats["blocks"] += 1
         self.stats["proc_ms"] = 0.7 * self.stats["proc_ms"] + 0.3 * ms if self.stats["blocks"] > 1 else ms
         self.slice_obs_s[self.seg_idx] += (self.hop if abs0 else self.N) / self.fs
         self.bus.publish(dict(type="spec", c=center, fs=self.fs, usable=self.cfg.usable_hz,
-                              row=base64.b64encode(row.tobytes()).decode()))
+                              row=base64.b64encode(display.psd_row(block, self.wf_avg).tobytes()).decode()))
         for h in hits:
             self._on_hit(h, abs0, center)
 
@@ -625,7 +633,7 @@ class Engine:
         c = self.cfg
         return dict(type="snapshot", dets=dets, status=self.status(), softlora=lora_decode.HAVE_SOFTLORA,
                     softlora_err=lora_decode.SOFTLORA_ERR, source=self.src.describe(),
-                    cfg=dict(version=__version__, band_lo=c.band_lo, band_hi=c.band_hi, usable=c.usable_hz, fs=self.fs,
+                    cfg=dict(wf_avg=self.wf_avg, version=__version__, band_lo=c.band_lo, band_hi=c.band_hi, usable=c.usable_hz, fs=self.fs,
                              skip=c.skip_hz, centers=self.centers, bws=list(c.bws),
                              sfs={str(k): v for k, v in c.sfs.items()}, dwell=c.dwell_s,
                              log=os.path.abspath(c.log_path)))

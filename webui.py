@@ -406,6 +406,8 @@ def make_handler(engine, ident):
                 else:
                     engine.set_mode("sweep")
                 return self._send(200, json.dumps({"ok": True, "mode": engine.mode}))
+            if path == "/api/display":
+                return self._send(200, json.dumps(dict(ok=True, **engine.set_display(body.get("avg")))))
             if path == "/api/clear":
                 arch = engine.clear(archive=body.get("archive", True))
                 return self._send(200, json.dumps({"ok": True, "archived": arch}))
