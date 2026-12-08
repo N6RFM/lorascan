@@ -518,7 +518,11 @@ class Executor:
                 if p and abs(p[0] - target) <= 1.5:
                     got = p
                     break
-            r.rot.point(az0, el0)
+            for _ in range(3):                              # groundtrack's client drops a command if its connection had gone stale
+                r.rot.point(az0, el0)
+                if r.rot.last == (az0, el0):
+                    break
+                time.sleep(0.5)
             if got:
                 return dict(ok=True, msg="The rotor moved from az %.0f to az %.0f when told to, and was sent back." % (az0, got[0]))
             last = p[0] if p else None
