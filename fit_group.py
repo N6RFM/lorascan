@@ -23,7 +23,9 @@ def main(argv=None):
     ap.add_argument("--lon", type=float, required=True)
     ap.add_argument("--alt", type=float, default=0.0)
     ap.add_argument("--mhz", type=float, nargs=2, required=True, metavar=("LO", "HI"))
-    ap.add_argument("--utc", nargs=2, required=True, metavar=("START", "END"), help="HH:MM:SS, UTC")
+    ap.add_argument("--utc", nargs=2, action="append", required=True, metavar=("START", "END"),
+                    help="HH:MM:SS, UTC; repeat for more windows (several passes share one carrier constant)")
+    ap.add_argument("--include-bad", action="store_true", help="also use detections whose CRC failed (frequency is less sure)")
     ap.add_argument("--min-frames", type=int, default=3, help="2 allows a two-frame fit (weak: one frequency constant is free)")
     ap.add_argument("--family", default="2026-257", help="OBJECT_ID prefix to rank separately")
     ap.add_argument("--top", type=int, default=8)
@@ -38,11 +40,11 @@ def main(argv=None):
                 continue
             d = json.loads(line)
             d["_t"] = identify.parse_time(d["t"])
-            if (a.mhz[0] * 1e6 <= d["f_hz"] <= a.mhz[1] * 1e6 and a.utc[0] <= d["t"][11:19] <= a.utc[1]
-                    and d.get("crc_ok")):
+            if (a.mhz[0] * 1e6 <= d["f_hz"] <= a.mhz[1] * 1e6 and any(w[0] <= d["t"][11:19] <= w[1] for w in a.utc)
+                    and (d.get("crc_ok") or (a.include_bad and d.get("f_hz")))):
                 g.append(d)
     g.sort(key=lambda d: d["_t"])
-    print(len(g), "CRC-ok frames:", [(d["t"][11:19], round(d["f_hz"] / 1e3, 1)) for d in g])
+    print(len(g), "frames:", [(d["t"][11:19], round(d["f_hz"] / 1e3, 1), "" if d.get("crc_ok") else "bad") for d in g])
     if len(g) < max(2, a.min_frames):
         print("need at least %d frames to fit (--min-frames 2 allows two)" % max(2, a.min_frames))
         return 1
