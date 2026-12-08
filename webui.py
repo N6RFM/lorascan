@@ -758,7 +758,11 @@ def investigations_json(engine, ident, hours=72.0):
     prow = [r for r in o["cache"]["past"] if r["set"] < now - timedelta(seconds=60) and r["norad"] in ptargets]
     prow.sort(key=lambda r: r["rise"], reverse=True)
     prow = prow[:25]
-    hd = iv.heard(engine.cfg.log_path, prow, {n: t.get("f_mhz") for n, t in ptargets.items()})
+    hkey = (tuple(r["key"] for r in prow), tuple(sorted((n, t.get("f_mhz")) for n, t in ptargets.items())))
+    hc = o["cache"].setdefault("heard", {})
+    if hc.get("key") != hkey or time.time() - hc.get("t", 0) > 30:        # parsing the log tail is not free: at most every 30 s
+        hc.update(key=hkey, t=time.time(), val=iv.heard(engine.cfg.log_path, prow, {n: t.get("f_mhz") for n, t in ptargets.items()}))
+    hd = hc["val"]
     for r in prow:
         b, c = hd.get(r["key"], (0, 0))
         t = ptargets[r["norad"]]
