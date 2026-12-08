@@ -132,7 +132,10 @@ def robust_fit(f_meas, shape, min_keep=0.7, floor_hz=300.0):
     return A, float(np.sqrt(np.mean((d - A) ** 2))), len(d)
 
 
-def fit_candidate(sat, observer, ts, tt, f_meas):
+def fit_candidate(sat, observer, ts, tt, f_meas, dt=0.0):
+    """dt: seconds added to the times before predicting (old elements put a satellite a few seconds along-track)."""
+    if dt:
+        tt = ts.tt_jd(tt.tt + dt / 86400.0)
     diff = (sat - observer).at(tt)
     alt = diff.altaz()[0].degrees
     pos, vel = diff.position.km, diff.velocity.km_per_s
@@ -149,6 +152,20 @@ def fit_candidate(sat, observer, ts, tt, f_meas):
         "max_el": float(alt.max()),
         "span": float(shape.max() - shape.min()),
     }
+
+
+def best_offset(sat, observer, ts, tt, f_meas, span=30.0, step=2.0):
+    """The along-track time offset (s, within +-span) that fits best, with its fit.  It adds one free parameter, so a
+    better rms is only meaningful when it is small (a few seconds) and the same for every pass of the satellite."""
+    best = None
+    for k in range(-int(round(span / step)), int(round(span / step)) + 1):
+        try:
+            r = fit_candidate(sat, observer, ts, tt, f_meas, dt=k * step)
+        except Exception:                                    # noqa: BLE001
+            continue
+        if best is None or r["rms"] < best["rms"]:
+            best = dict(r, dt=k * step)
+    return best
 
 
 def identify_group(group, elements, observer, ts, min_el=-1.0, top=5):
