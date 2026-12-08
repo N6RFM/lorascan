@@ -226,22 +226,54 @@ def _pid_alive(pid):
         return e.errno == errno.EPERM
 
 
+_YCACHE = {}
+
+
+def _yload(path):
+    """yaml.safe_load of `path`, parsed again only when the file changes (PyYAML is slow, and these files are read every second)."""
+    import yaml
+    st = os.stat(path)
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _YCACHE.get(path)
+    if hit and hit[0] == key:
+        return hit[1]
+    with open(path) as f:
+        data = yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+    _YCACHE[path] = (key, data)
+    return data
+
+
 def _station_dirs(root):
     """{station name: folder}: radios.yaml's stations, or the folder itself for the classic single-station layout."""
     import yaml
     rp = os.path.join(root, "radios.yaml")
     if os.path.exists(rp):
         try:
-            with open(rp) as f:
-                st = (yaml.safe_load(f) or {}).get("stations") or {}
+            st = _yload(rp).get("stations") or {}
             return {n: os.path.join(root, str((v or {}).get("dir") or n)) for n, v in st.items()}
         except (OSError, yaml.YAMLError):
             return {}
     return {os.path.basename(os.path.abspath(root)) or "groundtrack": root}
 
 
+_SCACHE = {}
+
+
 def _serials(path):
-    """Radio serials a flowgraph (.grc) names."""
+    """Radio serials a flowgraph (.grc) names (cached until the file changes)."""
+    try:
+        st = os.stat(path)
+        hit = _SCACHE.get(path)
+        if hit and hit[0] == (st.st_mtime_ns, st.st_size):
+            return hit[1]
+        v = _serials_read(path)
+        _SCACHE[path] = ((st.st_mtime_ns, st.st_size), v)
+        return v
+    except OSError:
+        return set()
+
+
+def _serials_read(path):
     try:
         with open(path) as f:
             return {m.lower() for m in re.findall(r"serial=([0-9A-Fa-f]+)", f.read())}
@@ -300,10 +332,8 @@ class Groundtrack:
             if name not in running:
                 continue
             try:
-                with open(os.path.join(folder, "satellites.yaml")) as f:
-                    sats = {int(s["norad"]): s for s in (yaml.safe_load(f) or {}).get("satellites") or [] if "norad" in s}
-                with open(os.path.join(folder, "schedule.yaml")) as f:
-                    sched = (yaml.safe_load(f) or {}).get("passes") or []
+                sats = {int(s["norad"]): s for s in _yload(os.path.join(folder, "satellites.yaml")).get("satellites") or [] if "norad" in s}
+                sched = _yload(os.path.join(folder, "schedule.yaml")).get("passes") or []
             except (OSError, yaml.YAMLError, ValueError, TypeError):
                 continue
             for p in sched:
@@ -410,12 +440,12 @@ class Executor:
                 best = (d, i)
         return None if best is None else best[1]
 
-    def desired(self):
+    def desired(self, gtp=None):
         """-> (action, detail): ("scan", idx), ("yield", text), or ("sweep", "")."""
         now = self.now()
         decisions = self.store.decisions()
         freq = {t["norad"]: t.get("f_mhz") for t in self.store.targets()}
-        gtp = self.gt()
+        gtp = self.gt() if gtp is None else gtp
         mine = []
         for p in self.plan():
             if _utc(p["rise"]) - timedelta(seconds=MARGIN_S) <= now <= _utc(p["set"]) + timedelta(seconds=TAIL_S):
@@ -435,7 +465,8 @@ class Executor:
         return "sweep", ""
 
     def tick(self):
-        action, detail = self.desired()
+        gtp = self.gt()                                     # read once per tick, shared by both steps
+        action, detail = self.desired(gtp)
         if action == "yield":
             self.e.hold(LEASE_S, "investigations")
             self.state = dict(action="yield", why=detail)
@@ -455,13 +486,13 @@ class Executor:
                 self.locked = False
             self.state = dict(action="idle", why="")
         try:
-            self._steer()
+            self._steer(gtp)
         except Exception as e:                              # noqa: BLE001
             self.rotor_text = "rotor error: %s" % e
         self.state["rotor"] = self.rotor_text
         return self.state
 
-    def _steer(self):
+    def _steer(self, gtp=None):
         """Point the rotor at the pass the scanner owns, with groundtrack's own strategy: point at the rise position once
         shortly before AOS, then track from AOS on. Never while a running groundtrack pass has the rotor."""
         if not (self.rotor and self.sat_of) or self.rotor_lock.locked():
@@ -470,7 +501,7 @@ class Executor:
             self.rotor_text, self._pre_key = "", None
             return
         now = self.now()
-        gtp = self.gt()
+        gtp = self.gt() if gtp is None else gtp
         if any(g.get("running", True) and g["aos"] - timedelta(seconds=MARGIN_S) <= now <= g["los"] + timedelta(seconds=TAIL_S) for g in gtp):
             self.rotor_text = ""
             return

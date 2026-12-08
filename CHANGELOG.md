@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: the Investigations code could slow the scanner.** It re-read and re-parsed groundtrack's schedule files every second (about 0.4 s of CPU each time with a long schedule), starving the radio and decoder threads, which showed as late detections, slow decoding and a high CPU load. The files are now parsed only when they change (about 1 ms per tick), the "heard" counts are refreshed at most every 30 s, and each tick reads groundtrack once.
+
 ## 0.7.0 (2026-12-07)
 
 - **Investigations page** (button on the scanner page, `/investigate`; see `docs/investigation.md`):
