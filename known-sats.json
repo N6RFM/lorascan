@@ -116,9 +116,11 @@
    "len": 130,
    "prefix": "4a",
    "norad": [
-    101388
+    101394,
+    101395,
+    101396
    ],
-   "note": "2026-257A (guess): 130-byte frames start 4A, by counting from a known neighbour"
+   "note": "2026-257G / H / J (not A): 130-byte frames start 4A, tag Q50; two passes (2026-12-08 03:51 and 14:32 UTC) fit G, H and J with one shared carrier (267 / 331 / 565 Hz) while 257A is below the horizon; G, H and J cannot be told apart yet"
   },
   {
    "len": 130,
@@ -126,7 +128,7 @@
    "norad": [
     101389
    ],
-   "note": "2026-257B (guess): 130-byte frames start 4B, by counting from a known neighbour"
+   "note": "2026-257B (guess; the 4A guess proved wrong, so treat this as unverified): 130-byte frames start 4B, by counting from a known neighbour"
   },
   {
    "len": 130,
@@ -134,7 +136,7 @@
    "norad": [
     101390
    ],
-   "note": "2026-257C (guess): 130-byte frames start 4C, by counting from a known neighbour"
+   "note": "2026-257C (guess; the 4A guess proved wrong, so treat this as unverified): 130-byte frames start 4C, by counting from a known neighbour"
   },
   {
    "len": 130,
