@@ -399,6 +399,7 @@ class Executor:
         self.locked = False
         self.state = dict(action="idle", why="")
         self.stop = threading.Event()
+        self.rotor_lock = threading.Lock()                  # held while the page's rotor test moves the rotor
 
     def _slice_for(self, f_hz):
         usable = getattr(self.e.cfg, "usable_hz", 2.0e6)
@@ -463,7 +464,7 @@ class Executor:
     def _steer(self):
         """Point the rotor at the pass the scanner owns, with groundtrack's own strategy: point at the rise position once
         shortly before AOS, then track from AOS on. Never while a running groundtrack pass has the rotor."""
-        if not (self.rotor and self.sat_of):
+        if not (self.rotor and self.sat_of) or self.rotor_lock.locked():
             return
         if not self.store.rotor_on(self.rotor_default):
             self.rotor_text, self._pre_key = "", None
@@ -495,6 +496,33 @@ class Executor:
         else:
             self.rotor.track(sat, observer, ts, now, _utc(p["set"]))
             self.rotor_text = "rotor tracking %s" % name
+
+    def rotor_test(self, step=5.0, wait_s=30.0):
+        """Nudge the rotor `step` degrees in azimuth through the same code a pass uses, check it moved, send it back."""
+        r = self.rotor
+        if r is None:
+            return dict(ok=False, error="no rotor is configured (the station needs rot_host/rot_port in groundtrack's satellites.yaml)")
+        if self.rotor_text.startswith("rotor tracking") or self.rotor_text.startswith("rotor pointed"):
+            return dict(ok=False, error="the rotor is busy with a pass")
+        with self.rotor_lock:
+            pos = r.rot.get_pos()
+            if pos is None:
+                return dict(ok=False, error="rotctld at %s:%s did not answer" % (r.rot.host, r.rot.port))
+            az0, el0 = pos
+            target = az0 + (step if az0 + step < 355 else -step)
+            r.rot.point(target, el0)
+            got, end = None, time.time() + wait_s
+            while time.time() < end:
+                time.sleep(1.0)
+                p = r.rot.get_pos()
+                if p and abs(p[0] - target) <= 1.5:
+                    got = p
+                    break
+            r.rot.point(az0, el0)
+            if got:
+                return dict(ok=True, msg="The rotor moved from az %.0f to az %.0f when told to, and was sent back." % (az0, got[0]))
+            last = p[0] if p else None
+            return dict(ok=False, error="told the rotor to go from az %.0f to az %.0f but it %s; sent it back." % (az0, target, "stayed at az %.0f" % last if last is not None else "stopped answering"))
 
     def run(self, every=1.0):
         while not self.stop.wait(every):

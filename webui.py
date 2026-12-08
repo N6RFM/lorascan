@@ -375,6 +375,8 @@ def make_handler(engine, ident):
                     store.remove(body.get("norad", 0)); o["cache"]["t"] = 0.0
                 elif act == "freq":
                     store.set_freq(body.get("norad", 0), body.get("f_mhz"))
+                elif act == "rotortest":
+                    return self._send(200, json.dumps(o["ex"].rotor_test()))
                 elif act == "rotor":
                     store.set_rotor(bool(body.get("on")))
                 elif act == "minel":

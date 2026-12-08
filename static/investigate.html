@@ -66,6 +66,7 @@
     <div class="pad" id="gt"></div>
     <div class="pad row" id="rotrow" style="border-top:1px solid var(--line);display:none">
       <label><input type="checkbox" id="rotor"> Point the antenna rotor for passes the scanner owns</label>
+      <button id="rtest" title="Moves the rotor 5 degrees in azimuth through the scanner's own rotor code, checks it moved, and sends it back (up to 30 s)">Test rotor</button>
       <span class="dim" id="rotmsg"></span>
     </div>
     <div class="pad row" style="border-top:1px solid var(--line)">
@@ -119,7 +120,7 @@ function draw(r) {
     : '<span class="dim">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</span>';
 
   $('#rotrow').style.display = (r.rotor_available || r.rotor_err) ? '' : 'none';
-  $('#rotor').disabled = !r.rotor_available; $('#rotor').checked = !!r.rotor_on;
+  $('#rotor').disabled = !r.rotor_available; $('#rtest').disabled = !r.rotor_available; $('#rotor').checked = !!r.rotor_on;
   $('#rotmsg').innerHTML = r.rotor_available ? '' : `<span class="warn">rotor unavailable: ${esc(r.rotor_err)}</span>`;
   const g = r.groundtrack;
   const run = g.configured ? g.stations.filter(s => s.running).map(s => s.station) : [];
@@ -183,6 +184,12 @@ document.addEventListener('click', async e => {
     const r = await post('family', {});
     $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${r.added} objects</span>` : `<span class="err">${esc(r.error)}</span>`;
     load();
+  }
+  else if (b.id === 'rtest') {
+    b.disabled = true; $('#rotmsg').innerHTML = 'moving the rotor 5° and back…';
+    try { const r = await post('rotortest', {}); $('#rotmsg').innerHTML = r.ok ? `<span class="ok">${esc(r.msg)}</span>` : `<span class="err">${esc(r.error)}</span>`; }
+    catch (e) { $('#rotmsg').innerHTML = '<span class="err">test failed: ' + esc(e) + '</span>'; }
+    b.disabled = false;
   }
   else if (b.id === 'test') {
     b.disabled = true; $('#testmsg').innerHTML = 'testing…';
