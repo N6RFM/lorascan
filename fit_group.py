@@ -24,6 +24,7 @@ def main(argv=None):
     ap.add_argument("--alt", type=float, default=0.0)
     ap.add_argument("--mhz", type=float, nargs=2, required=True, metavar=("LO", "HI"))
     ap.add_argument("--utc", nargs=2, required=True, metavar=("START", "END"), help="HH:MM:SS, UTC")
+    ap.add_argument("--min-frames", type=int, default=3, help="2 allows a two-frame fit (weak: one frequency constant is free)")
     ap.add_argument("--family", default="2026-257", help="OBJECT_ID prefix to rank separately")
     ap.add_argument("--top", type=int, default=8)
     a = ap.parse_args(argv)
@@ -42,9 +43,11 @@ def main(argv=None):
                 g.append(d)
     g.sort(key=lambda d: d["_t"])
     print(len(g), "CRC-ok frames:", [(d["t"][11:19], round(d["f_hz"] / 1e3, 1)) for d in g])
-    if len(g) < 3:
-        print("need at least 3 frames to fit")
+    if len(g) < max(2, a.min_frames):
+        print("need at least %d frames to fit (--min-frames 2 allows two)" % max(2, a.min_frames))
         return 1
+    if len(g) == 2:
+        print("two frames only: a weak test, one constant is free; read the ranking as a hint")
     els = load_elements(a.elements, ts)
     try:
         with open(a.elements) as fh:
