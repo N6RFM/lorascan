@@ -368,6 +368,17 @@ def annotate(results, db, tg=None):
                 + (f" (one of {names})" if len(pins) > 1 else "")
             r["alts"] = [r["rows"][i]["norad"] for i in pins]
             lora = pins[:1]
+        # frames in a layout only one satellite sends (KOSAR's "TINYGS" text) beat a Doppler winner that is a constellation
+        # which cannot transmit LoRa: the fit to it is a coincidence, and the satellite's own elements are a little off
+        ent = known.entry(r["fmid"], [f.get("hex") for f in r.get("frames", [])])
+        if ent and len(ent["prefix"]) >= 6 and r["grade"] in ("unlisted", "probable", "ambiguous") and r["rows"] \
+                and not_lora_name(r["rows"][0]["name"]):
+            idx = [i for i, row in enumerate(r["rows"]) if row["norad"] in ent["norad"]]
+            if idx:
+                r["was"], r["grade"], r["best"] = r["grade"], "dbresolved", idx[0]
+                r["why"] = (f"frames carry the {ent['note']} layout, which no {r['rows'][0]['name']} sends: "
+                            f"the Doppler fit to it ({r['rows'][0]['rms']:.0f} Hz) is a coincidence")
+                r["alts"] = [r["rows"][i]["norad"] for i in idx]
         if r["grade"] in ("identified", "dbresolved"):
             # a name from the lists is only believed when the frames and the modem settings fit it as well
             b = r["rows"][r["best"]]
@@ -532,7 +543,8 @@ def summarize(results, n_det, n_obj, checked=()):
                  why_unlisted)
         objtable("RESOLVED FROM CLOSE CALLS", "Doppler could not separate the candidates; only one is known as LoRa here. "
                  "Not offered for upload", by.get("dbresolved", []),
-                 lambda b, a: sources(b) + (("; beat " + ", ".join(sorted(set(a["beat"]))[:2])) if a["beat"] else ""))
+                 lambda b, a: sources(b) + ("; " + a["why"] if "coincidence" in a.get("why", "")
+                                            else (("; beat " + ", ".join(sorted(set(a["beat"]))[:2])) if a["beat"] else "")))
     else:
         objtable("IDENTIFIED", "3+ frames, tight Doppler fit with a clear winner", by.get("identified", []))
         objtable("PROBABLE", "good fit, but few frames or a looser fit", by.get("probable", []))
