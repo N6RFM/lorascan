@@ -139,6 +139,8 @@ def fit_candidate(sat, observer, ts, tt, f_meas):
     rr = (pos * vel).sum(axis=0) / np.linalg.norm(pos, axis=0)      # km/s, + = receding
     shape = -float(np.median(f_meas)) * rr / C_KM_S
     A, rms, kept = robust_fit(f_meas, shape)
+    if not (np.isfinite(rms) and np.isfinite(A) and np.isfinite(alt).all()):
+        raise ValueError("no finite position for this object at these times")   # one NaN scrambles the ranking sort
     return {
         "rms": rms,
         "A": A,
@@ -219,6 +221,8 @@ def identify_multi(tracks, elements, observer, ts, min_el=-1.0, top=5):
             rejected += 1
             continue
         shape = -f * rr / C_KM_S
+        if not (np.isfinite(shape).all() and np.isfinite(alt).all()):
+            continue
         resid = np.empty_like(f)
         A = []
         for k in range(len(tracks)):

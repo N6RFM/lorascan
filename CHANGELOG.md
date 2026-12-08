@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fix: identification could bury the right satellite.** An object with no valid position at the detection times (decayed or bad elements) gave a NaN fit, and a single NaN scrambles Python's sort, so the best matches could end up far down the ranking and a real satellite lose to a worse one. Such objects are now skipped. Run identification again with "Fit every pass again" ticked to pick up the fix.
+- New `fit_group.py`: fits one frequency range and time window of frames against every object in an elements file and shows where a chosen family ranks.
+- The scanner logs radio release and reopen events to `scan.err` (lines starting `radio:`).
 - **Fix: the Investigations code could slow the scanner.** It re-read and re-parsed groundtrack's schedule files every second (about 0.4 s of CPU each time with a long schedule), starving the radio and decoder threads, which showed as late detections, slow decoding and a high CPU load. The files are now parsed only when they change (about 1 ms per tick), the "heard" counts are refreshed at most every 30 s, and each tick reads groundtrack once.
 
 ## 0.7.0 (2026-12-07)
