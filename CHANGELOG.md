@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-07)
 
 - **Investigations page** (button on the scanner page, `/investigate`; see `docs/investigation.md`):
   - Pick satellites by NORAD number or SatNOGS id, with "Add the 2026-257 family", or "+investigate" on the scanner's next-passes list, the pass-times page and the review page.
