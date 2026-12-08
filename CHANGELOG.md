@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 (2026-12-08)
 
 - **Waterfall controls.** Three sliders under the band map: Smooth (how many short spectra make a row), Contrast and Brightness, with Reset. The old row averaged about 5000 FFT bins per pixel, which flattened the noise to a 0.06 dB ripple, so the floor looked unreal; the default now ripples by about 1 dB. Display only: detection is unchanged. The floor level is smoothed from row to row so it no longer flickers.
 - `known-sats.json`: the `4A` first byte is now listed for 2026-257G / H / J, not A. 257A is below the horizon while `4A` frames are heard, and a two-pass fit with one shared carrier fits G, H and J (267 / 331 / 565 Hz). `fit_group.py` can fit several passes together (`--utc` repeated) and use CRC-failed detections (`--include-bad`).
