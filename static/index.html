@@ -38,6 +38,10 @@
   #axis { height:42px; image-rendering:auto; }
   #wf { background:#07090d; height:300px; }
   .legend { display:flex; gap:14px; flex-wrap:wrap; padding:0 14px 12px; color:var(--dim); font-size:11.5px; }
+  .wfctl { display:flex; gap:18px; flex-wrap:wrap; align-items:center; padding:2px 14px 8px; color:var(--dim); font-size:12px; }
+  .wfctl label { display:flex; align-items:center; gap:7px; }
+  .wfctl input[type=range] { width:110px; accent-color:#3fd8c6; }
+  .wfctl b { color:var(--fg, #cfd8e6); font-weight:500; min-width:44px; font-family:ui-monospace,monospace; }
   .legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
   table { width:100%; border-collapse:collapse; }
   th { text-align:left; font-weight:600; color:var(--dim); font-size:11.5px; padding:7px 12px;
@@ -112,6 +116,12 @@
       <div id="wfwrap">
         <canvas id="axis" width="1000" height="42"></canvas>
         <canvas id="wf" width="1000" height="300"></canvas>
+      </div>
+      <div class="wfctl">
+        <label title="How many short spectra are averaged into each row. Low = noisy like a normal SDR waterfall, high = smooth">Smooth <input type="range" id="c-smooth" min="0" max="8" step="1"><b id="v-smooth"></b></label>
+        <label title="How many dB the colours cover">Contrast <input type="range" id="c-contrast" min="8" max="60" step="1"><b id="v-contrast"></b></label>
+        <label title="Shifts the noise floor up or down in the colours">Brightness <input type="range" id="c-bright" min="-10" max="25" step="1"><b id="v-bright"></b></label>
+        <button class="btn" id="c-reset" type="button">Reset</button>
       </div>
       <div class="legend">
         <span><i style="background:#5aa9ff"></i>SF7–8</span><span><i style="background:#3fd8c6"></i>SF9</span>
@@ -194,6 +204,30 @@ const wf = $('#wf'), ctx = wf.getContext('2d');
 const axis = $('#axis'), actx = axis.getContext('2d');
 const mem = new Float32Array(W), age = new Float32Array(W).fill(1e9);
 let lastSpec = 0;
+
+// ---- waterfall controls: smoothing is done by the scanner (averages per row), contrast and brightness here
+const WFDEF = { smooth: 4, contrast: 26, bright: 5 };         // smooth = 2^n averages: 1, 2, 4, ... 256
+let wfs = Object.assign({}, WFDEF), floorS = null, wfTimer = null;
+try { Object.assign(wfs, JSON.parse(localStorage.getItem('wfset') || '{}')); } catch (e) {}
+function wfShow() {
+  $('#c-smooth').value = wfs.smooth; $('#c-contrast').value = wfs.contrast; $('#c-bright').value = wfs.bright;
+  $('#v-smooth').textContent = '×' + (1 << wfs.smooth); $('#v-contrast').textContent = wfs.contrast + ' dB';
+  $('#v-bright').textContent = (wfs.bright > 0 ? '+' : '') + wfs.bright + ' dB';
+}
+function wfSave(sendAvg) {
+  try { localStorage.setItem('wfset', JSON.stringify(wfs)); } catch (e) {}
+  wfShow();
+  if (sendAvg) {
+    clearTimeout(wfTimer);
+    wfTimer = setTimeout(() => fetch('/api/display', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ avg: 1 << wfs.smooth }) }).catch(() => {}), 150);
+  }
+}
+$('#c-smooth').oninput = e => { wfs.smooth = +e.target.value; wfSave(true); };
+$('#c-contrast').oninput = e => { wfs.contrast = +e.target.value; wfSave(false); };
+$('#c-bright').oninput = e => { wfs.bright = +e.target.value; wfSave(false); };
+$('#c-reset').onclick = () => { wfs = Object.assign({}, WFDEF); wfSave(true); };
+wfShow();
 
 // ---- colour map: dark -> blue -> teal -> yellow -> white
 const LUT = (() => {
@@ -290,13 +324,15 @@ function onSpec(ev) {
   }
   const seen = []; for (let x = 0; x < W; x++) if (age[x] < 1e8) seen.push(mem[x]);
   seen.sort((a, b) => a - b);
-  const floor = seen.length ? seen[Math.floor(seen.length * 0.4)] : 0;
+  const fl = seen.length ? seen[Math.floor(seen.length * 0.4)] : 0;
+  floorS = floorS === null ? fl : floorS * 0.9 + fl * 0.1;       // steady floor: no flicker from row to row
+  const floor = floorS;
   ctx.drawImage(wf, 0, 1);
   const img = ctx.createImageData(W, 1);
   for (let x = 0; x < W; x++) {
     let r = 16, g = 20, b = 30;
     if (age[x] < 1e8) {
-      const u = Math.max(0, Math.min(1, (mem[x] - floor + 16) / 78));   // 3 units = 1 dB
+      const u = Math.max(0, Math.min(1, (mem[x] - floor + wfs.bright * 3) / (wfs.contrast * 3)));   // 3 units = 1 dB
       const c = LUT[Math.round(u * 255)], fade = Math.max(0.3, 1 - age[x] / 120);
       r = c[0] * fade; g = c[1] * fade; b = c[2] * fade;
     }
@@ -525,7 +561,8 @@ $('#l-go').onclick = async () => {
 
 // ---- event stream
 function snapshot(ev) {
-  cfg = ev.cfg; $('#ver').textContent = cfg.version ? 'v' + cfg.version : ''; $('#src').textContent = ev.source;
+  cfg = ev.cfg; wfSave(true);               // the scanner takes this page's smoothing (it forgets it on restart)
+  $('#ver').textContent = cfg.version ? 'v' + cfg.version : ''; $('#src').textContent = ev.source;
   if (!ev.softlora) {
     const b = $('#b-soft'); b.style.display = 'block';
     b.textContent = 'softlora is not importable here, so detections are not decoded. Install it with: pip install softlora  (' + ev.softlora_err + ')';

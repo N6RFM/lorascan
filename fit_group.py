@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Fit one group of CRC-ok frames (a frequency range and a time window) against every object in an elements file
 and print the best matches, plus where each 2026-257 satellite ranks.
 
