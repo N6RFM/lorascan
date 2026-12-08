@@ -48,6 +48,7 @@
     <div class="pad">
       <div class="row">
         <input type="text" id="id" placeholder="NORAD number or SatNOGS ID" autocomplete="off">
+        <input type="text" id="fmhz" placeholder="MHz (optional)" autocomplete="off" style="width:110px" title="the satellite's channel, for example 436.55">
         <button id="add">Add</button>
         <button id="fam" title="Add every 2026-257 object found in the orbital elements">Add the 2026-257 family</button>
         <button id="clear" title="Remove every satellite from the list">Remove all</button>
@@ -170,7 +171,13 @@ function draw(r) {
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.d !== undefined) { for (const k of t.dataset.d.split(',')) await post('decide', {key:k, who:t.value}); load(); }
-  else if (t.dataset.f !== undefined) { await post('freq', {norad:t.dataset.f, f_mhz:t.value}); load(); }
+  else if (t.dataset.f !== undefined) {
+    const r = await post('freq', {norad:t.dataset.f, f_mhz:t.value});
+    const who = (t.closest('.chip').firstChild.textContent || '').trim() || ('NORAD ' + t.dataset.f);
+    $('#addmsg').innerHTML = !r.ok ? `<span class="err">${esc(who)}: ${esc(r.error)}</span>`
+      : `<span class="ok">${esc(who)} (NORAD ${esc(t.dataset.f)}): ${r.f_mhz ? 'channel set to ' + r.f_mhz + ' MHz' : 'channel cleared (no channel set)'}</span>`;
+    load();
+  }
   else if (t.id === 'hours') load();
   else if (t.id === 'rotor') { await post('rotor', {on:t.checked}); load(); }
   else if (t.id === 'minel') { await post('minel', {min_el:t.value}); load(); }
@@ -198,10 +205,25 @@ document.addEventListener('click', async e => {
     b.disabled = false; load();
   }
   else if (b.id === 'add') {
-    $('#addmsg').textContent = 'looking up…';
-    const r = await post('add', {id:$('#id').value});
-    $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${esc(r.found.name || r.found.norad)}${r.found.freqs_mhz.length > 1 ? ' (SatNOGS lists ' + r.found.freqs_mhz.join(', ') + ' MHz: type the channel)' : ''}</span>` : `<span class="err">${esc(r.error)}</span>`;
-    if (r.ok) { $('#id').value = ''; }
+    const tok = $('#id').value.trim(), fv = $('#fmhz').value.trim(), msg = $('#addmsg');
+    const bad = t => { msg.innerHTML = `<span class="err">${esc(t)}</span>`; };
+    if (!tok) return bad('Type a NORAD number (digits, like 67272) or a SatNOGS ID (like EVPS-1234-5678-9012-3456).');
+    if (/^\d+\.\d+$/.test(tok)) return bad(tok + ' is a frequency (MHz), not an identifier. Put the NORAD number or SatNOGS ID in the first box and the frequency in the MHz box.');
+    if (!/^\d+$/.test(tok) && !/^[A-Za-z]+-[\w-]+$/.test(tok)) return bad('"' + tok + '" is neither a NORAD number (digits only) nor a SatNOGS ID (letters, then dashes and digits).');
+    if (fv && !(parseFloat(fv) >= 100 && /^\d+(\.\d+)?$/.test(fv))) return bad('"' + fv + '" is not a frequency in MHz, for example 436.55.');
+    msg.textContent = (/^\d+$/.test(tok) ? 'looking up NORAD ' : 'looking up SatNOGS ID ') + tok + '…';
+    const r = await post('add', {id:tok, f_mhz:fv});
+    if (!r.ok) { bad(r.error); }
+    else {
+      const f = r.found, who = f.name || ('NORAD ' + f.norad);
+      const ids = (f.kind === 'norad' ? `NORAD ${f.norad}` : `SatNOGS ID ${f.satnogs_id || tok}, NORAD ${f.norad}`)
+        + (f.kind === 'norad' && f.satnogs_id ? `, SatNOGS ID ${f.satnogs_id}` : '');
+      const ch = f.f_mhz ? `channel ${f.f_mhz} MHz${f.f_from === 'satnogs' ? ' (from SatNOGS)' : ''}` : 'no channel set (optional: the scanner already covers the band)';
+      const nm = !f.name ? '' : (f.name_from === 'elements' ? '; name from your orbital elements' : '');
+      const more = f.freqs_mhz.length > 1 && !f.f_mhz ? `; SatNOGS lists ${f.freqs_mhz.join(', ')} MHz: type the one you want` : '';
+      msg.innerHTML = `<span class="ok">Added ${esc(who)}: ${esc(ids)}, ${esc(ch)}${esc(nm)}${esc(more)}</span>`;
+      $('#id').value = ''; $('#fmhz').value = '';
+    }
     load();
   }
 });

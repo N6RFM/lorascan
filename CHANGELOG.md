@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Investigations: the add box now says what it understood: whether you gave a NORAD number or a SatNOGS ID, which satellite that is (and where the name came from), and the channel in MHz that was set (from the new MHz box, from SatNOGS, or none). A frequency typed into the ID box is explained instead of searched, a bad MHz value is refused, and changing a channel on a chip is acknowledged the same way.
+- Investigations: a target the SatNOGS DB does not know (a new object) now shows its name from the orbital elements (for example 2025-313AA) instead of the bare NORAD number.
 - **Fix: identification named KOSAR's frames as a Starlink.** A pass whose frames carry a layout only one satellite sends (KOSAR 1.5's `TINYGS` text) now keeps that name when the Doppler winner is a constellation that cannot transmit LoRa; the Doppler fit to it is a coincidence, and the summary says so.
 
 ## 0.7.1 (2026-12-08)
