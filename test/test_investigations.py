@@ -244,6 +244,11 @@ assert call("/api/investigate/freq", dict(norad=70001, f_mhz="436.9"))["f_mhz"] 
 assert not call("/api/investigate/freq", dict(norad=70001, f_mhz="x"))["ok"]
 assert call("/api/investigate/freq", dict(norad=70001, f_mhz=""))["f_mhz"] is None
 assert call("/api/investigate/freq", dict(norad=70001, f_mhz="436.905"))["ok"]
+call("/api/investigate/rotor", dict(on=True))
+bm = call("/api/beam")
+assert bm["ok"] and bm["on"] is True and set(("available", "err", "action", "why", "rotor")) <= set(bm), bm
+call("/api/investigate/rotor", dict(on=False))
+assert call("/api/beam")["on"] is False
 r = call("/api/investigate?hours=72")
 assert r["ok"] and r["targets"][0]["norad"] == 70001 and r["targets"][0]["f_mhz"] == 436.905, r
 assert r["targets"][0]["name"] == "OBJECT F", r["targets"]       # SatNOGS may not know the object: the elements file's name is shown, not the bare NORAD

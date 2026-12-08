@@ -144,6 +144,8 @@ def make_handler(engine, ident):
             if path == "/investigate":
                 with open(os.path.join(HERE, "static", "investigate.html"), "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
+            if path == "/api/beam":
+                return self._send(200, json.dumps(beam_json(engine, ident)))
             if path == "/api/investigate":
                 from urllib.parse import parse_qs, urlparse
                 q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
@@ -734,6 +736,14 @@ def investigations(engine, ident):
     return _INV["o"]
 
 
+def beam_json(engine, ident):
+    """Is the scanner steering the beam?  Small and quick (no pass prediction): the scanner page polls it."""
+    o = investigations(engine, ident)
+    ex = o["ex"]
+    return dict(ok=True, available=ex.rotor is not None, err=o["rotor_err"], on=bool(o["store"].rotor_on(bool(ident.get("rotor")))),
+                action=ex.state.get("action", ""), why=ex.state.get("why", ""), rotor=ex.state.get("rotor", ""))
+
+
 def handover_test(engine, ident):
     """Pretend a groundtrack pass has started: release the radio, check that another program could open it, take it back."""
     import subprocess
@@ -806,4 +816,8 @@ def serve(engine, ident, host="0.0.0.0", port=8080):
     srv.daemon_threads = True
     t = threading.Thread(target=srv.serve_forever, daemon=True, name="http")
     t.start()
+    try:
+        investigations(engine, ident)               # start the radio/beam controller now, not when somebody first opens its page
+    except Exception as e:                          # noqa: BLE001
+        print("investigations controller not started: %s: %s" % (type(e).__name__, e), file=sys.stderr, flush=True)
     return srv

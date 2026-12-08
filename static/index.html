@@ -102,6 +102,7 @@
   <span class="pill" id="p-drop"><b>—</b><span>dropped</span></span>
   <span class="pill" id="p-det"><b>0</b><span>detections</span></span>
   <span class="pill" id="p-dec"><b>0</b><span>decoded</span></span>
+  <a class="pill" href="/investigate" id="p-beam" style="display:none;text-decoration:none" title="Whether the scanner is steering the antenna rotor. Click to change it on the Investigations page."><b>—</b><span></span></a>
   <a class="btn" href="/investigate" id="p-inv" title="Pick satellites to investigate, see their passes, and sort out who gets the radio">Investigations</a>
   <span class="dim mono" id="src" style="margin-left:auto"></span>
 </header>
@@ -422,6 +423,23 @@ function showDetail(d) {
 function pill(id, text, cls) {
   const el = $(id); el.querySelector('b').textContent = text; el.className = 'pill ' + (cls || '');
 }
+// ---- beam control: say plainly when the scanner is steering the rotor (and when it is not)
+async function beamPoll() {
+  const el = $('#p-beam');
+  try {
+    const j = await (await fetch('/api/beam')).json();
+    if (!j.available && !j.err) { el.style.display = 'none'; return; }          // no groundtrack: no rotor to steer
+    el.style.display = '';
+    const sub = el.querySelector('span');
+    if (!j.available) { pill('#p-beam', 'BEAM: rotor unavailable', 'bad'); sub.textContent = j.err; }
+    else if (j.on) {
+      pill('#p-beam', 'BEAM control ON', 'ok');
+      sub.textContent = j.rotor || (j.action === 'yield' ? 'groundtrack has the pass' : j.action === 'scan' ? 'following a pass' : 'waiting for a pass');
+    } else { pill('#p-beam', 'BEAM control off', ''); sub.textContent = 'click to turn on'; }
+  } catch (e) { /* the scanner page keeps working without it */ }
+}
+beamPoll(); setInterval(beamPoll, 5000);
+
 function onStatus(s) {
   st = s;
   const idx = s.idx + 1, n = s.slices.length;

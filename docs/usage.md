@@ -52,6 +52,15 @@ pass: it competes for CPU and the scanner will drop samples.
 Waterfall of the current slice, a table of detections (time, frequency, SF/BW, SNR, decode state, payload, a "who"
 hint), slice status, and the load pill.
 
+When the scanner is set up with groundtrack, a **BEAM control ON** pill in the header says it is steering the antenna rotor
+(with what it is doing: following a pass, waiting for one, or "groundtrack has the pass"); **BEAM control off** means it will
+not move the rotor, and clicking either takes you to the Investigations page to change it.
+
+The page is only a window: closing it does not stop the scanner, the detection log or the radio/beam controller, which start
+with the scanner. When you open it again it shows the last 300 detections and carries on live; the waterfall picture starts
+empty (the log has everything). The page costs the scanner almost nothing, so closing it does not lower the CPU load pill,
+which is the decoder keeping up with the radio.
+
 Three sliders under the waterfall change how it looks (they are display only; detection never reads the waterfall):
 **Smooth** is how many short spectra are averaged into each row (×1 is raw and very noisy, ×16 is the default and ripples by about
 1 dB like an ordinary SDR waterfall, ×256 is nearly flat), **Contrast** is how many dB the colours cover, and **Brightness**
