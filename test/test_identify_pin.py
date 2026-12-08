@@ -104,6 +104,19 @@ rp = [mk([R(67264, 17.0), R(1, 900.0)], [K, K], grade="probable")]
 I.annotate(rp, None, TG())
 assert rp[0]["grade"] == "identified", rp[0]
 
+# KOSAR's TINYGS frames with a Starlink as the Doppler winner (STARLINK-30806 fitted 34 Hz): the layout wins, and says why
+rk = [mk([dict(R(58180, 34.0), name="STARLINK-30806"), R(67264, 900.0)], [K, K], grade="probable"),
+      mk([dict(R(58180, 34.0), name="STARLINK-30806"), R(67264, 900.0)], ["00027ec03e00"], grade="probable"),     # other layout: unchanged
+      mk([dict(R(58180, 34.0), name="STARLINK-30806")], [K, K], grade="probable")]                              # KOSAR not among the rows
+I.annotate(rk, None, TG2())
+assert rk[0]["grade"] == "dbresolved" and rk[0]["best"] == 1 and "coincidence" in rk[0]["why"] and rk[0]["alts"] == [67264], rk[0]
+assert rk[1]["grade"] == "unlisted" and rk[2]["grade"] == "unlisted", (rk[1]["grade"], rk[2]["grade"])
+rk[0]["t0"] = rk[0]["t1"] = datetime(2026, 12, 8, 3, 34, tzinfo=timezone.utc)
+txt = I.summarize([rk[0]], 14, 100, checked=("SatNOGS DB",))
+sec = txt.split("RESOLVED FROM CLOSE CALLS")[1].split("WORTH A LOOK")[0]
+assert "OBJ-67264" in sec and "coincidence" in sec and "STARLINK-30806" in sec, txt
+assert "STARLINK-30806" not in txt.split("PROBABLE, NOT LISTED")[1].split("RESOLVED FROM CLOSE CALLS")[0], txt
+
 # two satellites on one channel: both fit -> "one of"; only one fits -> that one; none fits -> unchanged
 def mk2(a, b):
     r = mk([R(1, 4.0), R(57191, a), R(101395, b)], ["00"])
