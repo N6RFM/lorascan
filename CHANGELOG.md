@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `fit_group.py --dt SECONDS` and `identify.best_offset`: also fit an along-track time offset, for elements that are a few seconds off. `docs/cheatsheet.md` added.
 - **Fix: the radio/beam controller now starts with the scanner.** It used to start only when the Investigations page was first opened, so after a restart nothing yielded the radio to groundtrack or steered the rotor until someone visited that page.
 - The scanner page shows a **BEAM control ON / off** pill (with what the controller is doing) when a groundtrack checkout is configured; new `/api/beam`.
 - Investigations: each chip now reads `name  NORAD n  [channel] MHz`, or `SatNOGS ID ...` when that is how you added it, so a number is never mistaken for a frequency; a target with no name shows "unnamed".
