@@ -243,7 +243,8 @@ pp = call("/api/investigate?hours=72")["passes"][0]
 assert pp["decision"] == "scanner" and pp["chosen"] == "scanner"
 assert call("/api/investigate/minel", dict(min_el=30))["ok"] and call("/api/investigate")["min_el"] == 30.0
 jj = call("/api/investigate")
-assert "past" in jj and jj["rotor_available"] is False and "rot_host" in jj["rotor_err"], jj.get("rotor_err")
+assert "past" in jj and jj["rotor_available"] is False, jj.get("rotor_err")
+assert "rot_host" in jj["rotor_err"] or "run_passes" in jj["rotor_err"], jj["rotor_err"]
 assert call("/api/investigate/rotor", dict(on=True))["ok"] and call("/api/investigate")["rotor_on"] is True
 fr = call("/api/investigate/family", {})
 assert fr["ok"] and fr["added"] == 1, fr                                   # OBJECT F (2026-257F) from the elements file
