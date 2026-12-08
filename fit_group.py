@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Fit one group of CRC-ok frames (a frequency range and a time window) against every object in an elements file
+and print the best matches, plus where each 2026-257 satellite ranks.
+
+  python fit_group.py --detections detections.jsonl --elements active.json --lat 41.68 --lon -71.27 --alt 20 \
+      --mhz 436.50 436.60 --utc 03:49:00 03:56:00
+"""
+import argparse
+import json
+
+import numpy as np
+from skyfield.api import load, wgs84
+
+import identify
+from retune_scheduler import load_elements
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--detections", default="detections.jsonl")
+    ap.add_argument("--elements", default="active.json")
+    ap.add_argument("--lat", type=float, required=True)
+    ap.add_argument("--lon", type=float, required=True)
+    ap.add_argument("--alt", type=float, default=0.0)
+    ap.add_argument("--mhz", type=float, nargs=2, required=True, metavar=("LO", "HI"))
+    ap.add_argument("--utc", nargs=2, required=True, metavar=("START", "END"), help="HH:MM:SS, UTC")
+    ap.add_argument("--family", default="2026-257", help="OBJECT_ID prefix to rank separately")
+    ap.add_argument("--top", type=int, default=8)
+    a = ap.parse_args(argv)
+
+    ts = load.timescale()
+    obs = wgs84.latlon(a.lat, a.lon, a.alt)
+    g = []
+    with open(a.detections) as fh:
+        for line in fh:
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            d["_t"] = identify.parse_time(d["t"])
+            if (a.mhz[0] * 1e6 <= d["f_hz"] <= a.mhz[1] * 1e6 and a.utc[0] <= d["t"][11:19] <= a.utc[1]
+                    and d.get("crc_ok")):
+                g.append(d)
+    g.sort(key=lambda d: d["_t"])
+    print(len(g), "CRC-ok frames:", [(d["t"][11:19], round(d["f_hz"] / 1e3, 1)) for d in g])
+    if len(g) < 3:
+        print("need at least 3 frames to fit")
+        return 1
+    els = load_elements(a.elements, ts)
+    try:
+        with open(a.elements) as fh:
+            raw = {int(r["NORAD_CAT_ID"]): r for r in json.load(fh)}
+    except Exception:                                            # noqa: BLE001  (TLE or CSV elements: no OBJECT_ID)
+        raw = {}
+    tt = ts.from_datetimes([d["_t"] for d in g])
+    f = np.array([d["f_hz"] for d in g], dtype=float)
+    out = []
+    for n, sat in els.items():
+        try:
+            r = identify.fit_candidate(sat, obs, ts, tt, f)
+        except Exception:                                        # noqa: BLE001
+            continue
+        r.update(norad=n, name=getattr(sat, "name", "") or str(n), oid=str(raw.get(n, {}).get("OBJECT_ID", "")))
+        out.append(r)
+    out.sort(key=lambda r: r["rms"])
+    print("best %d of %d objects:" % (a.top, len(out)))
+    for i, r in enumerate(out[:a.top]):
+        print("%3d %-22s %6d  rms %6.0f Hz  carrier %.4f MHz  el %3.0f-%3.0f" % (
+            i + 1, r["name"][:22], r["norad"], r["rms"], r["A"] / 1e6, r["min_el"], r["max_el"]))
+    print("%s family:" % a.family)
+    n = 0
+    for i, r in enumerate(out):
+        if r["oid"].startswith(a.family):
+            n += 1
+            print("%4d %-22s %6d  rms %7.0f Hz  carrier %.4f MHz  el %3.0f-%3.0f" % (
+                i + 1, r["name"][:22], r["norad"], r["rms"], r["A"] / 1e6, r["min_el"], r["max_el"]))
+    if not n:
+        print("  none in the elements file")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
