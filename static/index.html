@@ -535,6 +535,7 @@ function onStatus(s) {
     if (el && el.level !== 'ok') { b.style.display = 'block'; b.textContent = el.text;
       b.className = 'banner' + (el.level === 'stale' ? ' err' : ''); } else b.style.display = 'none'; }
   if (s.error) { $('#b-err').style.display = 'block'; $('#b-err').textContent = s.error; }
+  else $('#b-err').style.display = 'none';                  // the scanner cleared it (e.g. the radio reopened): so does the page
   const box = $('#slices'); const total = s.slices.reduce((a, x) => a + x.obs_s, 0) || 1;
   box.innerHTML = s.slices.map((x, i) => `
     <div class="slice ${i === s.idx ? 'active' : ''}">
