@@ -147,10 +147,17 @@ def try_drift(y, sf, bw, f_est, fs, opts, tried):
     return None, None
 
 
-def try_ppm(y, sf, bw, f_est, opts, tried, ldro=False):
+PPM_BUDGET_S = 6.0          # the clock grid gives up after this long on one frame (it took 46 s on a hopeless one)
+
+
+def try_ppm(y, sf, bw, f_est, opts, tried, ldro=False, budget_s=None):
     """The header decoded but the CRC failed: retry with small clock corrections.  A frame counts only if the CRC is
     then valid.  Returns (best, ppm) or (None, None)."""
+    t_end = time.time() + (PPM_BUDGET_S if budget_s is None else budget_s)
     for ppm in PPM_GRID:
+        if time.time() > t_end:
+            tried.append("clock grid: out of time")
+            return None, None
         try:
             z = retime(y, ppm)
         except Exception:                                   # noqa: BLE001
@@ -162,7 +169,7 @@ def try_ppm(y, sf, bw, f_est, opts, tried, ldro=False):
                 if best is not None and best[0].crc_valid:
                     break
         else:
-            best, _ = _try(z, sf, bw, f_est, opts, [("xhonneux", 8, "hard"), ("gr-lora-sdr", 8, "hard")], [], None)
+            best, _ = _try(z, sf, bw, f_est, opts, [("xhonneux", 8, "hard")], [], None)
         if best is not None and best[0].crc_valid:
             tried.append(f"{ppm:+d} ppm{', LDRO' if ldro else ''}: CRC ok")
             return best, ppm
@@ -222,11 +229,13 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
             if b3 is not None and best is None:
                 best, used = b3, (sf, bw)
     if best is not None and not best[0].crc_valid and used == (sf, bw) and opts.get("ppm", True):
-        b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"])      # header fine, CRC bad: a clock a little off?
-        if b4 is None and opts.get("drift", True):
+        b4, ppm = None, None                                          # header fine, CRC bad: drift, then a clock a little off?
+        if opts.get("drift", True):
             b4, rate = try_drift(y, sf, bw, f_est, 2.0 * bw, opts, out["tried"])
             if b4 is not None:
                 out["drift_hz_s"] = rate
+        if b4 is None:
+            b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"])
         if b4 is None and opts.get("ldro", True):
             b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"], ldro=True)
             if b4 is not None:

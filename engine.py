@@ -541,6 +541,8 @@ class Engine:
                 if res.get("ppm"):
                     d["note"] = "CRC ok after a %+d ppm clock correction%s (transmitter clock off)" % (
                         res["ppm"], " with LDRO on" if res.get("ldro") else "")
+                if res.get("drift_hz_s"):
+                    d["note"] = "CRC ok after removing a %+d Hz/s carrier drift (Doppler rate)" % res["drift_hz_s"]
                 d["state"] = "decoded" if res["crc_ok"] else "crc_bad"
                 self.stats["n_dec"] += 1
                 self.stats["n_crc"] += 1 if res["crc_ok"] else 0
