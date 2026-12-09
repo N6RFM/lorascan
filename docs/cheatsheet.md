@@ -11,6 +11,7 @@ cd ~/lorascan && git commit --no-edit 2>/dev/null; B=$(ls -t ~/Downloads/lorasca
 ```
 pkill -f "scan.py --radio soapy"; sleep 3; cd ~/lorascan && nohup .venv/bin/python -u scan.py --radio soapy --soapy-args "driver=airspy,serial=466c64c8323184c7,soapy=0" --fs 2.5 --gain 21 --band 435 437 --elements active.json --lat 41.68 --lon -71.27 --alt 20 --callsign N6RFM --save-iq iq --groundtrack ~/Desktop/groundtrack --groundtrack-stations BEAM --rotor >> scan.out 2>> scan.err < /dev/null &
 ```
+Add `--park 270 45` (Bristol) or `--park 5 45` (Texas, with `--groundtrack`) to park the antenna after passes.
 The header should then show **BEAM control ON**. Investigations page: Test rotor, Test radio handover.
 
 ## Look at what happened
