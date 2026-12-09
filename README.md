@@ -22,6 +22,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Choosing the radio](docs/radios.md) | Airspy through a spyserver, native Airspy R2 / Mini, SoapySDR |
 | [Using the scanner](docs/usage.md) | everyday commands, sweeping versus sitting on one channel, the web UI |
 | [Investigations](docs/investigation.md) | pick satellites to investigate, see their passes, share the radio and the rotor with groundtrack |
+| [Open questions](docs/open-questions.md) | where the 2026-257 identification stands, and what would settle each open item |
 | [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, and the stale-elements warning |
 | [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, PROVES spacecraft IDs |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
