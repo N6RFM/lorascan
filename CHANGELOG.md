@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3 (2026-12-08)
 
 - The live hint for 436.350 MHz now reads `TinyGS Surve-260213 (= 2026-257D?)`: same channel, modem settings and frame layout as 257D's decoded frames, and no NORAD number behind TinyGS's name.
 - Hide / Show buttons on the Band map (waterfall and its sliders) and on the Detections over time plot; remembered per browser.
