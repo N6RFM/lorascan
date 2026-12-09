@@ -61,6 +61,8 @@ with the scanner. When you open it again it shows the last 300 detections and ca
 empty (the log has everything). The page costs the scanner almost nothing, so closing it does not lower the CPU load pill,
 which is the decoder keeping up with the radio.
 
+Under the band map, **Detections over time** plots every detection in the table as a dot at its time (x, UTC) and frequency (y), coloured by spreading factor, hollow when the CRC was bad. A pass shows as a short curved streak, a beacon as a row of dots, and a quiet band as an empty plot, so it tells at a glance that the radio is hearing things. Buttons choose the last 15 min, 1 h, 6 h or 24 h (it plots what the table holds: the last 300 live detections, or what **Load from log** brought back); **Fit frequency** zooms the axis to where the dots are; click a dot to open that detection. A LoRa burst at a few dB SNR does not show in the waterfall itself, which is why this plot exists.
+
 Three sliders under the waterfall change how it looks (they are display only; detection never reads the waterfall):
 **Smooth** is how many short spectra are averaged into each row (×1 is raw and very noisy, ×16 is the default and ripples by about
 1 dB like an ordinary SDR waterfall, ×256 is nearly flat), **Contrast** is how many dB the colours cover, and **Brightness**
