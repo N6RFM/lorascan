@@ -114,12 +114,12 @@
 <main>
   <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
     <section>
-      <h2><span>Band map</span><span class="dim mono" id="clock"></span></h2>
-      <div id="wfwrap">
+      <h2><span>Band map</span><span><span class="dim mono" id="clock"></span> <span class="tools"><button class="fold" data-t="wf">Hide</button></span></span></h2>
+      <div id="wfwrap" class="foldable" data-f="wf">
         <canvas id="axis" width="1000" height="42"></canvas>
         <canvas id="wf" width="1000" height="300"></canvas>
       </div>
-      <div class="wfctl">
+      <div class="wfctl foldable" data-f="wf">
         <label title="How many short spectra are averaged into each row. Low = noisy like a normal SDR waterfall, high = smooth">Smooth <input type="range" id="c-smooth" min="0" max="8" step="1"><b id="v-smooth"></b></label>
         <label title="How many dB the colours cover">Contrast <input type="range" id="c-contrast" min="8" max="60" step="1"><b id="v-contrast"></b></label>
         <label title="Shifts the noise floor up or down in the colours">Brightness <input type="range" id="c-bright" min="-10" max="25" step="1"><b id="v-bright"></b></label>
@@ -139,8 +139,9 @@
         <span class="tools">
           <button class="tl-w" data-m="15">15 min</button><button class="tl-w" data-m="60">1 h</button><button class="tl-w" data-m="360">6 h</button><button class="tl-w" data-m="1440">24 h</button>
           <button id="tl-fit" title="Zoom the frequency axis to where detections are, instead of the whole band">Fit frequency</button>
+          <button class="fold" data-t="tl">Hide</button>
         </span></h2>
-      <div class="pad" style="padding-top:6px;padding-bottom:8px"><canvas id="tl" width="1000" height="190" style="width:100%;height:190px;display:block"></canvas></div>
+      <div class="pad foldable" data-f="tl" style="padding-top:6px;padding-bottom:8px"><canvas id="tl" width="1000" height="190" style="width:100%;height:190px;display:block"></canvas></div>
     </section>
 
     <section>
@@ -459,7 +460,21 @@ tl.onclick = e => {                                       // click a dot to open
   (tl._pts || []).forEach(p => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = p[2]; } });
   if (best !== null) select(best);
 };
-setInterval(tlDraw, 15000);                               // the time axis moves even when nothing arrives
+
+// ---- fold the band map (waterfall) and the detections plot away; remembered per browser
+const foldState = (() => { try { return JSON.parse(localStorage.getItem('folds') || '{}'); } catch (e) { return {}; } })();
+function applyFolds() {
+  document.querySelectorAll('.foldable').forEach(el => { el.style.display = foldState[el.dataset.f] ? 'none' : ''; });
+  document.querySelectorAll('.fold').forEach(b => { b.textContent = foldState[b.dataset.t] ? 'Show' : 'Hide'; });
+  if (!foldState.tl) tlSoon();
+}
+document.querySelectorAll('.fold').forEach(b => b.onclick = () => {
+  foldState[b.dataset.t] = !foldState[b.dataset.t];
+  try { localStorage.setItem('folds', JSON.stringify(foldState)); } catch (e) {}
+  applyFolds();
+});
+setInterval(tlDraw, 15000);
+applyFolds();                               // the time axis moves even when nothing arrives
 
 function updCount() {
   const nbad = [...dets.values()].filter(x => BADSTATES.includes(x.state)).length;
