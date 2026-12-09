@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """The live decoder retries a header-OK / CRC-bad frame with a few steady Doppler rates removed."""
 import os
 import sys
