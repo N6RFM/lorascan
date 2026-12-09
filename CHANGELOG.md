@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The live hint for 436.350 MHz now reads `TinyGS Surve-260213 (= 2026-257D?)`: same channel, modem settings and frame layout as 257D's decoded frames, and no NORAD number behind TinyGS's name.
 - Hide / Show buttons on the Band map (waterfall and its sliders) and on the Detections over time plot; remembered per browser.
 - **Detections over time** plot on the scanner page: every detection as a dot by time and frequency, coloured by SF (hollow = CRC bad), with 15 min / 1 h / 6 h / 24 h and Fit frequency; click a dot to open it.
 - **Park position for the antenna rotor.** After a pass (the scanner's or groundtrack's) the rotor goes once to a park az/el when nothing else is due. Set on the Investigations page (`Park at az / el`, Save, Park now) or start with `--park AZ EL`; blank turns it off.
