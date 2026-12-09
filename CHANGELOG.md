@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fix: the report's TIANQI section no longer warns "N CRC-ok frame(s) failed the Tianqi layout check" on logs with no Tianqi frames; the restart seeding fed it every CRC-ok frame of any channel, now only SF10 near 400.25 MHz.
+- Fix: the red error banner on the scanner page stayed up after the scanner had recovered (for example after a failed radio reopen that succeeded 5 s later); it now clears.
+
 ## 0.7.3 (2026-12-08)
 
 - The live hint for 436.350 MHz now reads `TinyGS Surve-260213 (= 2026-257D?)`: same channel, modem settings and frame layout as 257D's decoded frames, and no NORAD number behind TinyGS's name.

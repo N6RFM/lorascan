@@ -55,3 +55,9 @@ lab = classify.quick_label(dict(f_hz=400.2718e6, sf=10, bw=125000, crc_ok=True, 
 assert lab == "TIANQI-18", lab
 assert any("byte 7 = 18" in l and "confirmed" in l for l in t.report_lines())
 print("tianqi OK")
+
+# seeding from a log that holds no Tianqi frames leaves the tracker empty (no false "layout check failed" warning in the report)
+_T = T.Tianqi()
+_T.seed([dict(t="2026-12-09T03:43:46.696Z", crc_ok=True, sf=8, f_hz=436.3596e6, payload_hex="4d00810cffff0000510039000e513530" + "00" * 114)])
+assert _T.suspect == 0 and not _T.report_lines(), (_T.suspect, _T.report_lines())
+print("Tianqi seed ignores other channels OK")
