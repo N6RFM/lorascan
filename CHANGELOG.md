@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.2 (2026-12-08)
 
 - `fit_group.py --dt SECONDS` and `identify.best_offset`: also fit an along-track time offset, for elements that are a few seconds off. `docs/cheatsheet.md` added.
 - **Fix: the radio/beam controller now starts with the scanner.** It used to start only when the Investigations page was first opened, so after a restart nothing yielded the radio to groundtrack or steered the rotor until someone visited that page.
