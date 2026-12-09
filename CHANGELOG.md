@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The rotor controller writes a `rotor:` line to scan.err each time it points at a pass, starts tracking, or parks, so what the antenna did overnight can be read back.
 - Fix: the report's TIANQI section no longer warns "N CRC-ok frame(s) failed the Tianqi layout check" on logs with no Tianqi frames; the restart seeding fed it every CRC-ok frame of any channel, now only SF10 near 400.25 MHz.
 - Fix: the red error banner on the scanner page stayed up after the scanner had recovered (for example after a failed radio reopen that succeeded 5 s later); it now clears.
 
