@@ -6,6 +6,7 @@
     .venv/bin/python tools/iqrescue.py iq/*SF10*.npy            # chosen snippets
     .venv/bin/python tools/iqrescue.py iq/ --mhz 400.2 400.32     # every snippet in a folder, by carrier
     .venv/bin/python tools/iqrescue.py iq/ --quick --out rescued.jsonl
+    .venv/bin/python tools/iqrescue.py iq/ --mhz 436.3 436.4 --drift   # also try removing a steady Doppler rate
 
 Long LoRa packets (SF10 and up) are sensitive to a transmitter whose crystal is a little off: its symbol clock drifts
 against ours during the packet and the last symbols come out wrong (a CRC-bad frame whose first bytes look right, and
@@ -58,6 +59,18 @@ def shift(y, hz, fs):
     return (y * np.exp(2j * np.pi * hz * np.arange(len(y)) / fs)).astype(np.complex64)
 
 
+DRIFT_HZ_S = [0, 50, -50, 100, -100, 150, -150, 200, -200, 300, -300]
+
+
+def deramp(y, rate, fs):
+    """Remove a steady carrier drift of `rate` Hz per second (the Doppler rate of a satellite near overhead, up to about
+    150 Hz/s at 436 MHz): multiply by exp(-j pi rate t^2).  The constant frequency offset it leaves is found by the decoder."""
+    if not rate:
+        return y
+    t = np.arange(len(y)) / fs
+    return (y * np.exp(-1j * np.pi * rate * t * t)).astype(np.complex64)
+
+
 def decode_once(z, sf, bw, f0, algs, ldro=False):
     tried = []
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -93,20 +106,22 @@ def file_time(path):
     return t.timestamp() + 0.5
 
 
-def rescue(path, quick, algs, verbose=False, ldro=False):
+def rescue(path, quick, algs, verbose=False, ldro=False, drift=False):
     meta = json.load(open(path[:-4] + ".json"))
     y = np.load(path).astype(np.complex64)
     fs, bw, sf, f0 = float(meta["fs"]), int(meta["bw"]), int(meta["sf"]), float(meta["f_est_hz"])
     binhz = bw / 2 ** sf
-    plan = [(p, 0.0) for p in PPM_QUICK]
+    plan = [(p, 0.0, 0.0) for p in PPM_QUICK]
     if not quick:
-        plan += [(p, b * binhz) for b in BINS[1:] for p in (0, 20, -20, 40, -40)]
+        plan += [(p, b * binhz, 0.0) for b in BINS[1:] for p in (0, 20, -20, 40, -40)]
+    if drift:                                             # a steady Doppler rate, alone and with a small clock error
+        plan += [(p, 0.0, d) for d in DRIFT_HZ_S[1:] for p in (0, 20, -20)]
     nbad, info = 0, None
-    for ppm, off in plan:
-        z = shift(retime(y, ppm), off, fs)
+    for ppm, off, dr in plan:
+        z = shift(deramp(retime(y, ppm), dr, fs), off, fs)
         best = decode_once(z, sf, bw, f0, algs, ldro)
         if verbose:
-            print(f"    {os.path.basename(path)} {ppm:+d} ppm {off:+.0f} Hz: {'CRC bad' if best else 'nothing'}")
+            print(f"    {os.path.basename(path)} {ppm:+d} ppm {off:+.0f} Hz {dr:+.0f} Hz/s: {'CRC bad' if best else 'nothing'}")
         if best is None:
             continue
         pk = best[0]
@@ -116,7 +131,7 @@ def rescue(path, quick, algs, verbose=False, ldro=False):
         if pk.crc_valid:
             fo = getattr(pk, "freq_offset_hz", None)
             f_hz = f0 + fo if fo is not None and abs(fo) < bw / 2 else f0
-            return dict(file=os.path.basename(path), f_hz=f_hz, t=file_time(path), sf=sf, bw=bw, ppm=ppm, off_hz=off,
+            return dict(file=os.path.basename(path), f_hz=f_hz, t=file_time(path), sf=sf, bw=bw, ppm=ppm, off_hz=off, drift_hz_s=dr,
                         snr=None if getattr(pk, "snr_est", None) is None else float(pk.snr_est), crc_ok=True,
                         state="decoded", note="LDRO on" if ldro else None,
                         payload_hex=bytes(np.asarray(pk.payload_bytes, dtype=np.uint8)).hex(),
@@ -135,6 +150,7 @@ def main():
     ap.add_argument("--verbose", action="store_true", help="print every attempt")
     ap.add_argument("--chase", action="store_true", help="also try soft (chase) decoding: slower, finds weaker frames")
     ap.add_argument("--ldro", action="store_true", help="decode with low data rate optimisation forced on (Tianqi SF10/125k)")
+    ap.add_argument("--drift", action="store_true", help="also try removing a steady Doppler rate (+-50 to +-300 Hz/s): a satellite near overhead drifts during the frame")
     ap.add_argument("--limit", type=int, help="only the first N snippets (a quick look)")
     ap.add_argument("--out", help="write the rescued frames to this .jsonl file")
     a = ap.parse_args()
@@ -159,7 +175,7 @@ def main():
           f"{' + chase' if a.chase else ''}")
     t0, got, ppms = time.time(), [], []
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-        futs = {ex.submit(rescue, p, a.quick, algs, a.verbose, a.ldro): p for p in keep}
+        futs = {ex.submit(rescue, p, a.quick, algs, a.verbose, a.ldro, a.drift): p for p in keep}
         for i, fu in enumerate(concurrent.futures.as_completed(futs), 1):
             r = fu.result()
             if r["ppm"] is None:
@@ -170,7 +186,8 @@ def main():
                 continue
             got.append(r); ppms.append(r["ppm"])
             print(f"[{i}/{len(keep)}] {r['file']}: {'CRC OK'}{' (LDRO)' if a.ldro else ''} at {r['ppm']:+d} ppm, {r['off_hz']:+.0f} Hz, "
-                  f"{len(r['payload_hex'])//2} bytes  {r['payload_hex'][:40]}")
+                  f"{len(r['payload_hex'])//2} bytes  {r['payload_hex'][:40]}"
+                  + (f"  [drift {r['drift_hz_s']:+.0f} Hz/s]" if r.get("drift_hz_s") else ""))
     print(f"\nrescued {len(got)} of {len(keep)} in {time.time()-t0:.0f} s")
     if got:
         c = Counter(ppms)
