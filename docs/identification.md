@@ -136,6 +136,7 @@ Ways to go further:
 - **Frame counters across channels.** 257D is on three channels. If the frame counter (`frame#`) and uptime continue from one channel to the next, it is one satellite with several transmitters; if they run separately, it is two satellites. `tools/satinfo.py 101391 --frames` lists the frames; compare `frame#`, `resets` and `up` by time.
 - **Counters as a fingerprint.** `frame#`, `resets` and `up` are per satellite and only grow: they tie frames from different passes and channels to one physical satellite without any orbit fit.
 - **Many frames from one high pass.** A pass above 50 deg with a fixed beam gives dozens of detections and a fit of a few Hz, which separates objects minutes apart in the same orbit. Plan it on the Passes page (257D 10:50 and 257F next passes).
+- **Fit any set of frames by hand:** `python3 fit_group.py --detections FILE --elements active.json --lat .. --lon .. --alt .. --mhz LO HI --utc START END` ranks every object for the frames in that window and ranks the 2026-257 family separately. `--dt SECONDS` also tries an along-track time offset (old elements), one extra free parameter: believe it only when the offset is small and the same on every pass.
 - **Single detections:** `tools/single.py` rules objects out for a lone frame.
 - **Wait for a name:** `tools/watch257.py` (after an Identify run) shows when active.json, TinyGS or SatNOGS name them.
 - **Ask:** the TinyGS and SatNOGS communities, with a fingerprint table (first byte, channel, counters, passes).
