@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `requirements.txt` lists `pyyaml`, which `--groundtrack` needs (without it the page showed `No module named 'yaml'`).
+
 ## 0.7.2 (2026-12-08)
 
 - `fit_group.py --dt SECONDS` and `identify.best_offset`: also fit an along-track time offset, for elements that are a few seconds off. `docs/cheatsheet.md` added.

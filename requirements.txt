@@ -4,3 +4,5 @@ softlora>=0.5.3        # third-party LoRa decoder by LibreCube / Hamza Hassan, M
 # only for the Identify step (identify.py / the Identify button):
 skyfield>=1.46
 sgp4>=2.22
+# only for sharing the radio/rotor with groundtrack (--groundtrack): groundtrack reads its settings from YAML files
+pyyaml>=6.0
