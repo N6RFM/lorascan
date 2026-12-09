@@ -46,7 +46,7 @@ assert json.loads(urllib.request.urlopen(req, timeout=10).read())["avg"] == 64 a
 assert e.snapshot()["cfg"]["wf_avg"] == 64
 page = urllib.request.urlopen(base + "/").read()
 assert b"c-smooth" in page and b"c-contrast" in page and b"c-bright" in page
-assert b"p-beam" in page
+assert b"p-beam" in page and b'id="tl"' in page
 assert "o" in webui._INV, "the radio/beam controller starts with the scanner, not with the first visit to the Investigations page"
 bj = json.loads(urllib.request.urlopen(base + "/api/beam", timeout=10).read())
 assert bj["ok"] and set(("available", "on", "err", "action", "why", "rotor")) <= set(bj) and bj["on"] is False and bj["available"] is False, bj

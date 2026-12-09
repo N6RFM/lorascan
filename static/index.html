@@ -78,6 +78,7 @@
   .pad { padding:10px 14px; }
   .tools { display:flex; gap:6px; flex-wrap:wrap; align-items:center; text-transform:none; letter-spacing:0; }
   .tools button { font-size:12px; padding:3px 9px; }
+  .tools button.on { border-color:var(--accent, #3fd8c6); color:var(--accent, #3fd8c6); }
   button.locked { background:#6b4a0f; border-color:#d9a21b; color:#ffe9b0; font-weight:600; }
   button.locked:hover { background:#7d5712; }
   button.danger { border-color:#7a2b2b; color:#f5b1b1; }
@@ -131,6 +132,15 @@
         <span>Each sweep slice paints its own stretch of the band; dimmed columns are stale (not watched right now).
           Hatched = skip list.</span>
       </div>
+    </section>
+
+    <section>
+      <h2><span>Detections over time <span class="dim" id="tl-n"></span></span>
+        <span class="tools">
+          <button class="tl-w" data-m="15">15 min</button><button class="tl-w" data-m="60">1 h</button><button class="tl-w" data-m="360">6 h</button><button class="tl-w" data-m="1440">24 h</button>
+          <button id="tl-fit" title="Zoom the frequency axis to where detections are, instead of the whole band">Fit frequency</button>
+        </span></h2>
+      <div class="pad" style="padding-top:6px;padding-bottom:8px"><canvas id="tl" width="1000" height="190" style="width:100%;height:190px;display:block"></canvas></div>
     </section>
 
     <section>
@@ -394,8 +404,63 @@ function upsert(d) {
     marked.add(d.id); if (!loadingSnapshot) mark(d);       // history loaded on a page refresh has no row to sit in
   }
   if (selected === d.id) showDetail(d);
-  updCount();
+  updCount(); tlSoon();
 }
+
+// ---- detections over time: each detection is a dot at its time (x) and frequency (y), coloured by spreading factor.
+// A pass shows as a short curved streak, a beacon as a row of dots; it tells at a glance that the radio is hearing things.
+const tl = $('#tl'), tctx = tl.getContext('2d');
+let tlMin = +(localStorage.getItem('tlmin') || 60), tlFit = false, tlTimer = null;
+function tlDraw() {
+  tlTimer = null;
+  if (!cfg) return;
+  const w = tl.width, h = tl.height, L = 52, R = 8, T = 6, B = 18;
+  tctx.fillStyle = '#07090d'; tctx.fillRect(0, 0, w, h);
+  const now = Date.now(), t0 = now - tlMin * 60000;
+  const pts = [];
+  dets.forEach(d => { const t = Date.parse(d.iso); if (t >= t0 && t <= now + 60000) pts.push([t, d]); });
+  let lo = cfg.band_lo, hi = cfg.band_hi;
+  if (tlFit && pts.length) {
+    lo = Math.min(...pts.map(p => p[1].f_hz)); hi = Math.max(...pts.map(p => p[1].f_hz));
+    const pad = Math.max((hi - lo) * 0.08, 5e3); lo -= pad; hi += pad;
+  }
+  const X = t => L + (t - t0) / (now - t0) * (w - L - R), Y = f => T + (1 - (f - lo) / (hi - lo)) * (h - T - B);
+  tctx.font = '11px ui-monospace, monospace'; tctx.textBaseline = 'middle';
+  const span = hi - lo, step = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6].find(s => span / s <= 6) || 1e6;
+  for (let f = Math.ceil(lo / step) * step; f <= hi; f += step) {
+    const y = Y(f); tctx.fillStyle = '#1a2230'; tctx.fillRect(L, y, w - L - R, 1);
+    tctx.fillStyle = '#8593a6'; tctx.textAlign = 'right'; tctx.fillText((f / 1e6).toFixed(step < 1e4 ? 3 : step < 1e5 ? 2 : 1), L - 5, y);
+  }
+  const tstep = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720].find(m => tlMin / m <= 8) || 720;
+  tctx.textAlign = 'center'; tctx.textBaseline = 'alphabetic';
+  for (let t = Math.ceil(t0 / (tstep * 60000)) * tstep * 60000; t <= now; t += tstep * 60000) {
+    const x = X(t), dt = new Date(t);
+    tctx.fillStyle = '#1a2230'; tctx.fillRect(x, T, 1, h - T - B);
+    tctx.fillStyle = '#8593a6'; tctx.fillText(pad2(dt.getUTCHours()) + ':' + pad2(dt.getUTCMinutes()), x, h - 4);
+  }
+  tl._pts = [];
+  pts.forEach(([t, d]) => {
+    const x = X(t), y = Y(d.f_hz), bad = BADSTATES.includes(d.state);
+    tctx.strokeStyle = SFCOL[d.sf] || '#fff'; tctx.fillStyle = SFCOL[d.sf] || '#fff'; tctx.lineWidth = 1.5;
+    tctx.beginPath(); tctx.arc(x, y, bad ? 2.5 : 3.2, 0, 7);
+    if (bad) tctx.stroke(); else tctx.fill();
+    tl._pts.push([x, y, d.id]);
+  });
+  $('#tl-n').textContent = pts.length + ' in the last ' + (tlMin >= 60 ? tlMin / 60 + ' h' : tlMin + ' min') + ' (UTC) \u00b7 ' + (lo / 1e6).toFixed(3) + '\u2013' + (hi / 1e6).toFixed(3) + ' MHz' + (pts.length ? '' : ' \u00b7 nothing heard yet');
+  document.querySelectorAll('.tl-w').forEach(b => b.classList.toggle('on', +b.dataset.m === tlMin));
+  $('#tl-fit').classList.toggle('on', tlFit);
+}
+function tlSoon() { if (!tlTimer) tlTimer = setTimeout(tlDraw, 400); }
+document.querySelectorAll('.tl-w').forEach(b => b.onclick = () => { tlMin = +b.dataset.m; try { localStorage.setItem('tlmin', tlMin); } catch (e) {} tlDraw(); });
+$('#tl-fit').onclick = () => { tlFit = !tlFit; tlDraw(); };
+tl.onclick = e => {                                       // click a dot to open that detection
+  const r = tl.getBoundingClientRect(), x = (e.clientX - r.left) * tl.width / r.width, y = (e.clientY - r.top) * tl.height / r.height;
+  let best = null, bd = 100;
+  (tl._pts || []).forEach(p => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = p[2]; } });
+  if (best !== null) select(best);
+};
+setInterval(tlDraw, 15000);                               // the time axis moves even when nothing arrives
+
 function updCount() {
   const nbad = [...dets.values()].filter(x => BADSTATES.includes(x.state)).length;
   $('#dcount').textContent = hideBad ? `${dets.size - nbad} shown, ${nbad} hidden` : `${dets.size} shown`;
@@ -533,7 +598,7 @@ $('#b-tsv').onclick = () => {
 $('#b-hidebad').onclick = () => { hideBad = !hideBad; applyHideBad(); };
 applyHideBad();
 $('#b-clearview').onclick = () => {
-  dets.clear(); $('#dets').innerHTML = ''; $('#dcount').textContent = ''; $('#detail-sec').style.display = 'none';
+  dets.clear(); $('#dets').innerHTML = ''; $('#dcount').textContent = ''; $('#detail-sec').style.display = 'none'; tlSoon();
   ctx.fillStyle = '#07090d'; ctx.fillRect(0, 0, W, H); toast('View cleared (log untouched)');
 };
 let armT = null;
@@ -569,7 +634,7 @@ $('#l-go').onclick = async () => {
   try {
     const r = await (await fetch(`/api/log/range?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&crc=${$('#l-crc').checked ? 1 : 0}`)).json();
     if (r.error) { m.textContent = r.error; return; }
-    dets.clear(); $('#dets').innerHTML = ''; closeDetail(); maxRows = Math.max(150, r.rows.length + 300);
+    dets.clear(); $('#dets').innerHTML = ''; closeDetail(); tlSoon(); maxRows = Math.max(150, r.rows.length + 300);
     loadingSnapshot = true; try { r.rows.forEach(upsert); } finally { loadingSnapshot = false; }
     m.textContent = `${r.rows.length} detection(s) loaded from the log` + (r.truncated ? ' (more than 3000: the newest are shown; narrow the time)' : '') + '. Blue edge = loaded from the log. Clear view empties the table.';
   } catch (e) { m.textContent = 'Failed: ' + e; }
@@ -579,7 +644,7 @@ $('#l-go').onclick = async () => {
 
 // ---- event stream
 function snapshot(ev) {
-  cfg = ev.cfg; wfSave(true);               // the scanner takes this page's smoothing (it forgets it on restart)
+  cfg = ev.cfg; tlSoon(); wfSave(true);               // the scanner takes this page's smoothing (it forgets it on restart)
   $('#ver').textContent = cfg.version ? 'v' + cfg.version : ''; $('#src').textContent = ev.source;
   if (!ev.softlora) {
     const b = $('#b-soft'); b.style.display = 'block';

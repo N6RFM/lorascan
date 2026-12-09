@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Detections over time** plot on the scanner page: every detection as a dot by time and frequency, coloured by SF (hollow = CRC bad), with 15 min / 1 h / 6 h / 24 h and Fit frequency; click a dot to open it.
 - **Park position for the antenna rotor.** After a pass (the scanner's or groundtrack's) the rotor goes once to a park az/el when nothing else is due. Set on the Investigations page (`Park at az / el`, Save, Park now) or start with `--park AZ EL`; blank turns it off.
 - `requirements.txt` lists `pyyaml`, which `--groundtrack` needs (without it the page showed `No module named 'yaml'`).
 
