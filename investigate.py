@@ -16,6 +16,7 @@ import json
 import os
 import re
 import socket
+import sys
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -437,6 +438,11 @@ class GroundtrackRotor:
 
 
 # ---------------------------------------------------------------------- executor
+def _rotor_log(msg):
+    """One timestamped line in scan.err for each rotor move, so what happened overnight can be read back."""
+    print(time.strftime("%H:%M:%S"), "rotor:", msg, file=sys.stderr, flush=True)
+
+
 class Executor:
     """Every few seconds: does anything need the radio right now?
 
@@ -448,7 +454,7 @@ class Executor:
     `plan()` returns the current list of investigation passes (dict with norad, rise, set, key); `gt()` the groundtrack passes."""
 
     def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc), rotor=None, sat_of=None, rotor_default=False, park_default=None):
-        self.park_default, self._need_park = park_default, False
+        self.park_default, self._need_park, self._trk_key = park_default, False, None
         self.e, self.store, self.plan, self.gt, self.now = engine, store, plan, gt, now
         self.rotor, self.sat_of, self.rotor_text, self._pre_key, self.rotor_default = rotor, sat_of, "", None, rotor_default
         self.locked = False
@@ -541,6 +547,7 @@ class Executor:
         pos = self.store.park(self.park_default)
         if self._need_park and pos:
             self.rotor.rot.point(pos[0], pos[1])
+            _rotor_log("parked at az %.0f el %.0f (a pass has ended, nothing else is due)" % pos)
             self.rotor_text = "rotor parked at az %.0f el %.0f" % pos
             self._need_park = False
         elif self._need_park:
@@ -562,6 +569,7 @@ class Executor:
                 if r.rot.last == pos:
                     break
                 time.sleep(0.5)
+        _rotor_log("parked at az %.0f el %.0f (Park now)" % pos)
         self.rotor_text = "rotor parked at az %.0f el %.0f" % pos
         return dict(ok=True, msg="Sent the rotor to az %.0f el %.0f." % pos)
 
@@ -596,8 +604,12 @@ class Executor:
             if self._pre_key != p["key"]:
                 self.rotor.preposition(sat, observer, ts, _utc(p["rise"]))
                 self._pre_key = p["key"]
+                _rotor_log("pointed at the rise of %s" % name)
             self.rotor_text = "rotor pointed at %s's rise" % name
         else:
+            if self._trk_key != p["key"]:
+                self._trk_key = p["key"]
+                _rotor_log("tracking %s" % name)
             self.rotor.track(sat, observer, ts, now, _utc(p["set"]))
             self.rotor_text = "rotor tracking %s" % name
 
