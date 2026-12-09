@@ -80,6 +80,8 @@ def main(argv=None):
                          "and keeps the scanner off the radio during its passes")
     ap.add_argument("--groundtrack-stations", nargs="+", metavar="NAME",
                     help="only these groundtrack stations use this radio (default: all, minus satellites whose flowgraph names another radio)")
+    ap.add_argument("--park", nargs=2, type=float, metavar=("AZ", "EL"),
+                    help="with --groundtrack: park the antenna rotor here after a pass, when nothing else is due (the Investigations page can change it)")
     ap.add_argument("--rotor", action="store_true",
                     help="with --groundtrack: start with 'point the antenna rotor for the scanner's passes' ticked on the Investigations page "
                          "(it uses groundtrack's own rotor code and settings). Without it the box starts unticked; tick it on the page")
@@ -185,7 +187,7 @@ def main(argv=None):
     import re as _re
     serial = a.serial or (_re.search(r"serial=([0-9A-Fa-f]+)", a.soapy_args or "") or [None, None])[1]
     ident = dict(elements=a.elements, lat=a.lat, lon=a.lon, alt=a.alt, callsign=a.callsign, groundtrack=a.groundtrack,
-                 groundtrack_stations=a.groundtrack_stations, radio_serial=serial, rotor=a.rotor,
+                 groundtrack_stations=a.groundtrack_stations, radio_serial=serial, rotor=a.rotor, park=a.park,
                  soapy_args=(a.soapy_args if a.radio == "soapy" else None))
     webui.serve(e, ident, a.host, a.port)
     print(f"UI: http://{a.host if a.host != '0.0.0.0' else 'localhost'}:{a.port}/   log: {os.path.abspath(cfg.log_path)}")

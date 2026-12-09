@@ -404,6 +404,13 @@ def make_handler(engine, ident):
                     return self._send(200, json.dumps(dict(ok=True, f_mhz=f)))
                 elif act == "rotortest":
                     return self._send(200, json.dumps(o["ex"].rotor_test()))
+                elif act == "park":
+                    try:
+                        store.set_park(body.get("az"), body.get("el"))
+                    except (TypeError, ValueError) as e:
+                        return self._send(200, json.dumps(dict(ok=False, error=str(e) or "azimuth and elevation must be numbers")))
+                elif act == "parknow":
+                    return self._send(200, json.dumps(o["ex"].park_now()))
                 elif act == "rotor":
                     store.set_rotor(bool(body.get("on")))
                 elif act == "minel":
@@ -730,7 +737,7 @@ def investigations(engine, ident):
             rotor = iv.GroundtrackRotor(ident["groundtrack"], ident.get("groundtrack_stations"))
         except Exception as e:                              # noqa: BLE001
             rotor_err = "%s: %s" % (type(e).__name__, e)
-    ex = iv.Executor(engine, store, plan, gt.passes, rotor=rotor, sat_of=sat_of, rotor_default=bool(ident.get("rotor")))
+    ex = iv.Executor(engine, store, plan, gt.passes, rotor=rotor, sat_of=sat_of, rotor_default=bool(ident.get("rotor")), park_default=ident.get("park"))
     ex.start()
     _INV["o"] = dict(rotor_err=rotor_err, iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
     return _INV["o"]
@@ -805,7 +812,7 @@ def investigations_json(engine, ident, hours=72.0):
         t = ptargets[r["norad"]]
         past.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], rise=r["rise"].isoformat(), set=r["set"].isoformat(),
                          max_el=round(r["max_el"], 1), bursts=b, crc_ok=c))
-    return dict(ok=True, targets=[dict(t, name=t.get("name") or getattr(o["cache"].get("allsats", {}).get(t["norad"]), "name", "") or "") for t in store.targets()], passes=out, past=past, min_el=store.min_el(), n_slices=len(engine.centers), rotor_available=o["ex"].rotor is not None, rotor_on=store.rotor_on(bool(ident.get("rotor"))), rotor_err=o["rotor_err"], error=o["cache"]["err"],
+    return dict(ok=True, targets=[dict(t, name=t.get("name") or getattr(o["cache"].get("allsats", {}).get(t["norad"]), "name", "") or "") for t in store.targets()], passes=out, past=past, min_el=store.min_el(), n_slices=len(engine.centers), rotor_available=o["ex"].rotor is not None, rotor_on=store.rotor_on(bool(ident.get("rotor"))), rotor_err=o["rotor_err"], park=store.park(ident.get("park")), error=o["cache"]["err"],
                 groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp)),
                 executor=o["ex"].state, held=engine.held, mode=engine.mode, hours=hours, now=now.isoformat())
 

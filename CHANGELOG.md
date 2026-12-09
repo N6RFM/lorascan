@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Park position for the antenna rotor.** After a pass (the scanner's or groundtrack's) the rotor goes once to a park az/el when nothing else is due. Set on the Investigations page (`Park at az / el`, Save, Park now) or start with `--park AZ EL`; blank turns it off.
 - `requirements.txt` lists `pyyaml`, which `--groundtrack` needs (without it the page showed `No module named 'yaml'`).
 
 ## 0.7.2 (2026-12-08)

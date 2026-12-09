@@ -68,6 +68,9 @@
     <div class="pad row" id="rotrow" style="border-top:1px solid var(--line);display:none">
       <label><input type="checkbox" id="rotor"> Point the antenna rotor for passes the scanner owns</label>
       <button id="rtest" title="Moves the rotor 5 degrees in azimuth through the scanner's own rotor code, checks it moved, and sends it back (up to 30 s)">Test rotor</button>
+      <span>Park at az <input id="paz" type="number" min="0" max="360" step="1" style="width:4.5em"> el <input id="pel" type="number" min="0" max="90" step="1" style="width:4em"></span>
+      <button id="psave" title="Where the antenna goes after a pass when nothing else is due. Blank turns parking off.">Save</button>
+      <button id="pnow" title="Send the antenna to the park position now">Park now</button>
       <span class="dim" id="rotmsg"></span>
     </div>
     <div class="pad row" style="border-top:1px solid var(--line)">
@@ -124,7 +127,8 @@ function draw(r) {
     : '<span class="dim">Add a NORAD number or SatNOGS ID above, or press "+investigate" beside a satellite on the scanner, pass-times or review page.</span>';
 
   $('#rotrow').style.display = (r.rotor_available || r.rotor_err) ? '' : 'none';
-  $('#rotor').disabled = !r.rotor_available; $('#rtest').disabled = !r.rotor_available; $('#rotor').checked = !!r.rotor_on;
+  if (document.activeElement.id !== 'paz' && document.activeElement.id !== 'pel') { $('#paz').value = r.park ? r.park[0] : ''; $('#pel').value = r.park ? r.park[1] : ''; }
+  $('#psave').disabled = $('#pnow').disabled = !r.rotor_available; $('#rotor').disabled = !r.rotor_available; $('#rtest').disabled = !r.rotor_available; $('#rotor').checked = !!r.rotor_on;
   $('#rotmsg').innerHTML = r.rotor_available ? '' : `<span class="warn">rotor unavailable: ${esc(r.rotor_err)}</span>`;
   const g = r.groundtrack;
   const run = g.configured ? g.stations.filter(s => s.running).map(s => s.station) : [];
@@ -194,6 +198,14 @@ document.addEventListener('click', async e => {
     const r = await post('family', {});
     $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${r.added} objects</span>` : `<span class="err">${esc(r.error)}</span>`;
     load();
+  }
+  else if (b.id === 'psave') {
+    const r = await post('park', {az: $('#paz').value, el: $('#pel').value});
+    $('#rotmsg').innerHTML = r.ok ? '<span class="ok">saved</span>' : `<span class="err">${esc(r.error)}</span>`; load();
+  }
+  else if (b.id === 'pnow') {
+    b.disabled = true; const r = await post('parknow', {});
+    $('#rotmsg').innerHTML = r.ok ? `<span class="ok">${esc(r.msg)}</span>` : `<span class="err">${esc(r.error)}</span>`; b.disabled = false;
   }
   else if (b.id === 'rtest') {
     b.disabled = true; $('#rotmsg').innerHTML = 'moving the rotor 5° and back…';

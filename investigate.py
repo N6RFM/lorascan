@@ -105,6 +105,27 @@ class Store:
             self.data["rotor"] = bool(on)
             self.save()
 
+    def park(self, default=None):
+        """(az, el) to park the antenna at when idle, or None.  A saved choice wins over the --park default; a saved
+        empty choice (cleared on the page) means no parking."""
+        with self.lock:
+            v = self.data.get("park", "unset")
+        if v == "unset":
+            return None if default is None else (float(default[0]), float(default[1]))
+        return None if not v else (float(v["az"]), float(v["el"]))
+
+    def set_park(self, az, el):
+        """Save the park position; az, el = None clears it. Raises ValueError for a position the rotor cannot take."""
+        with self.lock:
+            if az is None or el is None or az == "" or el == "":
+                self.data["park"] = None
+            else:
+                az, el = float(az), float(el)
+                if not (0.0 <= az <= 360.0 and 0.0 <= el <= 90.0):
+                    raise ValueError("azimuth must be 0 to 360 and elevation 0 to 90")
+                self.data["park"] = dict(az=az, el=el)
+            self.save()
+
     def min_el(self):
         with self.lock:
             return float(self.data.get("min_el", 10.0))
@@ -426,7 +447,8 @@ class Executor:
 
     `plan()` returns the current list of investigation passes (dict with norad, rise, set, key); `gt()` the groundtrack passes."""
 
-    def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc), rotor=None, sat_of=None, rotor_default=False):
+    def __init__(self, engine, store, plan, gt, now=lambda: datetime.now(timezone.utc), rotor=None, sat_of=None, rotor_default=False, park_default=None):
+        self.park_default, self._need_park = park_default, False
         self.e, self.store, self.plan, self.gt, self.now = engine, store, plan, gt, now
         self.rotor, self.sat_of, self.rotor_text, self._pre_key, self.rotor_default = rotor, sat_of, "", None, rotor_default
         self.locked = False
@@ -492,8 +514,56 @@ class Executor:
             self._steer(gtp)
         except Exception as e:                              # noqa: BLE001
             self.rotor_text = "rotor error: %s" % e
+        try:
+            self._park(gtp)
+        except Exception as e:                              # noqa: BLE001
+            self.rotor_text = "park error: %s" % e
         self.state["rotor"] = self.rotor_text
         return self.state
+
+    def _park(self, gtp=None):
+        """When a pass has ended and nothing else is due, send the antenna to the park position, once.  Nothing moves
+        at startup, during or just before any pass (the scanner's or a running groundtrack one), or while a test runs."""
+        if not self.rotor or self.rotor_lock.locked():
+            return
+        now = self.now()
+        gtp = self.gt() if gtp is None else gtp
+        lead = timedelta(seconds=PRE_S)
+        decisions = self.store.decisions()
+        busy = any(g.get("running", True) and g["aos"] - lead <= now <= g["los"] + timedelta(seconds=TAIL_S) for g in gtp)
+        if not busy:
+            busy = any(_utc(p["rise"]) - lead <= now <= _utc(p["set"]) + timedelta(seconds=TAIL_S)
+                       and owner(decisions.get(p["key"]), find_conflicts(p["rise"], p["set"], gtp)) == "scanner"
+                       for p in self.plan())
+        if busy:
+            self._need_park = True
+            return
+        pos = self.store.park(self.park_default)
+        if self._need_park and pos:
+            self.rotor.rot.point(pos[0], pos[1])
+            self.rotor_text = "rotor parked at az %.0f el %.0f" % pos
+            self._need_park = False
+        elif self._need_park:
+            self._need_park = False
+
+    def park_now(self):
+        """Send the antenna to the park position now (the page's button)."""
+        r = self.rotor
+        if r is None:
+            return dict(ok=False, error="no rotor is configured")
+        pos = self.store.park(self.park_default)
+        if not pos:
+            return dict(ok=False, error="no park position is set")
+        if self.rotor_text.startswith("rotor tracking") or self.rotor_text.startswith("rotor pointed"):
+            return dict(ok=False, error="the rotor is busy with a pass")
+        with self.rotor_lock:
+            for _ in range(3):
+                r.rot.point(pos[0], pos[1])
+                if r.rot.last == pos:
+                    break
+                time.sleep(0.5)
+        self.rotor_text = "rotor parked at az %.0f el %.0f" % pos
+        return dict(ok=True, msg="Sent the rotor to az %.0f el %.0f." % pos)
 
     def _steer(self, gtp=None):
         """Point the rotor at the pass the scanner owns, with groundtrack's own strategy: point at the rise position once

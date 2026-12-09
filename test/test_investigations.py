@@ -248,6 +248,10 @@ call("/api/investigate/rotor", dict(on=True))
 bm = call("/api/beam")
 assert bm["ok"] and bm["on"] is True and set(("available", "err", "action", "why", "rotor")) <= set(bm), bm
 call("/api/investigate/rotor", dict(on=False))
+assert call("/api/investigate/park", dict(az="270", el="45")).get("ok", True) is not False
+assert call("/api/investigate")["park"] == [270.0, 45.0], call("/api/investigate").get("park")
+assert call("/api/investigate/park", dict(az="400", el="45"))["ok"] is False
+assert call("/api/investigate/parknow", {})["ok"] is False                      # no rotor in this test
 assert call("/api/beam")["on"] is False
 r = call("/api/investigate?hours=72")
 assert r["ok"] and r["targets"][0]["norad"] == 70001 and r["targets"][0]["f_mhz"] == 436.905, r
