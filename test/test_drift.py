@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """The live decoder retries a header-OK / CRC-bad frame with a few steady Doppler rates removed."""
 import os
 import sys
@@ -39,6 +41,18 @@ def test_try_drift_gives_up(monkeypatch):
     tried = []
     assert L.try_drift(np.zeros(1000, np.complex64), 8, 62500, 436e6, 125000.0, {}, tried) == (None, None)
     assert "still bad" in tried[-1]
+
+
+def test_clock_grid_gives_up_when_out_of_time(monkeypatch):
+    calls = []
+
+    def fake(*a, **k):
+        calls.append(1)
+        return (types.SimpleNamespace(crc_valid=False), "x", 8, "hard", 8, 62500), (8, 62500)
+    monkeypatch.setattr(L, "_try", fake)
+    tried = []
+    assert L.try_ppm(np.zeros(1000, np.complex64), 8, 62500, 436e6, {}, tried, budget_s=-1.0) == (None, None)
+    assert not calls and "out of time" in tried[-1]
 
 
 if __name__ == "__main__":
