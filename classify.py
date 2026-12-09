@@ -65,7 +65,7 @@ KNOWN_CHANNELS = [
     (430.630, None, "TinyGS Surve-260425-K4KDR", "TinyGS surveillance"),
     (430.750, None, "TinyGS Surve-260423-K4KDR", "TinyGS surveillance"),
     (435.840, None, "TinyGS Surve-260325-PE2BZ", "TinyGS surveillance"),
-    (436.350, None, "TinyGS Surve-260213", "TinyGS surveillance"),
+    (436.350, None, "TinyGS Surve-260213 (= 2026-257D?)", "TinyGS surveillance"),
     (436.520, None, "TinyGS Surve-260605", "TinyGS surveillance"),
     (436.080, None, "TinyGS Surve-251228C-K4KDR", "TinyGS surveillance"),
     (437.485, None, "TinyGS Surve-260707-K4KDR", "TinyGS surveillance"),

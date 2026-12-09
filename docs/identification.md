@@ -122,6 +122,7 @@ Also on the list, from the 14 Nov 2026 launch (2026-257, Soyuz Rideshare 17, no 
 
 Three entries claim 436.350 MHz: SatNOGS has it for 2026-257D and for Polytech Universe-6 (temporary 98421), and TinyGS lists a
 `Surve-260213` surveillance entry there.  2025-313AL (Polytech Universe-6, 67282) did not fit that pass, which supports 257D.
+Treated as the same transmitter: the scanner's live hint for that channel reads "TinyGS Surve-260213 (= 2026-257D?)", the `?` because TinyGS's name has no NORAD number behind it. A pass on 12-09 03:43-03:47 UTC gave four frames a minute apart (three CRC ok, one CRC bad) with the `4d` first byte and tag Q50 throughout. A CRC-bad frame is deliberately not named from its first byte (one flipped bit turns `3e` into `3f`), so the hint for it comes from the channel.
 Needs more passes on 436.35 and on 437.89 (the 437.89 telemetry has no satellite number, see above).
 
 ## BRK MW frames (143 bytes, `8e ff ff ff ff 0a 06 01`, SF10/250k)
