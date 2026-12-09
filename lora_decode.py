@@ -126,6 +126,27 @@ def retime(y, ppm):
     return CubicSpline(n, y)(np.clip(n * (1.0 + ppm * 1e-6), 0, n[-1])).astype(np.complex64)
 
 
+DRIFT_GRID = (-50, 50, -100, 100, -150, 150, -200, 200)      # Hz per second: Doppler rate of a satellite near overhead
+
+
+def deramp(y, rate, fs):
+    """Remove a steady carrier drift of `rate` Hz/s from the snippet (multiply by exp(-j pi rate t^2))."""
+    t = np.arange(len(y)) / fs
+    return (y * np.exp(-1j * np.pi * rate * t * t)).astype(np.complex64)
+
+
+def try_drift(y, sf, bw, f_est, fs, opts, tried):
+    """The header decoded but the CRC failed and no clock correction helped: the carrier may drift during the frame
+    (Doppler rate near the top of a pass).  Eight cheap retries, one sync algorithm.  Returns (best, rate) or (None, None)."""
+    for rate in DRIFT_GRID:
+        best, _ = _try(deramp(y, rate, fs), sf, bw, f_est, opts, [("xhonneux", 8, "hard")], [], None)
+        if best is not None and best[0].crc_valid:
+            tried.append(f"{rate:+d} Hz/s drift: CRC ok")
+            return best, rate
+    tried.append("drift grid: CRC still bad")
+    return None, None
+
+
 def try_ppm(y, sf, bw, f_est, opts, tried, ldro=False):
     """The header decoded but the CRC failed: retry with small clock corrections.  A frame counts only if the CRC is
     then valid.  Returns (best, ppm) or (None, None)."""
@@ -202,6 +223,10 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
                 best, used = b3, (sf, bw)
     if best is not None and not best[0].crc_valid and used == (sf, bw) and opts.get("ppm", True):
         b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"])      # header fine, CRC bad: a clock a little off?
+        if b4 is None and opts.get("drift", True):
+            b4, rate = try_drift(y, sf, bw, f_est, 2.0 * bw, opts, out["tried"])
+            if b4 is not None:
+                out["drift_hz_s"] = rate
         if b4 is None and opts.get("ldro", True):
             b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"], ldro=True)
             if b4 is not None:
