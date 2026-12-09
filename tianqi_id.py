@@ -104,7 +104,10 @@ class Tianqi:
 
     def seed(self, rows):
         """Feed the frames already in the log (oldest first), so a restart keeps what was learnt."""
-        for r in sorted((r for r in rows if r.get("crc_ok") and r.get("payload_hex")), key=lambda r: r["t"]):
+        # only the Tianqi channel (SF10 near 400.25 MHz, as in classify.quick_label): any other CRC-ok frame in the log would
+        # otherwise count as "an odd Tianqi layout" and fill the report with a false warning
+        for r in sorted((r for r in rows if r.get("crc_ok") and r.get("payload_hex") and r.get("sf") == 10
+                         and 400.15e6 <= (r.get("f_hz") or 0) <= 400.40e6), key=lambda r: r["t"]):
             try:
                 t = datetime.fromisoformat(r["t"].replace("Z", "+00:00")).timestamp()
                 self.add(bytes.fromhex(r["payload_hex"]), t)

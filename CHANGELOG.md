@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix: the report's TIANQI section no longer warns "N CRC-ok frame(s) failed the Tianqi layout check" on logs with no Tianqi frames; the restart seeding fed it every CRC-ok frame of any channel, now only SF10 near 400.25 MHz.
 - Fix: the red error banner on the scanner page stayed up after the scanner had recovered (for example after a failed radio reopen that succeeded 5 s later); it now clears.
 
 ## 0.7.3 (2026-12-08)
