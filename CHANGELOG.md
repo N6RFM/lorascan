@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `docs/cheatsheet.md` brought up to date: update and restart commands for both stations, health and overflow checks, groundtrack tools, the CRC-bad rescue tools, Identify and `fit_group.py` with their caveats.
+
 ## 0.7.4 (2026-12-09)
 
 - The live decoder retries a frame whose header decoded but whose CRC failed with eight steady Doppler rates removed (+-50 to +-200 Hz/s), after the clock grid and before the LDRO retries. On the saved snippets 9 of 76 frames (four of them 257D) only decoded this way. A rescued frame reports `drift_hz_s`. The clock-correction retry now uses one sync algorithm and gives up after 6 s per frame (it took 46 s on a hopeless frame, the likely cause of the scanner falling behind). The retries now also run for a frame detected at one SF/BW but decoded as its same-slope alias (SF10/125k seen as SF8/62.5k): before, those skipped them.
