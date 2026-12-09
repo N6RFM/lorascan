@@ -228,16 +228,22 @@ def decode(iq, fs, slice_center, f_est, sf, bw, opts):
                 break
             if b3 is not None and best is None:
                 best, used = b3, (sf, bw)
-    if best is not None and not best[0].crc_valid and used == (sf, bw) and opts.get("ppm", True):
-        b4, ppm = None, None                                          # header fine, CRC bad: drift, then a clock a little off?
-        if opts.get("drift", True):
-            b4, rate = try_drift(y, sf, bw, f_est, 2.0 * bw, opts, out["tried"])
+    if best is not None and not best[0].crc_valid and opts.get("ppm", True):
+        # the header decoded; retry with the SF/BW that decoded it (an alias of the detected one is common)
+        sf_u, bw_u = used
+        try:
+            yu = y if (sf_u, bw_u) == (sf, bw) else extract_channel(iq, fs, slice_center, f_est, 2 * bw_u)
+        except Exception:                                           # noqa: BLE001
+            yu = None
+        b4, ppm = None, None                                        # drift first (cheap), then a clock a little off
+        if yu is not None and opts.get("drift", True):
+            b4, rate = try_drift(yu, sf_u, bw_u, f_est, 2.0 * bw_u, opts, out["tried"])
             if b4 is not None:
                 out["drift_hz_s"] = rate
-        if b4 is None:
-            b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"])
-        if b4 is None and opts.get("ldro", True):
-            b4, ppm = try_ppm(y, sf, bw, f_est, opts, out["tried"], ldro=True)
+        if yu is not None and b4 is None:
+            b4, ppm = try_ppm(yu, sf_u, bw_u, f_est, opts, out["tried"])
+        if yu is not None and b4 is None and opts.get("ldro", True):
+            b4, ppm = try_ppm(yu, sf_u, bw_u, f_est, opts, out["tried"], ldro=True)
             if b4 is not None:
                 out["ldro"] = True
         if b4 is not None:

@@ -55,6 +55,34 @@ def test_clock_grid_gives_up_when_out_of_time(monkeypatch):
     assert not calls and "out of time" in tried[-1]
 
 
+def test_retries_use_the_alias_that_decoded_the_header(monkeypatch):
+    """Detected as SF10/125k, header decodes only as the same-slope SF8/62.5k: drift/clock retries run at SF8/62.5k."""
+    pkt = types.SimpleNamespace(crc_valid=False, payload_bytes=[1, 2, 3], payload_text="", snr_est=None, freq_offset_hz=None)
+    bad = (pkt, "xhonneux", 8, "hard", 8, 62500)
+    calls = {}
+
+    def fake_try(y, sf, bw, f, opts, algs, tried, label):
+        return (None, None) if label is None else (bad, (8, 62500))
+
+    def fake_drift(y, sf, bw, f, fs, opts, tried):
+        calls["drift"] = (sf, bw, fs)
+        return None, None
+
+    def fake_ppm(y, sf, bw, f, opts, tried, ldro=False, budget_s=None):
+        calls.setdefault("ppm", []).append((sf, bw, ldro))
+        return None, None
+
+    monkeypatch.setattr(L, "HAVE_SOFTLORA", True)
+    monkeypatch.setattr(L, "_try", fake_try)
+    monkeypatch.setattr(L, "try_drift", fake_drift)
+    monkeypatch.setattr(L, "try_ppm", fake_ppm)
+    monkeypatch.setattr(L, "extract_channel", lambda iq, fs, c, f, out_fs: np.zeros(1000, np.complex64))
+    out = L.decode(np.zeros(1000, np.complex64), 250000.0, 436e6, 436.35e6, 10, 125000, dict(ldro=False))
+    assert calls["drift"] == (8, 62500, 125000.0)
+    assert calls["ppm"][0][:2] == (8, 62500)
+    assert out["decoded"] and out["crc_ok"] is False
+
+
 if __name__ == "__main__":
     import pytest
     sys.exit(pytest.main([__file__, "-q"]))
