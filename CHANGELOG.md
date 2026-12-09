@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The live decoder retries a frame whose header decoded but whose CRC failed with eight steady Doppler rates removed (+-50 to +-200 Hz/s), after the clock grid and before the LDRO retries. On the saved snippets 9 of 76 frames (four of them 257D) only decoded this way. A rescued frame reports `drift_hz_s`.
 - `tools/iqrescue.py --drift` also tries removing a steady Doppler rate (+-50 to +-300 Hz/s) from a CRC-bad snippet: a satellite near overhead drifts during a long frame. Offline only; the live decoder is unchanged.
 - The rotor controller writes a `rotor:` line to scan.err each time it points at a pass, starts tracking, or parks, so what the antenna did overnight can be read back.
 - Fix: the report's TIANQI section no longer warns "N CRC-ok frame(s) failed the Tianqi layout check" on logs with no Tianqi frames; the restart seeding fed it every CRC-ok frame of any channel, now only SF10 near 400.25 MHz.
