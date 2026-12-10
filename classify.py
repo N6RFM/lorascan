@@ -347,10 +347,17 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
              f"{len({r.get('payload_hex') for r in ok})} unique payloads")
     if rows:
         L.append(f"span: {rows[0]['t']} .. {rows[-1]['t']}")
+    import summary                                       # late import: summary.py imports this module
+    multi = summary.multi_day(rows)                      # a log of several days prints MM-DD in front of every time
+    tw = 29 if multi else 19
+    try:
+        L += summary.summary_lines(rows, status)
+    except Exception as e:                               # noqa: BLE001  (the summary must never break the report)
+        L.append(f"(summary unavailable: {type(e).__name__}: {e})")
     L += ["", "CLUSTERS  (one cluster is usually one transmitter; hints are community-reported channels, "
               "not proof)",
           f"{'#':>2} {'MHz range':<17} {'SF/BW':<8} {'n':>3} {'crc':>3}  {'family':<10} "
-          f"{'first..last UTC':<19} hints"]
+          f"{'first..last UTC':<{tw}} hints"]
     cl = cluster(rows)
     for i, c in enumerate(cl, 1):
         fs = [r["f_hz"] for r in c]
@@ -365,15 +372,15 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
         h = "; ".join(f"{n} {nom:.3f}" for n, nom, _ in hints[:3]) or "none known"
         L.append(f"{i:>2} {min(fs) / 1e6:8.4f}-{max(fs) / 1e6:8.4f} SF{c[0]['sf']}/{c[0]['bw'] / 1000:g}k "
                  f"{len(c):>3} {sum(1 for r in c if r.get('crc_ok')):>3}  {fam:<10} "
-                 f"{min(r['t'] for r in c)[11:19]}..{max(r['t'] for r in c)[11:19]}  {h}")
+                 f"{summary.ts(min(r['t'] for r in c), multi) + '..' + summary.ts(max(r['t'] for r in c), multi):<{tw}}  {h}")
     pps = proves_passes(rows)
     if pps:
         L += ["", "PROVES PASSES  (SF8/125k near 437.4 MHz; the ID is the first six bytes of a frame)"]
         for p in pps:
-            L.append(f"  pass {p['t0'][11:19]}..{p['t1'][11:19]} UTC  {len(p['rows'])} detections, "
+            L.append(f"  pass {summary.ts(p['t0'], multi)}..{summary.ts(p['t1'], multi)} UTC  {len(p['rows'])} detections, "
                      f"{p['n_ok']} CRC-ok  ->  {p['verdict'] or 'no ID decoded in this pass'}")
             for r, (how, nm, note) in zip(p["rows"], p["res"]):
-                L.append(f"     {r['t'][11:22]} {r['f_hz'] / 1e6:.4f} {r.get('state', ''):<9} "
+                L.append(f"     {summary.ts(r['t'], multi, 22)} {r['f_hz'] / 1e6:.4f} {r.get('state', ''):<9} "
                          f"{('PROVES-' + nm) if nm else '-':<16} [{how}] {note}")
         L.append("  [frame] and [header] are read from the packet; [pass] is inferred (one ID in the pass) and "
                  "fails if two PROVES satellites are in view together.")
@@ -383,7 +390,7 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
     for r in ok[-max_frames:]:
         p = _pb(r)
         snr = "" if r.get("snr") is None else "%.1fdB" % r["snr"]
-        L.append(f"[{idx.get(id(r), '?')}] {r['t'][11:23]} {r['f_hz'] / 1e6:.4f} {snr} {r.get('payload_hex')}")
+        L.append(f"[{idx.get(id(r), '?')}] {summary.ts(r['t'], multi, 23)} {r['f_hz'] / 1e6:.4f} {snr} {r.get('payload_hex')}")
         if p and p[:6] == KOSAR_MAGIC:
             L.append("      " + kosar_line(p))
         d = decode_cstp(p) if p else None
@@ -396,7 +403,7 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
     bad = [r for r in rows if r.get("state") in ("crc_bad", "no_decode", "truncated")]
     L += ["", f"NOT DECODED: {len(bad)} detections (CRC bad / no decode); strongest 10 by ratio:"]
     for r in sorted(bad, key=lambda r: -(r.get("ratio") or 0))[:10]:
-        L.append(f"  {r['t'][11:23]} {r['f_hz'] / 1e6:.4f} SF{r['sf']}/{r['bw'] / 1000:g}k {r['state']} "
+        L.append(f"  {summary.ts(r['t'], multi, 23)} {r['f_hz'] / 1e6:.4f} SF{r['sf']}/{r['bw'] / 1000:g}k {r['state']} "
                  f"ratio {r.get('ratio') or 0:.1f}")
     if identify_text:
         L += ["", "IDENTIFY (Doppler fit against orbital elements)", identify_text.rstrip()]

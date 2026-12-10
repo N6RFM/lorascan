@@ -2,7 +2,7 @@
 
 [← lorascan README](../README.md) · [all pages](../README.md#documentation)
 
-1. Click **Report + identify** and paste the result, or run the same thing offline.
+1. Click **Report + identify** and paste the result, or run the same thing offline. The report opens with a plain-language SUMMARY and tables of the satellites that are not named yet (130-byte family by first byte, CSTP beacon spacecraft by boot time and frame counter, other formats); on a log of several days every time carries its date.
 2. **Orbital elements.** Download from CelesTrak, for example all active satellites as OMM JSON:
 
    ```bash

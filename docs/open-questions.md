@@ -42,6 +42,10 @@ Two real frames (130 bytes, CRC flag set) fail CRC under every timing, drift and
 carried matches no variant of the usual constant bytes. They are weak signals. A search over the few variable bytes
 was tried and rejected: it produced a spurious match.
 
+Tianqi (400.2 MHz, SF10) frames that decode to `eb 00 00 4e` followed by `0xcc` to the end of the frame are filler: the same
+bytes came out of three passes under every timing, frequency and drift variant, with the same CRC mismatch. They carry no
+data and are not worth chasing. Other CRC-bad Tianqi frames are mostly rescued by the low-data-rate (LDRO) retry.
+
 ## Picking it up again
 
 Leave the scanners running and log passes. After about a week, refresh the elements (see [elements.md](elements.md)) and
