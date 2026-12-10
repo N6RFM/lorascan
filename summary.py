@@ -83,8 +83,9 @@ def _mhz_range(rows):
     return f"{f[0]:.3f}-{f[-1]:.3f}" if f[-1] - f[0] > 0.0005 else f"{f[0]:.3f}"
 
 
-def beacon_tracks(rows):
-    """Spacecraft told apart by boot time and frame counter.  [dict] sorted by first reception; one-frame tracks are left out."""
+def beacon_tracks(rows, singles=None):
+    """Spacecraft told apart by boot time and frame counter.  [dict] sorted by first reception.
+    A beacon frame that matches no other frame is not a track; it is appended to `singles` (a list) when one is given."""
     frames, seen = [], set()
     for r in rows:
         if not r.get("crc_ok") or not r.get("payload_hex") or not r.get("t"):
@@ -105,11 +106,14 @@ def beacon_tracks(rows):
     out = []
     for tr in beacons.group(frames):
         if len(tr) < 2:
+            if singles is not None:
+                singles.append(dict(t=tr[0][1][0], mhz=tr[0][1][1], fr=tr[0][1][4], boot=tr[0][0]))
             continue
         its = [it for _, it in tr]
         boots = [b for b, _ in tr]
         offs = [it[5] for it in its if it[6]]
-        out.append(dict(n=len(its), mhz=(min(i[1] for i in its), max(i[1] for i in its)),
+        nums = [i[4] for i in sorted(its, key=lambda i: i[0])]
+        out.append(dict(back=any(b < a for a, b in zip(nums, nums[1:])), n=len(its), mhz=(min(i[1] for i in its), max(i[1] for i in its)),
                         fr=(min(i[4] for i in its), max(i[4] for i in its)), t0=min(i[0] for i in its),
                         t1=max(i[0] for i in its), boot=statistics.mean(boots), resets=its[-1][3],
                         off=statistics.median(offs) if offs else None, reads=its[0][7]))
@@ -173,9 +177,10 @@ def summary_lines(rows, status=None):
          f"{len(rows)} detections, {len(ok)} decoded cleanly ({100 * len(ok) // max(1, len(rows))} %), "
          f"{len(bad)} not decoded."]
     named = named_line(rows, ok)
-    L.append("  Already named: " + ("; ".join(named) if named else "none") + ". Everything below is NOT named yet.")
+    L.append("  Already named: " + ("; ".join(named) if named else "none") + ". Everything below has no confirmed name; a name in a table is a provisional guess.")
     f130 = family130(ok)
-    tracks = beacon_tracks(rows)
+    singles = []
+    tracks = beacon_tracks(rows, singles)
     oth = other_formats(rows, ok)
     n130 = sum(len(v) for v in f130.values())
     L.append("")
@@ -190,7 +195,7 @@ def summary_lines(rows, status=None):
     L.append("  Names below are provisional (first byte seen on a pass); no orbit fit has confirmed them. "
              "See docs/open-questions.md.")
 
-    L += ["", "NOT YET NAMED, A: 130-byte family  (first byte, tag, frames, channel MHz, days seen, provisional name)"]
+    L += ["", "NO CONFIRMED NAME, A: 130-byte family  (first byte, tag, frames, channel MHz, days seen, provisional name; - = no guess at all)"]
     if f130:
         for (b0, tag), rs in sorted(f130.items(), key=lambda kv: (-len(kv[1]), kv[0])):
             name = known.layout_name(rs[0].get("payload_hex")) or "-"
@@ -198,19 +203,26 @@ def summary_lines(rows, status=None):
     else:
         L.append("  (none)")
 
-    L += ["", "NOT YET NAMED, B: CSTP beacon spacecraft  (told apart by boot time = time received minus uptime; "
+    L += ["", "NO CONFIRMED NAME, B: CSTP beacon spacecraft  (told apart by boot time = time received minus uptime; "
               "boot times within minutes of each other mean switched on together)",
           f"  {'#':>2} {'channel MHz':<15} {'frames':>6} {'frame numbers':<14} {'seen (UTC)':<26} {'booted (UTC)':<12} clock"]
     for i, t in enumerate(tracks, 1):
         L.append(f"  {i:>2} {_mhz_range([dict(f_hz=t['mhz'][0] * 1e6), dict(f_hz=t['mhz'][1] * 1e6)]):<15} {t['n']:>6} "
-                 f"#{t['fr'][0]}-#{t['fr'][1]:<10} {_stamp(t['t0'], True)}..{_stamp(t['t1'], True):<11} "
+                 f"#{t['fr'][0]}-#{t['fr'][1]}{'!' if t['back'] else ' ':<9} {_stamp(t['t0'], True)}..{_stamp(t['t1'], True):<11} "
                  f"{_stamp(t['boot'], True):<12} {clock_text(t['off'], t['reads'])}")
     if not tracks:
         L.append("  (none with two or more frames)")
+    if any(t["back"] for t in tracks):
+        L.append("  ! the frame number goes backwards while the uptime goes forwards: two spacecraft that share one boot time, "
+                 "or a counter that restarts. Not settled; see docs/open-questions.md.")
+    if singles:
+        L.append(f"  seen only once, so not placed ({len(singles)}): " + "; ".join(
+            f"#{s['fr']} {_stamp(s['t'], True)} {s['mhz']:.3f} MHz, boot {_stamp(s['boot'], True)}"
+            for s in sorted(singles, key=lambda s: s["t"])[:6]) + (" ..." if len(singles) > 6 else ""))
     for g in bg:
         L.append("  booted together: " + ", ".join(f"#{i}" for i in g))
 
-    L += ["", "NOT YET NAMED, C: other formats  (family, frames, channel MHz, hint)"]
+    L += ["", "NO CONFIRMED NAME, C: other formats  (family, frames, channel MHz, hint)"]
     for fam, c in oth[:MAX_OTHER]:
         mid = (min(r["f_hz"] for r in c) + max(r["f_hz"] for r in c)) / 2
         hints = classify.channel_hints(mid, c[0]["bw"])
