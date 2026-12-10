@@ -453,6 +453,10 @@ class Engine:
                                           classify.quick_label(d), d)
         except Exception:                                   # noqa: BLE001
             out["who"] = ""
+        try:
+            out["norad"] = classify.norad_hint(d)
+        except Exception:                                   # noqa: BLE001
+            out["norad"] = []
         return out
 
     def clear(self, archive=True):
