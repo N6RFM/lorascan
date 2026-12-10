@@ -296,6 +296,23 @@ def quick_label(d):
     return names
 
 
+def norad_hint(d):
+    """NORAD ids for a CRC-ok 130-byte frame from the first-byte list (known-sats.json), else []. Provisional, like quick_label."""
+    pb = d.get("payload_bytes")
+    if pb is None and d.get("payload_hex"):
+        try:
+            pb = bytes.fromhex(d["payload_hex"])
+        except ValueError:
+            return []
+    if not (pb and d.get("crc_ok")):
+        return []
+    fam = family(pb)
+    if fam and (fam.startswith("tag-") or fam.startswith("hdr-")):
+        known.ensure()
+        return known.layout_norad(pb.hex())
+    return []
+
+
 def load_log(path):
     rows = []
     if not os.path.exists(path):

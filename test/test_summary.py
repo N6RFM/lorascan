@@ -27,12 +27,13 @@ def frame130(b0, seq, tag):
     return bytes(p)
 
 
-def beacon(unix, frame, uptime):
+def beacon(unix, frame, uptime, total=None):
     p = bytearray(68)
     p[:5] = classify.CSTP_HEADER
     struct.pack_into("<I", p, 6, int(unix))
     struct.pack_into("<H", p, 10, frame)
     p[12] = 2
+    struct.pack_into("<I", p, 20, int(uptime if total is None else total))
     struct.pack_into("<I", p, 24, int(uptime))
     struct.pack_into("<H", p, 28, 8300)
     struct.pack_into("<H", p, 30, 150)
@@ -71,7 +72,8 @@ rows.sort(key=lambda r: r["t"])
 tr = summary.beacon_tracks(rows)
 assert len(tr) == 3, [t["fr"] for t in tr]
 assert [t["fr"] for t in tr] == [(976, 977), (1487, 1489), (1268, 1269)], [t["fr"] for t in tr]
-assert summary.boot_groups(tr) == [[2, 3]], summary.boot_groups(tr)
+sats0 = summary.join_weekly(tr)
+assert len(sats0) == 3 and summary.boot_groups(sats0) == [[2, 3]], summary.boot_groups(sats0)
 assert summary.clock_text(tr[1]["off"], tr[1]["reads"]).startswith("clock right")
 assert summary.clock_text(tr[2]["off"], tr[2]["reads"]) == "clock 3 h behind UTC"
 assert summary.clock_text(tr[0]["off"], tr[0]["reads"]).startswith("clock not set (reads 2024")
@@ -80,8 +82,8 @@ f = summary.family130([r for r in rows if r["crc_ok"]])
 assert sorted(f) == [(0x4A, "Q50"), (0x4D, "Q50")] and len(f[(0x4D, "Q50")]) == 3
 
 rep = classify.build_report(rows)
-for need in ("SUMMARY", "NO CONFIRMED NAME, A", "NO CONFIRMED NAME, B", "NO CONFIRMED NAME, C", "booted together: #2, #3",
-             "4d  Q50", "4a  Q50", "3 spacecraft told apart", "] 12-09 22:14"):
+for need in ("SUMMARY", "NO CONFIRMED NAME, A", "NO CONFIRMED NAME, B", "NO CONFIRMED NAME, C", "first booted within 15 minutes of each other: #2, #3",
+             "4d  Q50", "4a  Q50", "3 spacecraft, told apart by boot time", "] 12-09 22:14"):
     assert need in rep, need
 assert rep.index("SUMMARY") < rep.index("CLUSTERS")
 # a log of one day prints no dates in front of the times
@@ -97,6 +99,22 @@ trk = summary.beacon_tracks(extra, sg)
 assert len(trk) == 1 and trk[0]["back"] and trk[0]["n"] == 3 and len(sg) == 1 and sg[0]["fr"] == 77, (trk, sg)
 ex = classify.build_report(extra)
 assert "!" in ex and "goes backwards" in ex and "seen only once, so not placed (1): #77" in ex, ex
+# a satellite that reboots a week later is one satellite; two that overlap in time are two; launch comes from the power-on time
+wk = 7 * 86400
+on257 = utc("2026-11-14 02:13:40")
+on313 = utc("2025-12-28 16:05:00")
+wlog = []
+for k, (b, on, mhz) in enumerate(((utc("2026-11-29 20:41:00"), on257, 436.72), (utc("2026-12-06 20:42:00"), on257, 436.72),
+                                  (utc("2026-12-06 21:07:00"), on313, 435.41))):
+    for i in range(2):
+        tt = b + 4 * 86400 + 60 * i
+        wlog.append(row(tt, mhz, beacon(tt - 1, 1000 + 100 * k + i, tt - b, tt - on)))
+wsats = summary.join_weekly(summary.beacon_tracks(wlog))
+assert len(wsats) == 2 and len(wsats[0]["tracks"]) == 2 and len(wsats[1]["tracks"]) == 1, [len(s["tracks"]) for s in wsats]
+assert summary.launch_label(wsats[0]["on"]) == "2026-257" and summary.launch_label(wsats[1]["on"]) == "2025-313"
+assert summary.launch_label(utc("2026-01-01 00:00:00")) == ""
+wrep = classify.build_report(wlog)
+assert "2 spacecraft" in wrep and "2026-257" in wrep and "2025-313" in wrep, wrep[:1500]
 # an empty log still gives a report
 assert "LORASCAN REPORT" in classify.build_report([])
 print(rep[:3500])

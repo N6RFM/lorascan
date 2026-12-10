@@ -213,6 +213,7 @@ def make_handler(engine, ident):
                              state=rec.get("state") or "detected", note=rec.get("note"), history=True)
                     d["who"] = identhint.refine(os.path.dirname(os.path.abspath(engine.cfg.log_path)),
                                                 classify.quick_label(d), d)
+                    d["norad"] = classify.norad_hint(d)
                 except Exception:                                  # noqa: BLE001
                     continue
                 rows.append(d)

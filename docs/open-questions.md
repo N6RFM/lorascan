@@ -37,6 +37,7 @@ identification. Names in `known-sats.json` are provisional.
 | 2026-257H lead (Identify 2026-12-10) | two hints agree: 7 frames over 2 passes at 435.983 MHz fit 257H at 170 Hz (just outside the 150 Hz bar), and the 436.553 beacon with boot 12-04 23:38 has the same boot time as a pass named 257H | one more clean pass of its beacon; rerun Identify |
 | FossaSat-2E24 lead at 435.417 MHz | fit 4 Hz on only 2 frames (#1902, #1903, 2026-12-09 14:48); listed by TinyGS only; frames not yet compared with what FossaSat sends | more frames; check the frame layout against FossaSat's |
 | 436.55 MHz beacon is two spacecraft or a restarting counter | frame #1785 (up 4.61 d) then #1673 (up 5.15 d) with the same boot time; the same pattern at 435.41 MHz (#2015 vs #1101 at Texas) | see whether the frame number ever continues from a lower value |
+| weekly reboots | in the Texas log most CSTP beacons reboot a whole number of weeks apart (for example 436.72 MHz at 11-29 20:41 and 12-06 20:42; 435.41 at 21:06 and 21:07); the 2026-257 batch on 11-28 and 12-05 about 02:15 | if new boots appear on 2026-12-12 about 02:15 (2026-257) and on 12-13 at the same times of day as above, the weekly join is right |
 | KOSAR frequency | the log shows about 436.032 to 436.10 MHz depending on the frame; an alias of about half the bandwidth is suspected | not investigated |
 
 ## Frames that cannot be recovered

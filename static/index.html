@@ -139,6 +139,7 @@
         <span class="tools">
           <button class="tl-w" data-m="15">15 min</button><button class="tl-w" data-m="60">1 h</button><button class="tl-w" data-m="360">6 h</button><button class="tl-w" data-m="1440">24 h</button>
           <button id="tl-fit" title="Zoom the frequency axis to where detections are, instead of the whole band">Fit frequency</button>
+          <button id="tl-zoom-reset" style="display:none" title="Back to the time window above (also: double-click the plot)">Reset zoom</button>
           <button class="fold" data-t="tl">Hide</button>
         </span></h2>
       <div class="pad foldable" data-f="tl" style="padding-top:6px;padding-bottom:8px"><canvas id="tl" width="1000" height="190" style="width:100%;height:190px;display:block"></canvas></div>
@@ -411,17 +412,21 @@ function upsert(d) {
 // ---- detections over time: each detection is a dot at its time (x) and frequency (y), coloured by spreading factor.
 // A pass shows as a short curved streak, a beacon as a row of dots; it tells at a glance that the radio is hearing things.
 const tl = $('#tl'), tctx = tl.getContext('2d');
-let tlMin = +(localStorage.getItem('tlmin') || 60), tlFit = false, tlTimer = null;
+let tlMin = +(localStorage.getItem('tlmin') || 60), tlFit = false, tlTimer = null, tlZoom = null;   // tlZoom: {t0, t1, lo, hi} from a dragged box
 function tlDraw() {
   tlTimer = null;
   if (!cfg) return;
   const w = tl.width, h = tl.height, L = 52, R = 8, T = 6, B = 18;
   tctx.fillStyle = '#07090d'; tctx.fillRect(0, 0, w, h);
-  const now = Date.now(), t0 = now - tlMin * 60000;
+  const now = tlZoom ? tlZoom.t1 : Date.now(), t0 = tlZoom ? tlZoom.t0 : now - tlMin * 60000, spanMin = (now - t0) / 60000;
   const pts = [];
-  dets.forEach(d => { const t = Date.parse(d.iso); if (t >= t0 && t <= now + 60000) pts.push([t, d]); });
+  dets.forEach(d => {
+    const t = Date.parse(d.iso);
+    if (t >= t0 && t <= now + (tlZoom ? 0 : 60000) && (!tlZoom || (d.f_hz >= tlZoom.lo && d.f_hz <= tlZoom.hi))) pts.push([t, d]);
+  });
   let lo = cfg.band_lo, hi = cfg.band_hi;
-  if (tlFit && pts.length) {
+  if (tlZoom) { lo = tlZoom.lo; hi = tlZoom.hi; }
+  else if (tlFit && pts.length) {
     lo = Math.min(...pts.map(p => p[1].f_hz)); hi = Math.max(...pts.map(p => p[1].f_hz));
     const pad = Math.max((hi - lo) * 0.08, 5e3); lo -= pad; hi += pad;
   }
@@ -432,13 +437,15 @@ function tlDraw() {
     const y = Y(f); tctx.fillStyle = '#1a2230'; tctx.fillRect(L, y, w - L - R, 1);
     tctx.fillStyle = '#8593a6'; tctx.textAlign = 'right'; tctx.fillText((f / 1e6).toFixed(step < 1e4 ? 3 : step < 1e5 ? 2 : 1), L - 5, y);
   }
-  const tstep = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720].find(m => tlMin / m <= 8) || 720;
+  const tstep = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720].find(m => spanMin / m <= 8) || 720;
   tctx.textAlign = 'center'; tctx.textBaseline = 'alphabetic';
   for (let t = Math.ceil(t0 / (tstep * 60000)) * tstep * 60000; t <= now; t += tstep * 60000) {
     const x = X(t), dt = new Date(t);
     tctx.fillStyle = '#1a2230'; tctx.fillRect(x, T, 1, h - T - B);
-    tctx.fillStyle = '#8593a6'; tctx.fillText(pad2(dt.getUTCHours()) + ':' + pad2(dt.getUTCMinutes()), x, h - 4);
+    tctx.fillStyle = '#8593a6';
+    tctx.fillText(pad2(dt.getUTCHours()) + ':' + pad2(dt.getUTCMinutes()) + (tstep < 1 ? ':' + pad2(dt.getUTCSeconds()) : ''), x, h - 4);
   }
+  tl._map = { t0, now, lo, hi, L, R, T, B, w, h };
   tl._pts = [];
   pts.forEach(([t, d]) => {
     const x = X(t), y = Y(d.f_hz), bad = BADSTATES.includes(d.state);
@@ -447,19 +454,74 @@ function tlDraw() {
     if (bad) tctx.stroke(); else tctx.fill();
     tl._pts.push([x, y, d.id]);
   });
-  $('#tl-n').textContent = pts.length + ' in the last ' + (tlMin >= 60 ? tlMin / 60 + ' h' : tlMin + ' min') + ' (UTC) \u00b7 ' + (lo / 1e6).toFixed(3) + '\u2013' + (hi / 1e6).toFixed(3) + ' MHz' + (pts.length ? '' : ' \u00b7 nothing heard yet');
-  document.querySelectorAll('.tl-w').forEach(b => b.classList.toggle('on', +b.dataset.m === tlMin));
+  if (tl._sel) {                                           // the box being dragged
+    const a = tl._sel; tctx.strokeStyle = '#3fd8c6'; tctx.lineWidth = 1; tctx.setLineDash([4, 3]);
+    tctx.strokeRect(Math.min(a.x0, a.x1), Math.min(a.y0, a.y1), Math.abs(a.x1 - a.x0), Math.abs(a.y1 - a.y0)); tctx.setLineDash([]);
+  }
+  $('#tl-zoom-reset').style.display = tlZoom ? '' : 'none';
+  $('#tl-n').textContent = pts.length + (tlZoom ? ' in the box you zoomed to' : ' in the last ' + (tlMin >= 60 ? tlMin / 60 + ' h' : tlMin + ' min')) + ' (UTC) \u00b7 ' + (lo / 1e6).toFixed(3) + '\u2013' + (hi / 1e6).toFixed(3) + ' MHz' + (pts.length ? '' : ' \u00b7 nothing heard yet');
+  document.querySelectorAll('.tl-w').forEach(b => b.classList.toggle('on', !tlZoom && +b.dataset.m === tlMin));
   $('#tl-fit').classList.toggle('on', tlFit);
 }
 function tlSoon() { if (!tlTimer) tlTimer = setTimeout(tlDraw, 400); }
-document.querySelectorAll('.tl-w').forEach(b => b.onclick = () => { tlMin = +b.dataset.m; try { localStorage.setItem('tlmin', tlMin); } catch (e) {} tlDraw(); });
+document.querySelectorAll('.tl-w').forEach(b => b.onclick = () => { tlZoom = null; tlMin = +b.dataset.m; try { localStorage.setItem('tlmin', tlMin); } catch (e) {} tlDraw(); });
 $('#tl-fit').onclick = () => { tlFit = !tlFit; tlDraw(); };
-tl.onclick = e => {                                       // click a dot to open that detection
-  const r = tl.getBoundingClientRect(), x = (e.clientX - r.left) * tl.width / r.width, y = (e.clientY - r.top) * tl.height / r.height;
-  let best = null, bd = 100;
-  (tl._pts || []).forEach(p => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = p[2]; } });
-  if (best !== null) select(best);
-};
+const tlTip = document.createElement('div');
+tlTip.style.cssText = 'position:fixed;z-index:50;display:none;pointer-events:none;max-width:340px;padding:6px 9px;font:12px ui-monospace,monospace;' +
+  'background:#0e131a;border:1px solid #2a3547;border-radius:5px;color:#d5dde8;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+document.body.appendChild(tlTip);
+const escH = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+function tlXY(e) { const r = tl.getBoundingClientRect(); return [(e.clientX - r.left) * tl.width / r.width, (e.clientY - r.top) * tl.height / r.height]; }
+function tlNear(x, y, rad) {                               // dots within rad canvas pixels, nearest first
+  return (tl._pts || []).map(p => [(p[0] - x) ** 2 + (p[1] - y) ** 2, p[2]]).filter(q => q[0] <= rad * rad).sort((a, b) => a[0] - b[0]);
+}
+function tlTipShow(e, x, y) {
+  const near = tlNear(x, y, 9);
+  if (!near.length) { tlTip.style.display = 'none'; return; }
+  const line = d => escH(d.iso.slice(11, 19)) + ' ' + escH(fmtF(d.f_hz)) + ' MHz  SF' + d.sf + '/' + d.bw / 1000 + 'k  ' + escH(STATE[d.state] || d.state);
+  const nm = d => (d.who ? escH(d.who) : '<span style="color:#8593a6">no name yet</span>') + (d.norad && d.norad.length ? '  <b style="color:#3fd8c6">NORAD ' + d.norad.map(escH).join(' / ') + '</b>' : '');
+  const rows = near.slice(0, 4).map(q => dets.get(q[1])).filter(Boolean);
+  tlTip.innerHTML = rows.map(d => line(d) + '<br>' + nm(d)).join('<hr style="border:0;border-top:1px solid #2a3547;margin:4px 0">') +
+    (near.length > 4 ? '<br><span style="color:#8593a6">+' + (near.length - 4) + ' more here: zoom in</span>' : '');
+  tlTip.style.display = 'block';
+  const bx = tlTip.offsetWidth, by = tlTip.offsetHeight;
+  tlTip.style.left = Math.min(e.clientX + 14, window.innerWidth - bx - 6) + 'px';
+  tlTip.style.top = (e.clientY + 16 + by > window.innerHeight ? e.clientY - by - 10 : e.clientY + 16) + 'px';
+}
+let tlDown = null;
+tl.addEventListener('mousedown', e => {
+  if (e.button !== 0) return;
+  const [x, y] = tlXY(e); tlDown = { x0: x, y0: y, x1: x, y1: y, drag: false };
+});
+tl.addEventListener('mousemove', e => {
+  const [x, y] = tlXY(e);
+  if (tlDown) {
+    tlDown.x1 = x; tlDown.y1 = y;
+    if (!tlDown.drag && (Math.abs(x - tlDown.x0) > 6 || Math.abs(y - tlDown.y0) > 6)) tlDown.drag = true;
+    if (tlDown.drag) { tlTip.style.display = 'none'; tl._sel = tlDown; tlDraw(); return; }
+  }
+  tlTipShow(e, x, y);
+});
+tl.addEventListener('mouseleave', () => { tlTip.style.display = 'none'; if (tlDown) { tlDown = null; tl._sel = null; tlDraw(); } });
+window.addEventListener('mouseup', e => {
+  if (!tlDown) return;
+  const a = tlDown; tlDown = null; tl._sel = null;
+  const m = tl._map;
+  if (a.drag && m) {                                       // a dragged box: zoom to it
+    const xa = Math.min(a.x0, a.x1), xb = Math.max(a.x0, a.x1), ya = Math.min(a.y0, a.y1), yb = Math.max(a.y0, a.y1);
+    const tx = x => m.t0 + (Math.min(Math.max(x, m.L), m.w - m.R) - m.L) / (m.w - m.L - m.R) * (m.now - m.t0);
+    const fy = y => m.lo + (1 - (Math.min(Math.max(y, m.T), m.h - m.B) - m.T) / (m.h - m.T - m.B)) * (m.hi - m.lo);
+    const z = { t0: tx(xa), t1: tx(xb), lo: fy(yb), hi: fy(ya) };
+    if (z.t1 - z.t0 > 2000 && z.hi - z.lo > 100) tlZoom = z;       // ignore a box smaller than 2 s by 100 Hz
+    tlDraw();
+  } else {                                                 // a plain click opens that detection
+    let best = null, bd = 100;
+    (tl._pts || []).forEach(p => { const d = (p[0] - a.x0) ** 2 + (p[1] - a.y0) ** 2; if (d < bd) { bd = d; best = p[2]; } });
+    if (best !== null) select(best);
+  }
+});
+tl.addEventListener('dblclick', () => { if (tlZoom) { tlZoom = null; tlDraw(); } });
+$('#tl-zoom-reset').onclick = () => { tlZoom = null; tlDraw(); };
 
 // ---- fold the band map (waterfall) and the detections plot away; remembered per browser
 const foldState = (() => { try { return JSON.parse(localStorage.getItem('folds') || '{}'); } catch (e) { return {}; } })();

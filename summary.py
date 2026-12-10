@@ -101,8 +101,10 @@ def beacon_tracks(rows, singles=None):
         if not d or d.get("layout_differs") or d.get("uptime_s") is None:
             continue
         t = _epoch(r["t"])
+        tot = int.from_bytes(p[20:24], "little")                  # total uptime since power-on (bytes 20-23)
+        tot = tot if int(d["uptime_s"]) <= tot <= 4000 * 86400 else None
         frames.append((t, r["f_hz"] / 1e6, int(d["uptime_s"]), int(d.get("resets", 0)), int(d.get("frame", 0)),
-                       d["unix"] - t, bool(d.get("clock_ok")), d.get("utc", "?")))
+                       d["unix"] - t, bool(d.get("clock_ok")), d.get("utc", "?"), None if tot is None else t - tot))
     out = []
     for tr in beacons.group(frames):
         if len(tr) < 2:
@@ -113,10 +115,59 @@ def beacon_tracks(rows, singles=None):
         boots = [b for b, _ in tr]
         offs = [it[5] for it in its if it[6]]
         nums = [i[4] for i in sorted(its, key=lambda i: i[0])]
-        out.append(dict(back=any(b < a for a, b in zip(nums, nums[1:])), n=len(its), mhz=(min(i[1] for i in its), max(i[1] for i in its)),
+        ons = [i[8] for i in its if i[8] is not None]
+        out.append(dict(on=statistics.median(ons) if ons else None, back=any(b < a for a, b in zip(nums, nums[1:])), n=len(its), mhz=(min(i[1] for i in its), max(i[1] for i in its)),
                         fr=(min(i[4] for i in its), max(i[4] for i in its)), t0=min(i[0] for i in its),
                         t1=max(i[0] for i in its), boot=statistics.mean(boots), resets=its[-1][3],
                         off=statistics.median(offs) if offs else None, reads=its[0][7]))
+    out.sort(key=lambda x: x["t0"])
+    return out
+
+
+WEEK_S = 7 * 86400.0
+WEEK_SLACK_S = 180.0
+LAUNCHES = (("2026-257", datetime(2026, 11, 14, 2, 13, tzinfo=timezone.utc).timestamp(), 4 * 3600.0),     # power-on of the batch
+            ("2025-313", datetime(2025, 12, 28, 16, 5, tzinfo=timezone.utc).timestamp(), 36 * 3600.0))
+
+
+def launch_label(on):
+    """'2026-257' / '2025-313' when the power-on time falls where that launch deployed its satellites, else ''."""
+    if on is None:
+        return ""
+    for name, t0, tol in LAUNCHES:
+        if abs(on - t0) <= tol:
+            return name
+    return ""
+
+
+def join_weekly(tracks):
+    """One row per satellite.  A track continues an earlier one on the same channel when its boot time is a whole number of
+    weeks (1 to 4) later, within WEEK_SLACK_S, and it starts after the earlier one ended: the satellite rebooted.  Two tracks
+    that overlap in time are never joined (two spacecraft that share a boot time).  [dict] with `tracks` (the pieces)."""
+    sats = []
+    for t in sorted(tracks, key=lambda x: x["t0"]):
+        mid = sum(t["mhz"]) / 2
+        best = None
+        for s in sats:
+            last = s["tracks"][-1]
+            if s["closed"] or last["t1"] >= t["t0"] or abs(sum(last["mhz"]) / 2 - mid) > 0.06:
+                continue
+            d = t["boot"] - last["boot"]
+            k = round(d / WEEK_S)
+            if 1 <= k <= 4 and abs(d - k * WEEK_S) <= WEEK_SLACK_S and (best is None or abs(d - k * WEEK_S) < best[0]):
+                best = (abs(d - k * WEEK_S), s)
+        if best:
+            best[1]["tracks"].append(t)
+        else:
+            sats.append(dict(tracks=[t], closed=False))
+    out = []
+    for s in sats:
+        ts_ = s["tracks"]
+        ons = [t["on"] for t in ts_ if t["on"] is not None]
+        out.append(dict(tracks=ts_, n=sum(t["n"] for t in ts_), mhz=(min(t["mhz"][0] for t in ts_), max(t["mhz"][1] for t in ts_)),
+                        fr=(min(t["fr"][0] for t in ts_), max(t["fr"][1] for t in ts_)), t0=ts_[0]["t0"], t1=max(t["t1"] for t in ts_),
+                        boots=[t["boot"] for t in ts_], back=any(t["back"] for t in ts_), off=ts_[-1]["off"], reads=ts_[-1]["reads"],
+                        on=statistics.median(ons) if ons else None))
     out.sort(key=lambda x: x["t0"])
     return out
 
@@ -132,12 +183,13 @@ def clock_text(off, reads):
     return f"clock wrong ({off / 86400:+.1f} days)"
 
 
-def boot_groups(tracks):
-    """Lists of track numbers (1-based, in table order) whose boot times lie within BOOT_TOGETHER_S of the next one."""
-    order = sorted(range(len(tracks)), key=lambda i: tracks[i]["boot"])
+def boot_groups(sats):
+    """Lists of satellite numbers (1-based, in table order) whose first boot lies within BOOT_TOGETHER_S of the earliest one
+    in the list.  The window is anchored on that first boot and never chained, so a long run of boots does not become one batch."""
+    order = sorted(range(len(sats)), key=lambda i: sats[i]["boots"][0])
     groups, cur = [], []
     for i in order:
-        if cur and tracks[i]["boot"] - tracks[cur[-1]]["boot"] > BOOT_TOGETHER_S:
+        if cur and sats[i]["boots"][0] - sats[cur[0]]["boots"][0] > BOOT_TOGETHER_S:
             groups.append(cur)
             cur = []
         cur.append(i)
@@ -186,11 +238,12 @@ def summary_lines(rows, status=None):
     L.append("")
     L.append(f"  A. 130-byte family: {n130} frames from {len(f130)} different first bytes. The first byte is a satellite "
              f"number, so each row is one transmitter; the tag (three letters) is the frame type.")
-    nb = len(tracks)
-    bg = boot_groups(tracks)
-    L.append(f"  B. CSTP beacons: {nb} spacecraft told apart by frame counter and boot time"
-             + (f"; {sum(len(g) for g in bg)} of them booted within {BOOT_TOGETHER_S / 60:.0f} minutes of another one "
-                f"(switched on together, a sign of one batch)." if bg else "."))
+    sats = join_weekly(tracks)
+    bg = boot_groups(sats)
+    byl = Counter(launch_label(s["on"]) or "other" for s in sats)
+    L.append(f"  B. CSTP beacons: {len(sats)} spacecraft, told apart by boot time (a reboot a whole number of weeks later is "
+             f"the same spacecraft). Launch from the power-on time: "
+             + ", ".join(f"{n} {k}" for k, n in sorted(byl.items(), key=lambda kv: (kv[0] == 'other', kv[0]))) + ".")
     L.append(f"  C. Other formats nobody has named: {sum(len(c) for _, c in oth)} frames on {len(oth)} channels.")
     L.append("  Names below are provisional (first byte seen on a pass); no orbit fit has confirmed them. "
              "See docs/open-questions.md.")
@@ -203,24 +256,29 @@ def summary_lines(rows, status=None):
     else:
         L.append("  (none)")
 
-    L += ["", "NO CONFIRMED NAME, B: CSTP beacon spacecraft  (told apart by boot time = time received minus uptime; "
-              "boot times within minutes of each other mean switched on together)",
-          f"  {'#':>2} {'channel MHz':<15} {'frames':>6} {'frame numbers':<14} {'seen (UTC)':<26} {'booted (UTC)':<12} clock"]
-    for i, t in enumerate(tracks, 1):
-        L.append(f"  {i:>2} {_mhz_range([dict(f_hz=t['mhz'][0] * 1e6), dict(f_hz=t['mhz'][1] * 1e6)]):<15} {t['n']:>6} "
-                 f"#{t['fr'][0]}-#{t['fr'][1]}{'!' if t['back'] else ' ':<9} {_stamp(t['t0'], True)}..{_stamp(t['t1'], True):<11} "
-                 f"{_stamp(t['boot'], True):<12} {clock_text(t['off'], t['reads'])}")
-    if not tracks:
+    L += ["", "NO CONFIRMED NAME, B: CSTP beacon spacecraft  (one row per spacecraft; boot = time received minus uptime since boot; "
+              "power-on = time received minus total uptime, which names the launch)",
+          f"  {'#':>2} {'channel MHz':<15} {'frames':>6} {'frame numbers':<15} {'seen (UTC)':<24} {'power-on (UTC) / launch':<30} boots (UTC); clock"]
+    for i, s in enumerate(sats, 1):
+        on = "-" if s["on"] is None else (datetime.fromtimestamp(s["on"], timezone.utc).strftime("%Y-%m-%d %H:%M")
+                                          + (f" {launch_label(s['on'])}" if launch_label(s["on"]) else ""))
+        bt = ", ".join(_stamp(b, True) for b in s["boots"][:3]) + (" ..." if len(s["boots"]) > 3 else "")
+        L.append(f"  {i:>2} {_mhz_range([dict(f_hz=s['mhz'][0] * 1e6), dict(f_hz=s['mhz'][1] * 1e6)]):<15} {s['n']:>6} "
+                 f"#{s['fr'][0]}-#{s['fr'][1]}{'!' if s['back'] else '':<8} {_stamp(s['t0'], True)}..{_stamp(s['t1'], True):<14} "
+                 f"{on:<30} {bt}; {clock_text(s['off'], s['reads'])}")
+    if not sats:
         L.append("  (none with two or more frames)")
-    if any(t["back"] for t in tracks):
+    if any(s["back"] for s in sats):
         L.append("  ! the frame number goes backwards while the uptime goes forwards: two spacecraft that share one boot time, "
                  "or a counter that restarts. Not settled; see docs/open-questions.md.")
     if singles:
         L.append(f"  seen only once, so not placed ({len(singles)}): " + "; ".join(
             f"#{s['fr']} {_stamp(s['t'], True)} {s['mhz']:.3f} MHz, boot {_stamp(s['boot'], True)}"
             for s in sorted(singles, key=lambda s: s["t"])[:6]) + (" ..." if len(singles) > 6 else ""))
-    for g in bg:
-        L.append("  booted together: " + ", ".join(f"#{i}" for i in g))
+    for g in bg[:8]:
+        L.append(f"  first booted within {BOOT_TOGETHER_S / 60:.0f} minutes of each other: " + ", ".join(f"#{i}" for i in g))
+    if len(bg) > 8:
+        L.append(f"  ... and {len(bg) - 8} more such batches")
 
     L += ["", "NO CONFIRMED NAME, C: other formats  (family, frames, channel MHz, hint)"]
     for fam, c in oth[:MAX_OTHER]:

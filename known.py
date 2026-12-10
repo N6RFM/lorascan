@@ -88,6 +88,15 @@ def layout_name(payload_hex):
     return ""
 
 
+def layout_norad(payload_hex):
+    """NORAD ids of the layout entry that layout_name would pick for this frame (the first byte of the 130-byte frames), else []."""
+    h = (payload_hex or "").lower()
+    for e in KNOWN:
+        if e["mhz"] is None and (e["prefix"] or e.get("len")) and _fits(e, [h]):
+            return list(e["norad"])
+    return []
+
+
 def tag(f_hz, hexes=()):
     """Short hash of the entry that applies to this pass, so editing the list refits only the passes it touches."""
     e = entry(f_hz, hexes)
