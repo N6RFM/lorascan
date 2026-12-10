@@ -116,27 +116,25 @@
    "len": 130,
    "prefix": "4a",
    "norad": [
-    101394,
-    101395,
-    101396
+    101395
    ],
-   "note": "2026-257G / H / J (not A): 130-byte frames start 4A, tag Q50; two passes (2026-12-08 03:51 and 14:32 UTC) fit G, H and J with one shared carrier (267 / 331 / 565 Hz) while 257A is below the horizon; G, H and J cannot be told apart yet"
+   "note": "2026-257H (PE2BZ fit 17-18 Hz vs 257G 56-95 Hz; our passes fit G, H and J with one carrier): 130-byte frames start 4A"
   },
   {
    "len": 130,
    "prefix": "4b",
    "norad": [
-    101389
+    101396
    ],
-   "note": "2026-257B (guess; the 4A guess proved wrong, so treat this as unverified): 130-byte frames start 4B, by counting from a known neighbour"
+   "note": "2026-257J (PE2BZ fit 20 Hz, 257F runner-up at 123 Hz): 130-byte frames start 4B"
   },
   {
    "len": 130,
    "prefix": "4c",
    "norad": [
-    101390
+    101392
    ],
-   "note": "2026-257C (guess; the 4A guess proved wrong, so treat this as unverified): 130-byte frames start 4C, by counting from a known neighbour"
+   "note": "2026-257E (PE2BZ fit 17 Hz on 17 frames; our one pass fits E at 3 Hz): 130-byte frames start 4C"
   },
   {
    "len": 130,
@@ -145,6 +143,14 @@
     67278
    ],
    "note": "2025-313AG (guess): 130-byte frames start 41, tag Q40; seen on one pass (2026-12-05 04:44-04:48, Doppler fit 14 Hz)"
+  },
+  {
+   "len": 130,
+   "prefix": "49",
+   "norad": [
+    101394
+   ],
+   "note": "2026-257G (PE2BZ: TinyGS fit 105-112 Hz, weak): 130-byte frames start 49"
   }
  ]
 }

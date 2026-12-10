@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report SUMMARY, beacon table: one row per spacecraft. A track that starts a whole number of weeks (1 to 4) after an earlier one on the same channel is the same spacecraft after a reboot (never joined when the two overlap in time). Each row shows the power-on time from the total-uptime field (bytes 20-23) and the launch it names (2026-257 or 2025-313). "Booted together" now measures from the first boot of a batch instead of chaining, so a long run of boots is no longer one batch. On the 6-day Texas log this turns 67 tracks into one row per spacecraft.
+- known-sats.json: first bytes 4A, 4B, 4C and 49 now follow the PE2BZ sender table (257H, 257J, 257E, 257G), replacing the "G / H / J" and the two guesses.
 - docs/open-questions.md: 2026-257H and FossaSat-2E24 leads from the 2026-12-10 Identify run, and the backwards frame number at 436.55 MHz.
 - Report SUMMARY: tables now say "no confirmed name" (a name shown is a provisional guess); a beacon track whose frame number goes backwards while the uptime goes forward is marked `!` (two spacecraft with one boot time, or a counter that restarts); beacon frames seen only once are listed instead of dropped.
 - docs/open-questions.md: Tianqi filler frames (`eb 00 00 4e` then `cc` bytes) noted as not recoverable data.
