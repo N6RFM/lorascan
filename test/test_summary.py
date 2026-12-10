@@ -80,7 +80,7 @@ f = summary.family130([r for r in rows if r["crc_ok"]])
 assert sorted(f) == [(0x4A, "Q50"), (0x4D, "Q50")] and len(f[(0x4D, "Q50")]) == 3
 
 rep = classify.build_report(rows)
-for need in ("SUMMARY", "NOT YET NAMED, A", "NOT YET NAMED, B", "NOT YET NAMED, C", "booted together: #2, #3",
+for need in ("SUMMARY", "NO CONFIRMED NAME, A", "NO CONFIRMED NAME, B", "NO CONFIRMED NAME, C", "booted together: #2, #3",
              "4d  Q50", "4a  Q50", "3 spacecraft told apart", "] 12-09 22:14"):
     assert need in rep, need
 assert rep.index("SUMMARY") < rep.index("CLUSTERS")
@@ -88,6 +88,15 @@ assert rep.index("SUMMARY") < rep.index("CLUSTERS")
 one = [r for r in rows if r["t"][:10] == "2026-12-09"]
 assert not summary.multi_day(one)
 assert "] 12-09 22:14" not in classify.build_report(one).split("CRC-OK FRAMES")[1]
+# frame numbers going backwards at one boot time are flagged, and a lone beacon frame is listed, not dropped
+t0 = utc("2026-12-10 02:00:00")
+extra = [row(t0 + 60 * i, 435.42, beacon(t0 + 60 * i - 2, n, t0 + 60 * i - utc("2026-12-06 21:00:00"))) for i, n in enumerate((1902, 1903, 1732))]
+extra.append(row(t0 + 9000, 436.9, beacon(t0 + 9000 - 2, 77, t0 + 9000 - utc("2026-11-30 01:00:00"))))
+sg = []
+trk = summary.beacon_tracks(extra, sg)
+assert len(trk) == 1 and trk[0]["back"] and trk[0]["n"] == 3 and len(sg) == 1 and sg[0]["fr"] == 77, (trk, sg)
+ex = classify.build_report(extra)
+assert "!" in ex and "goes backwards" in ex and "seen only once, so not placed (1): #77" in ex, ex
 # an empty log still gives a report
 assert "LORASCAN REPORT" in classify.build_report([])
 print(rep[:3500])

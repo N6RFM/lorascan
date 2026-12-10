@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report SUMMARY: tables now say "no confirmed name" (a name shown is a provisional guess); a beacon track whose frame number goes backwards while the uptime goes forward is marked `!` (two spacecraft with one boot time, or a counter that restarts); beacon frames seen only once are listed instead of dropped.
 - docs/open-questions.md: Tianqi filler frames (`eb 00 00 4e` then `cc` bytes) noted as not recoverable data.
 - The report now starts with a plain-language SUMMARY and a list of the satellites that are not named yet: the 130-byte family (one row per first byte), the CSTP beacon spacecraft (told apart by frame counter and boot time, with which ones booted together and whether their clocks are right), and other unnamed formats. Named ones (PROVES, Tianqi, KOSAR) get one line. On a log that spans more than one UTC day every time in the report now carries its date (MM-DD).
 - `docs/cheatsheet.md` brought up to date: update and restart commands for both stations, health and overflow checks, groundtrack tools, the CRC-bad rescue tools, Identify and `fit_group.py` with their caveats.
