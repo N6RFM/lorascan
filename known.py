@@ -23,7 +23,8 @@ def load(path=None):
         for e in raw.get("sats", []) if isinstance(raw, dict) else raw:
             ids = [int(n) for n in e.get("norad", [])]
             prefix = str(e.get("prefix", "")).lower().replace(" ", "")
-            if ids and ("mhz" in e or prefix or e.get("len")):
+            # a layout entry may carry no NORAD ids: it then only names the frames (a guess that no satellite is pinned to yet)
+            if (ids and ("mhz" in e or prefix or e.get("len"))) or (not ids and prefix and "mhz" not in e):
                 out.append(dict(mhz=float(e["mhz"]) if "mhz" in e else None, tol=float(e.get("tol_khz", 12.0)) * 1e3,
                                 prefix=prefix, len=int(e["len"]) if e.get("len") else 0,
                                 norad=ids, note=str(e.get("note", ""))))

@@ -78,7 +78,7 @@
    "norad": [
     101391
    ],
-   "note": "2026-257D: 130-byte frames start 4D (first byte seen on its passes)"
+   "note": "2026-257D (Texas fits 2-7 Hz on 4 passes; PE2BZ agrees; also heard at Bristol): 130-byte frames start 4D"
   },
   {
    "len": 130,
@@ -118,7 +118,7 @@
    "norad": [
     101395
    ],
-   "note": "2026-257H (PE2BZ fit 17-18 Hz vs 257G 56-95 Hz; our passes fit G, H and J with one carrier): 130-byte frames start 4A"
+   "note": "2026-257H (Texas fit 1.3 Hz vs 257G 253 Hz on 6 Dec; PE2BZ fit 17-18 Hz; also heard at Bristol): 130-byte frames start 4A"
   },
   {
    "len": 130,
@@ -134,15 +134,13 @@
    "norad": [
     101392
    ],
-   "note": "2026-257E (PE2BZ fit 17 Hz on 17 frames; our one pass fits E at 3 Hz): 130-byte frames start 4C"
+   "note": "2026-257E (Texas fit 3 Hz vs 123 Hz; PE2BZ fit 17 Hz on 17 frames): 130-byte frames start 4C"
   },
   {
    "len": 130,
    "prefix": "41",
-   "norad": [
-    67278
-   ],
-   "note": "2025-313AG (guess): 130-byte frames start 41, tag Q40; seen on one pass (2026-12-05 04:44-04:48, Doppler fit 14 Hz)"
+   "norad": [],
+   "note": "2026-257 (guess): 130-byte frames start 41, tag Q40; they share the 436.54-436.56 channel with the 2026-257 beacon, so the earlier 2025-313AG guess is withdrawn (2025-313AG fits the 435.41 beacon instead)"
   },
   {
    "len": 130,
