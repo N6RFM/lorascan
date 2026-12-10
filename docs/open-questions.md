@@ -34,6 +34,9 @@ identification. Names in `known-sats.json` are provisional.
 | first byte `42`, tag G43, 436.083 MHz | decoded 2026-12-09 16:08 UTC (one CRC-ok, one CRC-bad), not placed | more passes |
 | 436.17 to 436.23 MHz burst, 2026-12-08 03:21 UTC | short CSTP-style frames and two CRC-bad detections, not explained | a repeat sighting |
 | 435.41 MHz beacon transmitter | clock 2024-01-23, uptime about 2.7 d; the community lists 67278 / Object AG near 435.416 MHz | track its frame number and uptime across days |
+| 2026-257H lead (Identify 2026-12-10) | two hints agree: 7 frames over 2 passes at 435.983 MHz fit 257H at 170 Hz (just outside the 150 Hz bar), and the 436.553 beacon with boot 12-04 23:38 has the same boot time as a pass named 257H | one more clean pass of its beacon; rerun Identify |
+| FossaSat-2E24 lead at 435.417 MHz | fit 4 Hz on only 2 frames (#1902, #1903, 2026-12-09 14:48); listed by TinyGS only; frames not yet compared with what FossaSat sends | more frames; check the frame layout against FossaSat's |
+| 436.55 MHz beacon is two spacecraft or a restarting counter | frame #1785 (up 4.61 d) then #1673 (up 5.15 d) with the same boot time; the same pattern at 435.41 MHz (#2015 vs #1101 at Texas) | see whether the frame number ever continues from a lower value |
 | KOSAR frequency | the log shows about 436.032 to 436.10 MHz depending on the frame; an alias of about half the bandwidth is suspected | not investigated |
 
 ## Frames that cannot be recovered
