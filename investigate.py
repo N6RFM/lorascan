@@ -500,6 +500,8 @@ class Executor:
         for g in gtp:
             if not g.get("running", True):                  # scheduled, but nothing is running it: the radio stays ours
                 continue
+            if g.get("other"):                              # the other radio has the beam: ours stays on (blind, but nothing to release)
+                continue
             if g["aos"] - timedelta(seconds=MARGIN_S) <= now <= g["los"] + timedelta(seconds=TAIL_S):
                 if not any(g in find_conflicts(p["rise"], p["set"], [g]) for p in mine):
                     return "yield", "groundtrack %s %s" % (g["station"], g["name"])

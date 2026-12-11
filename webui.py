@@ -738,7 +738,7 @@ def investigations(engine, ident):
             rotor = iv.GroundtrackRotor(ident["groundtrack"], ident.get("groundtrack_stations"))
         except Exception as e:                              # noqa: BLE001
             rotor_err = "%s: %s" % (type(e).__name__, e)
-    ex = iv.Executor(engine, store, plan, gt.passes, rotor=rotor, sat_of=sat_of, rotor_default=bool(ident.get("rotor")), park_default=ident.get("park"))
+    ex = iv.Executor(engine, store, plan, lambda: gt.passes(include_other=True), rotor=rotor, sat_of=sat_of, rotor_default=bool(ident.get("rotor")), park_default=ident.get("park"))
     ex.start()
     _INV["o"] = dict(rotor_err=rotor_err, iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
     return _INV["o"]

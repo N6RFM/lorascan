@@ -120,6 +120,10 @@ clock[0] = a1 + timedelta(minutes=1)
 assert ex.tick()["action"] == "idle"
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
 
+# a pass on the other radio takes the beam: the scanner's own pass goes to groundtrack, but the radio is not released
+oth = [dict(station="BEAM", running=True, name="2M-SAT", norad=1, aos=a1, los=a1 + timedelta(minutes=9), other=True)]
+eo = E(); exo = iv.Executor(eo, store, lambda: [mypass], lambda: oth, now=lambda: a1 + timedelta(minutes=3))
+assert exo.tick()["action"] != "scan" and exo.tick()["action"] != "yield" and not eo.wanted, "other-radio pass: no scan, no release"
 # ---- one slice covers the whole band: a target with no channel is still scanned
 class E1(E):
     centers = [436.0e6]
