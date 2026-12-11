@@ -357,7 +357,10 @@ class Groundtrack:
             if name not in running:
                 continue
             try:
-                sats = {int(s["norad"]): s for s in _yload(os.path.join(folder, "satellites.yaml")).get("satellites") or [] if "norad" in s}
+                sats = {}                       # several entries can share a NORAD (ASRTU-1 has three): the first enabled one wins
+                for s in _yload(os.path.join(folder, "satellites.yaml")).get("satellites") or []:
+                    if "norad" in s and (int(s["norad"]) not in sats or (sats[int(s["norad"])].get("enabled") is False and s.get("enabled") is not False)):
+                        sats[int(s["norad"])] = s
                 sched = _yload(os.path.join(folder, "schedule.yaml")).get("passes") or []
             except (OSError, yaml.YAMLError, ValueError, TypeError):
                 continue

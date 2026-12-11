@@ -55,7 +55,7 @@ open(os.path.join(gt, "radios.yaml"), "w").write("stations:\n  BEAM: {dir: beam}
 def iso(t): return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 for stn in ("beam", "helix"):
     open(os.path.join(gt, stn, "satellites.yaml"), "w").write(
-        "satellites:\n- {name: GEO-1, norad: 64880, script: flowgraphs/a.py}\n- {name: RTLSAT, norad: 777, script: flowgraphs/rtl.py}\n")
+        "satellites:\n- {name: GEO-1, norad: 64880, script: flowgraphs/a.py}\n- {name: RTLSAT, norad: 777, script: flowgraphs/rtl.py}\n- {name: GEO-1_ALT, norad: 64880, script: flowgraphs/a.py}\n")
 a1, a2 = now + timedelta(minutes=30), now + timedelta(hours=5)
 open(os.path.join(gt, "beam", "schedule.yaml"), "w").write(
     "passes:\n- {norad: 64880, aos: '%s', los: '%s', approved: true}\n- {norad: 64880, aos: '%s', los: '%s', approved: false}\n"
