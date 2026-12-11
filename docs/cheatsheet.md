@@ -87,9 +87,9 @@ only when the offset is small and the same on every pass. A few frames fit some 
 detections the ranking means nothing. Several days' passes sharing one carrier constant did not work (the carrier moves).
 
 ## Targets and where the 2026-257 work stands
-Bristol keeps 257D 101391 (436.35), 257H 101395 (436.55) and Object AG 67278 (435.416); 257F (436.905) was never heard
-there. Doppler cannot separate G/H/J or B/C/D. The beacon frame counters and uptimes (436.55 and 435.41 MHz) are the
-better discriminator. Everything open, and what would settle it, is in [open-questions.md](open-questions.md).
+Bristol keeps 257D 101391 (436.35), 257H 101395 (435.415) and Object AG 67278 (435.416); 257F (436.8933) was never heard
+there. Identified so far: D, E, F, H, J (see open-questions.md); G is weak and A, B, C, K, L, N, P have no signal yet. The
+beacon frame counters and uptimes (436.55 and 435.41 MHz) are the better discriminator for the rest. Everything open, and what would settle it, is in [open-questions.md](open-questions.md).
 
 ## Release (you do this, not Claude)
 Tests, then `git push`, `git tag -a vX.Y.Z`, push the tag, `gh release create`. See [releasing.md](releasing.md).
