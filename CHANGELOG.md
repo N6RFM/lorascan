@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Investigations: while a groundtrack pass on the other radio (the 2 m RTL-SDR at Bristol) has the shared beam, your pass in that window goes to groundtrack, the rotor is not moved, and the scanner keeps sweeping (it does not release the R2, since the 2 m flowgraph does not use it).
+- Investigations page: the groundtrack list also shows passes on the other radio that shares the antenna (e.g. the 2 m RTL-SDR at Bristol), marked "other radio"; they count as overlaps too, because the shared beam is then pointed at the other radio's satellite.
+- Investigations page: when several groundtrack satellites share one NORAD (ASRTU-1 TELEM / SSDV / HYBRID), the pass list now names the first enabled one instead of the last.
 - Investigations page: a list of every approved groundtrack pass on this radio in the chosen window (station, satellite, times, length, running or not, and whether it overlaps a pass of yours), with a count, so "no conflicts" can be checked against the list itself. Passes of a station whose run_passes.py is not running are marked.
 - Docs: open-questions.md now lists D, E, F, H and J as identified (Texas Doppler fits plus PE2BZ), drops the stale 257H/435.983 lead and the "guess by counting" rows, and adds G, the seven unseen objects and first byte 41; identification.md and cheatsheet.md follow (first-byte list, 2025-313AG now the 435.41 beacon, 257H on 435.415).
 - known-sats.json: D, E and H notes now cite the Texas Doppler fits (H 1.3 Hz vs 253 Hz for G; also heard at Bristol on 435.41 MHz). First byte 41 is no longer guessed as 2025-313AG: its frames share the 436.55 channel with the 2026-257 beacon, so it is shown as "2026-257?" with no NORAD id.

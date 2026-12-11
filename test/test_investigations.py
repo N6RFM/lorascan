@@ -55,7 +55,7 @@ open(os.path.join(gt, "radios.yaml"), "w").write("stations:\n  BEAM: {dir: beam}
 def iso(t): return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 for stn in ("beam", "helix"):
     open(os.path.join(gt, stn, "satellites.yaml"), "w").write(
-        "satellites:\n- {name: GEO-1, norad: 64880, script: flowgraphs/a.py}\n- {name: RTLSAT, norad: 777, script: flowgraphs/rtl.py}\n")
+        "satellites:\n- {name: GEO-1, norad: 64880, script: flowgraphs/a.py}\n- {name: RTLSAT, norad: 777, script: flowgraphs/rtl.py}\n- {name: GEO-1_ALT, norad: 64880, script: flowgraphs/a.py}\n")
 a1, a2 = now + timedelta(minutes=30), now + timedelta(hours=5)
 open(os.path.join(gt, "beam", "schedule.yaml"), "w").write(
     "passes:\n- {norad: 64880, aos: '%s', los: '%s', approved: true}\n- {norad: 64880, aos: '%s', los: '%s', approved: false}\n"
@@ -120,6 +120,10 @@ clock[0] = a1 + timedelta(minutes=1)
 assert ex.tick()["action"] == "idle"
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
 
+# a pass on the other radio takes the beam: the scanner's own pass goes to groundtrack, but the radio is not released
+oth = [dict(station="BEAM", running=True, name="2M-SAT", norad=1, aos=a1, los=a1 + timedelta(minutes=9), other=True)]
+eo = E(); exo = iv.Executor(eo, store, lambda: [mypass], lambda: oth, now=lambda: a1 + timedelta(minutes=3))
+assert exo.tick()["action"] != "scan" and exo.tick()["action"] != "yield" and not eo.wanted, "other-radio pass: no scan, no release"
 # ---- one slice covers the whole band: a target with no channel is still scanned
 class E1(E):
     centers = [436.0e6]

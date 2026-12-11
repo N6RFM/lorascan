@@ -343,7 +343,7 @@ class Groundtrack:
             out.append(dict(station=name, running=bool(pid and _pid_alive(pid)), pid=pid))
         return out
 
-    def passes(self, now=None, hours=72.0):
+    def passes(self, now=None, hours=72.0, include_other=False):
         """Approved groundtrack passes ending after `now` and starting within `hours`, on the scanner's radio:
         [dict(station, name, norad, aos, los)]. Stations whose run_passes.py is not running are included (marked running=False)
         so the page can say 'scheduled, but groundtrack is not running'."""
@@ -357,7 +357,10 @@ class Groundtrack:
             if name not in running:
                 continue
             try:
-                sats = {int(s["norad"]): s for s in _yload(os.path.join(folder, "satellites.yaml")).get("satellites") or [] if "norad" in s}
+                sats = {}                       # several entries can share a NORAD (ASRTU-1 has three): the first enabled one wins
+                for s in _yload(os.path.join(folder, "satellites.yaml")).get("satellites") or []:
+                    if "norad" in s and (int(s["norad"]) not in sats or (sats[int(s["norad"])].get("enabled") is False and s.get("enabled") is not False)):
+                        sats[int(s["norad"])] = s
                 sched = _yload(os.path.join(folder, "schedule.yaml")).get("passes") or []
             except (OSError, yaml.YAMLError, ValueError, TypeError):
                 continue
@@ -371,10 +374,11 @@ class Groundtrack:
                 if los < now or aos > now + timedelta(hours=hours):
                     continue
                 sat = sats.get(norad, {})
-                if not self._uses_radio(folder, sat.get("script")):
+                other = not self._uses_radio(folder, sat.get("script"))     # another radio on the same antenna
+                if other and not include_other:
                     continue
                 out.append(dict(station=name, running=running[name], name=sat.get("name") or p.get("name") or str(norad),
-                                norad=norad, aos=aos, los=los))
+                                norad=norad, aos=aos, los=los, other=other))
         out.sort(key=lambda r: r["aos"])
         return out
 
@@ -388,7 +392,7 @@ def find_conflicts(rise, set_, gt_passes, margin_s=MARGIN_S, tail_s=TAIL_S):
 def gt_rows(gtp, clash=()):
     """Every groundtrack pass as the Investigations page lists it; `clash` holds (station, name, aos) of the ones that overlap a pass of yours."""
     return [dict(station=g["station"], name=g["name"], norad=g["norad"], running=g["running"], aos=g["aos"].isoformat(),
-                 los=g["los"].isoformat(), clash=(g["station"], g["name"], g["aos"]) in clash) for g in gtp]
+                 los=g["los"].isoformat(), other=bool(g.get("other")), clash=(g["station"], g["name"], g["aos"]) in clash) for g in gtp]
 
 
 def owner(decision, conflicts):
@@ -495,6 +499,8 @@ class Executor:
                 return "scan", dict(idx=idx, norad=p["norad"], text="investigating %s" % p["key"])
         for g in gtp:
             if not g.get("running", True):                  # scheduled, but nothing is running it: the radio stays ours
+                continue
+            if g.get("other"):                              # the other radio has the beam: ours stays on (blind, but nothing to release)
                 continue
             if g["aos"] - timedelta(seconds=MARGIN_S) <= now <= g["los"] + timedelta(seconds=TAIL_S):
                 if not any(g in find_conflicts(p["rise"], p["set"], [g]) for p in mine):
