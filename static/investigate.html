@@ -140,14 +140,14 @@ function draw(r) {
   const gl = g.configured ? (g.passes || []) : [];
   $('#gtlist').style.display = g.configured ? '' : 'none';
   if (g.configured) {
-    const nc = gl.filter(x => x.clash).length, nr = gl.filter(x => !x.running).length;
-    $('#gtsum').innerHTML = `Groundtrack passes in the next ${esc(r.hours)} h on this radio: <b>${gl.length}</b>`
+    const nc = gl.filter(x => x.clash).length, no = gl.filter(x => x.other).length, nr = gl.filter(x => !x.running).length;
+    $('#gtsum').innerHTML = `Groundtrack passes in the next ${esc(r.hours)} h on this antenna: <b>${gl.length}</b>${no ? ` (${no} on the other radio, which also takes the beam)` : ''}`
       + (gl.length ? `, <b class="${nc ? 'warn' : 'ok'}">${nc}</b> overlap${nc === 1 ? 's' : ''} a pass of yours` : '')
       + (nr ? `, <span class="warn">${nr} scheduled but groundtrack is not running</span>` : '');
     $('#gtpasses').innerHTML = gl.length
-      ? '<tr><th>When</th><th>Station</th><th>Satellite</th><th>Length</th><th>State</th><th>Overlaps yours</th></tr>' + gl.map(x => {
+      ? '<tr><th>When</th><th>Station</th><th>Satellite</th><th>Radio</th><th>Length</th><th>State</th><th>Overlaps yours</th></tr>' + gl.map(x => {
         const sec = Math.round((Date.parse(x.los) - Date.parse(x.aos)) / 1000);
-        return `<tr class="${x.clash ? 'conf' : ''}"><td class="when">${tm(x.aos)}&ndash;${hm(x.los)}</td><td>${esc(x.station)}</td><td>${esc(x.name)}</td>`
+        return `<tr class="${x.clash ? 'conf' : ''}"><td class="when">${tm(x.aos)}&ndash;${hm(x.los)}</td><td>${esc(x.station)}</td><td>${esc(x.name)}</td><td>${x.other ? 'other radio' : 'this radio'}</td>`
           + `<td class="mono">${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, '0')}s</td><td>${x.running ? '<span class="ok">running</span>' : '<span class="warn">not running</span>'}</td><td>${x.clash ? '<span class="warn">yes</span>' : 'no'}</td></tr>`;
       }).join('')
       : '<tr><td class="dim pad">No approved groundtrack passes on this radio in this window.</td></tr>';
