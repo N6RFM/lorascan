@@ -385,6 +385,12 @@ def find_conflicts(rise, set_, gt_passes, margin_s=MARGIN_S, tail_s=TAIL_S):
     return [g for g in gt_passes if g["aos"] - timedelta(seconds=margin_s) < b and g["los"] + timedelta(seconds=tail_s) > a]
 
 
+def gt_rows(gtp, clash=()):
+    """Every groundtrack pass as the Investigations page lists it; `clash` holds (station, name, aos) of the ones that overlap a pass of yours."""
+    return [dict(station=g["station"], name=g["name"], norad=g["norad"], running=g["running"], aos=g["aos"].isoformat(),
+                 los=g["los"].isoformat(), clash=(g["station"], g["name"], g["aos"]) in clash) for g in gtp]
+
+
 def owner(decision, conflicts):
     """Who gets a pass: what you chose, else groundtrack when it has a running pass in the way, else the scanner."""
     if decision in ("scanner", "groundtrack"):

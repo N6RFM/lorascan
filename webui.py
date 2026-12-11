@@ -787,10 +787,12 @@ def investigations_json(engine, ident, hours=72.0):
     dec = store.decisions()
     names = {t["norad"]: t for t in store.targets()}
     out = []
+    clash = set()                                       # groundtrack passes that overlap a pass of yours
     for r in rows:
         if r["rise"] > now + timedelta(hours=hours):
             continue
         cons = iv.find_conflicts(r["rise"], r["set"], gtp)
+        clash.update((c["station"], c["name"], c["aos"]) for c in cons)
         t = names.get(r["norad"], {})
         out.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], f_mhz=t.get("f_mhz"),
                         rise=r["rise"].isoformat(), peak=r["peak"].isoformat(), set=r["set"].isoformat(),
@@ -814,7 +816,8 @@ def investigations_json(engine, ident, hours=72.0):
         past.append(dict(key=r["key"], norad=r["norad"], name=t.get("name") or r["name"], rise=r["rise"].isoformat(), set=r["set"].isoformat(),
                          max_el=round(r["max_el"], 1), bursts=b, crc_ok=c))
     return dict(ok=True, targets=[dict(t, name=t.get("name") or getattr(o["cache"].get("allsats", {}).get(t["norad"]), "name", "") or "") for t in store.targets()], passes=out, past=past, min_el=store.min_el(), n_slices=len(engine.centers), rotor_available=o["ex"].rotor is not None, rotor_on=store.rotor_on(bool(ident.get("rotor"))), rotor_err=o["rotor_err"], park=store.park(ident.get("park")), error=o["cache"]["err"],
-                groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp)),
+                groundtrack=dict(configured=gt.configured(), root=gt.root, stations=gt.status(), n_passes=len(gtp),
+                                 passes=iv.gt_rows(gtp, clash)),
                 executor=o["ex"].state, held=engine.held, mode=engine.mode, hours=hours, now=now.isoformat())
 
 

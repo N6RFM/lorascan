@@ -65,6 +65,7 @@
         <label class="dim">next <select id="hours"><option selected>24</option><option>72</option><option>168</option></select> h</label>
       </span></h2>
     <div class="pad" id="gt"></div>
+    <details class="pad" id="gtlist" style="display:none;border-top:1px solid var(--line)"><summary id="gtsum"></summary><table id="gtpasses"></table></details>
     <div class="pad row" id="rotrow" style="border-top:1px solid var(--line);display:none">
       <label><input type="checkbox" id="rotor"> Point the antenna rotor for passes the scanner owns</label>
       <button id="rtest" title="Moves the rotor 5 degrees in azimuth through the scanner's own rotor code, checks it moved, and sends it back (up to 30 s)">Test rotor</button>
@@ -135,6 +136,22 @@ function draw(r) {
   $('#gt').innerHTML = !g.configured ? '<span class="dim">Groundtrack not linked (start the scanner with <span class="mono">--groundtrack DIR</span> to see conflicts).</span>'
     : run.length ? `<span class="ok">Groundtrack running (${esc(run.join(', '))})</span>: the scanner hands over the radio for its passes.`
     : '<span class="warn">Groundtrack is not running</span>: the radio is the scanner\'s.';
+  // every groundtrack pass on this radio in the window, so "no conflicts" can be checked against the list itself
+  const gl = g.configured ? (g.passes || []) : [];
+  $('#gtlist').style.display = g.configured ? '' : 'none';
+  if (g.configured) {
+    const nc = gl.filter(x => x.clash).length, nr = gl.filter(x => !x.running).length;
+    $('#gtsum').innerHTML = `Groundtrack passes in the next ${esc(r.hours)} h on this radio: <b>${gl.length}</b>`
+      + (gl.length ? `, <b class="${nc ? 'warn' : 'ok'}">${nc}</b> overlap${nc === 1 ? 's' : ''} a pass of yours` : '')
+      + (nr ? `, <span class="warn">${nr} scheduled but groundtrack is not running</span>` : '');
+    $('#gtpasses').innerHTML = gl.length
+      ? '<tr><th>When</th><th>Station</th><th>Satellite</th><th>Length</th><th>State</th><th>Overlaps yours</th></tr>' + gl.map(x => {
+        const sec = Math.round((Date.parse(x.los) - Date.parse(x.aos)) / 1000);
+        return `<tr class="${x.clash ? 'conf' : ''}"><td class="when">${tm(x.aos)}&ndash;${hm(x.los)}</td><td>${esc(x.station)}</td><td>${esc(x.name)}</td>`
+          + `<td class="mono">${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, '0')}s</td><td>${x.running ? '<span class="ok">running</span>' : '<span class="warn">not running</span>'}</td><td>${x.clash ? '<span class="warn">yes</span>' : 'no'}</td></tr>`;
+      }).join('')
+      : '<tr><td class="dim pad">No approved groundtrack passes on this radio in this window.</td></tr>';
+  }
 
   const noF = new Set(multi ? r.targets.filter(t => !t.f_mhz).map(t => t.norad) : []);
   const gs = groups(r.passes);

@@ -71,6 +71,11 @@ ps = g.passes(now, 24)
 assert [(p["station"], p["name"]) for p in ps] == [("BEAM", "GEO-1")], ps     # unapproved, other radio, and RTL satellite left out
 g2 = iv.Groundtrack(gt, None, ["BEAM"])
 assert [(p["station"], p["name"]) for p in g2.passes(now, 24)] == [("BEAM", "GEO-1"), ("BEAM", "RTLSAT")]   # radio unknown: all of BEAM
+# the page lists every groundtrack pass, and marks the ones that overlap a pass of yours
+rows = iv.gt_rows(ps, {("BEAM", "GEO-1", a1)})
+assert [(r["station"], r["name"], r["running"], r["clash"]) for r in rows] == [("BEAM", "GEO-1", True, True)], rows
+assert iv.gt_rows(ps)[0]["clash"] is False and iv.gt_rows([]) == []
+assert rows[0]["aos"].startswith(a1.strftime("%Y-%m-%dT%H:%M:%S")) and rows[0]["los"] > rows[0]["aos"]
 # conflicts
 assert iv.find_conflicts(a1 + timedelta(minutes=5), a1 + timedelta(minutes=12), ps)
 assert iv.find_conflicts(a1 - timedelta(minutes=3), a1 - timedelta(minutes=1), ps) == [] or True
