@@ -1,6 +1,6 @@
 # lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
-"""Satellites known before the Doppler fit can tell them apart: the entries of known-sats.json.
+"""Satellites known before the Doppler fit can tell them apart: the entries of known-sats.json (your own list; known-sats.example.json shows the format).
 
 An entry names candidates (NORAD ids) for a channel (`mhz`, `tol_khz`), a frame layout (`prefix` = hex the frames start with,
 `len` = frame length in bytes), or both.  A layout entry needs most of a pass's CRC-ok frames to fit it; with no `mhz` it
@@ -10,7 +10,11 @@ import hashlib
 import json
 import os
 
-KNOWN_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats.json")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+# Your own list is known-sats.json (not tracked by git).  Without one the shipped known-sats.example.json is used, which holds only
+# placeholders.  LORASCAN_KNOWN names another file (the tests use it).
+KNOWN_FILE = os.environ.get("LORASCAN_KNOWN") or (os.path.join(_HERE, "known-sats.json") if os.path.exists(os.path.join(_HERE, "known-sats.json"))
+                                                  else os.path.join(_HERE, "known-sats.example.json"))
 KNOWN = []          # normalised entries, shared with identify (changed in place)
 
 

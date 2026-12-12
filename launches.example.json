@@ -1,0 +1,15 @@
+{
+ "_help": "EXAMPLE. Copy to launches.json (next to summary.py; not tracked by git) and edit. A beacon whose power-on time (receive time minus total uptime) falls within tol_hours of poweron is labelled with the launch name in the Identify summary. Dates below are placeholders.",
+ "launches": [
+  {
+   "name": "2026-001",
+   "poweron": "2026-01-15T12:00:00Z",
+   "tol_hours": 4
+  },
+  {
+   "name": "2025-100",
+   "poweron": "2025-06-01T08:30:00Z",
+   "tol_hours": 36
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 """identify: a frame layout only one satellite sends (KOSAR 1.5's TINYGS frames) keeps it among the candidates and names a
 pass that is too short for Doppler alone, as long as it fits at all."""
 import os
+os.environ.setdefault("LORASCAN_KNOWN", os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats-test.json"))   # a fixed list, not your own
 import sys
 from datetime import datetime, timezone
 from types import SimpleNamespace

@@ -50,7 +50,8 @@
         <input type="text" id="id" placeholder="NORAD number or SatNOGS ID" autocomplete="off">
         <input type="text" id="fmhz" placeholder="MHz (optional)" autocomplete="off" style="width:110px" title="the satellite's channel, for example 436.55">
         <button id="add">Add</button>
-        <button id="fam" title="Add every 2026-257 object found in the orbital elements">Add the 2026-257 family</button>
+        <input type="text" id="launch" placeholder="launch, e.g. 2026-257" autocomplete="off" style="width:150px" title="international designator of a launch">
+        <button id="fam" title="Add every object of that launch found in the orbital elements">Add launch</button>
         <button id="clear" title="Remove every satellite from the list">Remove all</button>
         <span id="addmsg" class="dim"></span>
       </div>
@@ -212,7 +213,7 @@ document.addEventListener('click', async e => {
   else if (b.id === 'clear') { if (confirm('Remove every satellite from the list?')) { for (const t of (await (await fetch('/api/investigate')).json()).targets) await post('remove', {norad:t.norad}); load(); } }
   else if (b.id === 'fam') {
     $('#addmsg').textContent = 'adding…';
-    const r = await post('family', {});
+    const r = await post('family', {prefix: $('#launch').value});
     $('#addmsg').innerHTML = r.ok ? `<span class="ok">added ${r.added} objects</span>` : `<span class="err">${esc(r.error)}</span>`;
     load();
   }

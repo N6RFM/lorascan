@@ -1,0 +1,35 @@
+{
+ "_help": "EXAMPLE list. Copy this file to known-sats.json (next to identify.py; it is not tracked by git) and fill in your own. mhz (+ tol_khz, default 12) = channel; prefix = hex the frames start with; len = frame length in bytes; norad = candidate NORAD ids; note = shown in tools/unid.py and as the provisional name ('Name: detail'; add '(guess)' to show a ? after the name). A pass that fits an entry keeps those satellites among its candidates and is named when one fits within 300 Hz ('one of A / B' when several do). With a prefix and/or len and no mhz the entry applies on any channel (for example the first byte of a frame family). A layout entry beats a channel-only one. Provisional names are never uploaded to SatNOGS. The NORAD ids below are placeholders.",
+ "sats": [
+  {
+   "mhz": 436.5,
+   "tol_khz": 12,
+   "norad": [
+    99001
+   ],
+   "note": "EXAMPLE-A: a satellite known for this channel only"
+  },
+  {
+   "mhz": 437.1,
+   "norad": [
+    99002,
+    99003
+   ],
+   "note": "EXAMPLE-B / EXAMPLE-C: two satellites on one channel (Identify says 'one of ...' when both fit)"
+  },
+  {
+   "prefix": "4d",
+   "len": 130,
+   "norad": [
+    99004
+   ],
+   "note": "EXAMPLE-D: 130-byte frames whose first byte is 4d, on any channel"
+  },
+  {
+   "prefix": "4e",
+   "len": 130,
+   "norad": [],
+   "note": "EXAMPLE-E (guess): a first byte with no NORAD id yet"
+  }
+ ]
+}

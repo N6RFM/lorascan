@@ -217,8 +217,8 @@ assert iv.heard(os.path.join(d, "none.jsonl"), [pa], {})["101393@p"] == (0, 0)
 # ---- family of 2026-257 objects from an OMM elements file
 fp = os.path.join(d, "fam.json")
 json.dump([dict(OBJECT_ID="2026-257D", NORAD_CAT_ID=101391), dict(OBJECT_ID="2026-257F", NORAD_CAT_ID=101393), dict(OBJECT_ID="2025-001A", NORAD_CAT_ID=5)], open(fp, "w"))
-assert iv.family_from_elements(fp) == [(101391, "2026-257D"), (101393, "2026-257F")]
-assert iv.family_from_elements(os.path.join(d, "nope.json")) == []
+assert iv.family_from_elements(fp, "2026-257") == [(101391, "2026-257D"), (101393, "2026-257F")]
+assert iv.family_from_elements(os.path.join(d, "nope.json"), "2026-257") == []
 st3 = iv.Store(os.path.join(d, "s3.json"))
 assert st3.min_el() == 10.0
 st3.set_min_el(25); assert iv.Store(os.path.join(d, "s3.json")).min_el() == 25.0
@@ -276,7 +276,8 @@ jj = call("/api/investigate")
 assert "past" in jj and jj["rotor_available"] is False, jj.get("rotor_err")
 assert "rot_host" in jj["rotor_err"] or "run_passes" in jj["rotor_err"], jj["rotor_err"]
 assert call("/api/investigate/rotor", dict(on=True))["ok"] and call("/api/investigate")["rotor_on"] is True
-fr = call("/api/investigate/family", {})
+assert not call("/api/investigate/family", {})["ok"], "no launch typed: refused"
+fr = call("/api/investigate/family", {"prefix": "2026-257"})
 assert fr["ok"] and fr["added"] == 1, fr                                   # OBJECT F (2026-257F) from the elements file
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
 e2.start(); time.sleep(2)

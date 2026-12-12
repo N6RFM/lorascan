@@ -2,6 +2,8 @@
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """The report's SUMMARY: unnamed 130-byte transmitters, CSTP beacon spacecraft told apart by boot time, dates on multi-day logs."""
 import os
+os.environ.setdefault("LORASCAN_LAUNCHES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "launches-test.json"))   # a fixed list, not your own
+os.environ.setdefault("LORASCAN_KNOWN", os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats-test.json"))
 import struct
 import sys
 from datetime import datetime, timezone
