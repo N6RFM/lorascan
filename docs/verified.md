@@ -2,8 +2,8 @@
 
 [← lorascan README](../README.md) · [all pages](../README.md#documentation)
 
-**On a real Airspy R2 through a spyserver, with real satellites:** blind detection, a 125 kHz / 252-byte PROVES-Electra decode with a valid CRC, softlora decoding of 62.5 kHz SF8
-CSTP frames with valid CRCs, the frame layout (against a TinyGS decode), and the Doppler identification (several
+**On a real Airspy R2 through a spyserver, with real satellites:** blind detection, a 125 kHz / 252-byte decode with a valid CRC, softlora decoding of 62.5 kHz SF8
+frames with valid CRCs, a frame layout (against a TinyGS decode), and the Doppler identification (several
 groups fit with rms under 15 Hz).
 
 **Only against simulators or fake objects:** detector accuracy, false alarms and timing against ground truth; the sweep

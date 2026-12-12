@@ -3,7 +3,7 @@
 lorascan listens to a whole slice of the radio spectrum, any range your SDR can receive, finds LoRa packets **without
 being told where they are**, decodes them, and shows everything live in a browser. The default plan is 430-440 MHz
 (`--band LO HI`, repeatable, picks any other range, e.g. `--band 400 403 --band 435 440`). It was built to see what the small
-LoRa satellites in the 400-440 MHz region are doing (CSTP, Polytech Universe, PROVES and others) from a home station.
+LoRa satellites in the 400-440 MHz region are doing, from a home station.
 Identifying *which* satellite sent a packet is a separate step (Doppler fit against orbital elements), run from the
 Review page or the command line.
 
@@ -22,12 +22,11 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Choosing the radio](docs/radios.md) | Airspy through a spyserver, native Airspy R2 / Mini, SoapySDR |
 | [Using the scanner](docs/usage.md) | everyday commands, sweeping versus sitting on one channel, the web UI |
 | [Investigations](docs/investigation.md) | pick satellites to investigate, see their passes, share the radio and the rotor with groundtrack |
-| [Open questions](docs/open-questions.md) | where the 2026-257 identification stands, and what would settle each open item |
+| [Worked example](docs/example.md) | the method for naming an unknown LoRa satellite: collect, group, read the frames, Doppler-fit, state the confidence |
 | [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, and the stale-elements warning |
-| [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, PROVES spacecraft IDs |
+| [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, spacecraft IDs in frames |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
 | [How it works](docs/how-it-works.md) | sweep, detector, decoder, log format, frame decoders |
-| [Example result](docs/results.md) | what the scanner found in two real sessions |
 | [Tianqi satellites](docs/tianqi.md) | satellites decoded and the LoRa settings that work |
 | [SatNOGS DB upload](docs/satnogs.md) | sending frames of positively identified satellites to the SatNOGS DB |
 | [What is verified](docs/verified.md) | what was tested on real hardware, and what was not |
@@ -59,8 +58,8 @@ Identify button and the "who" hints. Get elements from CelesTrak and keep them f
 
 ## What is verified
 
-Tested on a real Airspy R2 through a spyserver with real satellites: blind detection, a PROVES-Electra decode (125 kHz,
-252 bytes, valid CRC), CSTP decodes, and Doppler identification. **Not yet verified:** the native Airspy and SoapySDR
+Tested on a real Airspy R2 through a spyserver with real satellites: blind detection, 125 kHz and 62.5 kHz LoRa decodes
+with valid CRCs, and Doppler identification. **Not yet verified:** the native Airspy and SoapySDR
 sources on real hardware, and softlora's frequency-offset sign. Details: [docs/verified.md](docs/verified.md).
 Reports of what happens on your hardware are the most useful contribution.
 
