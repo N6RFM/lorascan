@@ -13,7 +13,7 @@ Nothing else is ever offered for upload.
 | Source | Rule |
 |---|---|
 | Doppler identification | graded IDENTIFIED: 3 or more frames, fit within 50 Hz, runner-up at least 3 times worse |
-| Tianqi (400.265 MHz) | byte 7 resolves to a single TIANQI satellite over two or more passes (see [Tianqi](tianqi.md)) |
+| Tianqi (400.265 MHz) | byte 7 resolves to a single TIANQI satellite over two or more passes (see [Tianqi frames](how-it-works.md#tianqi-frames)) |
 
 PROBABLE matches, ambiguous groups, single frames and anything whose CRC failed are never uploaded.
 

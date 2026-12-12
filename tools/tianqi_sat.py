@@ -6,7 +6,7 @@
     .venv/bin/python tools/tianqi_sat.py 37 38 --elements active.json --lat 32.94 --lon -97.13 --alt 210
 
 The satellite is found the way the scanner names it: byte 7 of the frame, intersected with the TIANQI satellites above
-the horizon at every frame (see docs/tianqi.md).  For each frame it prints the receive time (UTC), frequency, SNR, the
+the horizon at every frame (see docs/how-it-works.md, Tianqi frames).  For each frame it prints the receive time (UTC), frequency, SNR, the
 bytes 1-2 (the frame counter, in the high bits) and the clock (bytes 4-6), the group byte, the elevation / azimuth / range of that satellite at
 that moment, and the whole frame in hex on the next line.  --csv prints only "satellite,UTC,MHz,SNR,hex" lines
 (one per frame, the full hex), for pasting or saving to a file.  Only satellites named beyond doubt

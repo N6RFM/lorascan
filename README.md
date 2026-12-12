@@ -27,7 +27,6 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, spacecraft IDs in frames |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
 | [How it works](docs/how-it-works.md) | sweep, detector, decoder, log format, frame decoders |
-| [Tianqi satellites](docs/tianqi.md) | satellites decoded and the LoRa settings that work |
 | [SatNOGS DB upload](docs/satnogs.md) | sending frames of positively identified satellites to the SatNOGS DB |
 | [What is verified](docs/verified.md) | what was tested on real hardware, and what was not |
 | [Files](docs/files.md) | what each source file does |

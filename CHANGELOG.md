@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Docs recast: the repository now describes the tools. Findings about specific satellites (open questions, example result, status notes, first-byte and boot-time results) moved out of the repo; new `docs/example.md` shows the method for naming an unknown LoRa satellite, generically. README, AUTHORS and the general docs no longer name particular satellites. No code behaviour changed.
+- Docs recast: the repository now describes the tools. Findings about specific satellites (open questions, example result, status notes, first-byte and boot-time results) moved out of the repo; new `docs/example.md` shows the method for naming an unknown LoRa satellite, generically. README, AUTHORS and the general docs no longer name particular satellites. No code behaviour changed. The Tianqi page is gone too: its settings, frame layout and labels are now a section of `how-it-works.md`, and the session results are outside the repo.
 - Investigations: while a groundtrack pass on the other radio (the 2 m RTL-SDR at Bristol) has the shared beam, your pass in that window goes to groundtrack, the rotor is not moved, and the scanner keeps sweeping (it does not release the R2, since the 2 m flowgraph does not use it).
 - Investigations page: the groundtrack list also shows passes on the other radio that shares the antenna (e.g. the 2 m RTL-SDR at Bristol), marked "other radio"; they count as overlaps too, because the shared beam is then pointed at the other radio's satellite.
 - Investigations page: when several groundtrack satellites share one NORAD (ASRTU-1 TELEM / SSDV / HYBRID), the pass list now names the first enabled one instead of the last.
