@@ -26,7 +26,7 @@
 | `satnogs_db.py` | read-only SatNOGS DB lookups for identify: names, and whether a LoRa transmitter is listed near a frequency |
 | `satnogs.py` | SatNOGS DB upload: what is offered, the request, the ledger of frames already sent |
 | `tianqi_id.py` | names the Tianqi satellite behind a decoded frame (byte 7 + which TIANQI was above the horizon) |
-| `docs/example.md` | worked example: the method for naming an unknown LoRa satellite |
+| `docs/example.md` | worked example: mapping the unknown LoRa satellites of one launch to NORAD ids |
 | `elements_src.py` | configurable TLE/OMM sources for Update elements, with CelesTrak's download limits enforced (2 h 5 min per file, 10 min between requests, 60 MB/day, 6 h stop after 301/403/404/429); sources in `elements-sources.json`, state in `elements-sources-state.json`, copies in `elements-cache/` |
 | `tools/single.py` | candidates for a single detection: objects above the horizon whose predicted Doppler fits the measured frequency (a lead, not an identification) |
 | `tools/watch257.py` | has a launch's set of objects been named in active.json, the TinyGS list or the SatNOGS DB? reads local copies only |

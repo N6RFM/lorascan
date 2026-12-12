@@ -22,7 +22,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Choosing the radio](docs/radios.md) | Airspy through a spyserver, native Airspy R2 / Mini, SoapySDR |
 | [Using the scanner](docs/usage.md) | everyday commands, sweeping versus sitting on one channel, the web UI |
 | [Investigations](docs/investigation.md) | pick satellites to investigate, see their passes, share the radio and the rotor with groundtrack |
-| [Worked example](docs/example.md) | the method for naming an unknown LoRa satellite: collect, group, read the frames, Doppler-fit, state the confidence |
+| [Worked example](docs/example.md) | a real case: mapping the unknown LoRa satellites of one launch to NORAD ids, with the evidence and the confidence |
 | [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, and the stale-elements warning |
 | [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, spacecraft IDs in frames |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
