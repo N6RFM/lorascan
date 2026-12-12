@@ -16,6 +16,8 @@
 | `stopped: reader: TimeoutError: timed out` after a good run | the spyserver stream stalled. On the server check `pgrep -af spyserver`, `lsusb \| grep -i airspy` and the network; then start `scan.py` again |
 | `scan.out` shows nothing new after starting with `nohup` | Python buffers output sent to a file; start with `python -u`, or check `*-heartbeat.log` and `pgrep -af scan.py` |
 | a small grey mark on the band axis | a skip range: the ISM block (433.05-434.79 MHz) and the TETRA slot (438.4375-438.4625 MHz) are not scanned (`SKIP_DEFAULT` in `engine.py`) |
+| the antenna did not follow a satellite | it must be on the Investigations list, `rotor_on` must be true (`curl -s localhost:8080/api/investigate`, or the BEAM control pill), and the pass must not be given to groundtrack. A restart without `--rotor` turns the rotor off unless you saved the choice on the page. `grep "rotor:" scan.err` shows "pointed at the rise of ..." then "tracking ..." when it works |
+| every `rotor:` line twice, and the antenna parked in the middle of a pass | two rotor controllers in one scanner (fixed in 0.8.2: update and restart) |
 | no detections at all | check the antenna and gain; try `python3 test/psd_check.py HOST:5555 15` (add 99.5 or 162.5 to try FM / NOAA); check the slice is not in a skip range |
 
 Tuning checks on a new setup:

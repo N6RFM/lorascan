@@ -3,6 +3,8 @@
 ## 0.8.2 (2026-12-12)
 
 - Fix: the antenna rotor could be steered by two controllers at once. The scanner builds its radio and rotor controller at start-up, and a web page request arriving at the same moment could build a second one; both then ran for the life of the scanner, each with its own idea of which pass came next, so one parked the antenna while the other was tracking a satellite (every `rotor:` line in `scan.err` appeared twice). It is now built once, behind a lock. `test/test_investigations.py` asks for it from 16 threads at once. Restart the scanner after updating.
+- New `tools/passfit.py`: fits every pass of one first byte on its own, because one good Doppler fit is a lead and the same object first on separate passes is an identification (`--list` only lists the passes). `test/test_passfit.py`.
+- Docs: the worked example now follows one object (2026-257J) through predicting its passes, the Investigations list, the rotor and the per-pass fit, with two figures from the real log (`docs/img`), the two weekly reboot batches and a channel column; Investigations gains "From a shell", the other-radio passes and what decides whether the rotor is on; `docs/files.md` lists the files it was missing; cheatsheet and troubleshooting have the chase commands.
 
 ## 0.8.1 (2026-12-11)
 
