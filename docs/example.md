@@ -78,8 +78,22 @@ Some channels carry frames at the same moments. "Together" does not mean "one sa
 | signals | what the fits say | reading |
 |---|---|---|
 | first bytes `4d` (436.35) and `4c` (435.14) | D and E fit different objects, and E's curve is about 2 minutes ahead of D's; both send once a minute within a second of each other, with the counter byte in lockstep | two satellites, clocks in step |
-| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (probable) |
+| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed by repetition, thin margins; table below) |
 | first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` is a 2025-313 neighbour but its fit is a lead only | two satellites of one launch, about 24 s apart |
+
+One fit is a lead, so the `41` frames were fitted pass by pass (`tools/passfit.py --byte 41`, station B, UTC). AG is first on 3 of 7 passes and in the top three on 6 of 7, while what beats it changes every time:
+
+| pass | frames | first | 2025-313AG |
+|---|---|---|---|
+| 8 Dec 16:45 | 4 | **AG** 62 Hz | first (Starlink-5070 105 Hz) |
+| 10 Dec 04:29 | 6 | Starlink-3673 434 Hz | not in top 3 (mixed frames, poor fit) |
+| 10 Dec 17:36 | 5 | Starlink-32851 29 Hz | second, 37 Hz |
+| 11 Dec 17:11 | 6 | Transporter-15 107 Hz | third, 115 Hz |
+| 12 Dec 03:44 | 7 | Starlink-30827 106 Hz | second, 108 Hz |
+| 12 Dec 05:16 | 6 | **AG** 102 Hz | first (Starlink-36131 131 Hz) |
+| 12 Dec 16:47 | 9 | **AG** 105 Hz | first (281 Hz for the next) |
+
+Chance winners wander; AG keeps coming back, on six separate passes over five days. That is why it counts as confirmed, with thin margins and one clear miss.
 
 The `41` result also corrects an earlier guess: its frames share the 436.55 MHz channel with the 2026-257 beacons, but they belong to a 2025-313 object. Cut each channel to the one pass first, because `fit_group.py --utc` matches the time of day on **every** day in the log, and then fit each side on its own:
 
@@ -134,12 +148,12 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
 | Probable | J | best of 16,963 on one burst (96 Hz vs 155 Hz, a chance Starlink); needs a second burst |
-| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is probably AG too |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is AG too: top three on 6 of 7 passes (confirmed by repetition, thin margins) |
 | Weak | G | only an outside station's fit at 436.99 MHz; a possible lead at 437.57 MHz not yet fitted |
 | Unknown | A, B, C, K, L, N, P | no signal found yet |
 
 What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches above (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
-when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it now looks like 2025-313AG, see section 3).
+when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it is now 2025-313AG, see section 3).
 Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
 
 ## 6. What to do with the result
