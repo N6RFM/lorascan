@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Scanner page, Pass times card: a satellite that is already on the Investigations page shows "investigating" (a link to that page) instead of "+investigate".
+- Scanner page, Pass times card: a satellite that is already on the Investigations page shows a green check mark (a link to that page) instead of "+investigate", which is now a plain "+"; the pass rows no longer run off the narrow card. `test/test_passes.py` no longer depends on the time of day (its synthetic orbit follows the sidereal time).
 
 ## 0.8.0 (2026-12-11)
 

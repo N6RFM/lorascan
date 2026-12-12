@@ -12,9 +12,10 @@ import passes
 from retune_scheduler import load_elements
 from skyfield.api import load, wgs84
 
+RAAN_OFFSET = float(os.environ.get("RAAN_OFFSET", 0))        # the orbit plane follows the sidereal time, so the geometry is the same at any hour
 ep = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000")
 omm = dict(OBJECT_NAME="OBJECT AA", OBJECT_ID="2025-313AA", EPOCH=ep, MEAN_MOTION=15.245, ECCENTRICITY=0.0012, INCLINATION=97.39,
-           RA_OF_ASC_NODE=275.1, ARG_OF_PERICENTER=245.0, MEAN_ANOMALY=114.9, EPHEMERIS_TYPE=0, CLASSIFICATION_TYPE="U",
+           RA_OF_ASC_NODE=(load.timescale().now().gmst * 15.0 + RAAN_OFFSET) % 360.0, ARG_OF_PERICENTER=245.0, MEAN_ANOMALY=114.9, EPHEMERIS_TYPE=0, CLASSIFICATION_TYPE="U",
            NORAD_CAT_ID=67272, ELEMENT_SET_NO=999, REV_AT_EPOCH=3000, BSTAR=0.0001, MEAN_MOTION_DOT=0.0001, MEAN_MOTION_DDOT=0)
 path = os.path.join(tempfile.mkdtemp(), "e.json")
 json.dump([omm], open(path, "w"))
