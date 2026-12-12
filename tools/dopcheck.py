@@ -8,7 +8,7 @@ frequency error against   f_expected = F0 * (1 - range_rate / c)   (F0 = the nom
 for PROVES).  A constant offset shared by every burst is your radio / the transmitter's error; a burst that
 sits far from the others cannot be the same satellite.
 
-    python3 tools/dopcheck.py active.json detections.jsonl --lat 32.94 --lon -97.13 --alt 210 \\
+    python3 tools/dopcheck.py active.json detections.jsonl --lat 40.0 --lon -90.0 --alt 200 \\
         --minutes 60 [--f0 437.4e6] [--norad 69795 69796 69797 69798 69799] [--bw 125000]
 """
 import argparse

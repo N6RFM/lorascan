@@ -21,7 +21,7 @@ path = os.path.join(tempfile.mkdtemp(), "e.json")
 json.dump([omm, dict(omm, OBJECT_NAME="STARLINK-1", NORAD_CAT_ID=5)], open(path, "w"))
 ts = load.timescale()
 sats = load_elements(path, ts)
-me = wgs84.latlon(32.94, -97.13, 210)
+me = wgs84.latlon(40.0, -90.0, 200)
 t0 = datetime.now(timezone.utc)
 # find a moment with the satellite up, then check the Doppler fit is recovered from a synthetic measurement
 for k in range(0, 3 * 86400, 30):

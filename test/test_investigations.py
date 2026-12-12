@@ -47,7 +47,7 @@ assert "not found" in iv.lookup("NOPE-1", d, DB)["error"] and "error" in iv.look
 
 # ---- a fake groundtrack checkout: BEAM uses our radio (and one satellite on an RTL), HELIX uses another radio
 gt = os.path.join(d, "gt")
-for stn, serial in (("beam", "466c64c8323184c7"), ("helix", "744c60c8218e3e4f")):
+for stn, serial in (("beam", "0000000000000001"), ("helix", "0000000000000002")):
     os.makedirs(os.path.join(gt, stn, "flowgraphs"))
     open(os.path.join(gt, stn, "flowgraphs", "a.grc"), "w").write("args: 'driver=airspy,serial=%s,soapy=0'" % serial)
 open(os.path.join(gt, "beam", "flowgraphs", "rtl.grc"), "w").write("args: 'driver=rtlsdr,serial=00000002'")
@@ -64,7 +64,7 @@ open(os.path.join(gt, "beam", "schedule.yaml"), "w").write(
 open(os.path.join(gt, "helix", "schedule.yaml"), "w").write(
     "passes:\n- {norad: 64880, aos: '%s', los: '%s', approved: true}\n" % (iso(a1), iso(a1 + timedelta(minutes=9))))
 open(os.path.join(gt, "beam", "run_passes.lock"), "w").write(str(os.getpid()))      # "running" (this process is alive)
-g = iv.Groundtrack(gt, "466c64c8323184c7")
+g = iv.Groundtrack(gt, "0000000000000001")
 assert g.configured()
 assert {s["station"]: s["running"] for s in g.status()} == {"BEAM": True, "HELIX": False}
 ps = g.passes(now, 24)
@@ -169,7 +169,7 @@ if os.path.exists(os.path.join(GT_SRC, "run_passes.py")):
     tsk = load.timescale()
     sat = EarthSatellite("1 25544U 98067A   19343.69339541  .00001764  00000-0  38792-4 0  9991",
                          "2 25544  51.6439 211.2001 0007417  17.6667  85.6398 15.50103472202482", "ISS", tsk)
-    me = wgs84.latlon(41.68, -71.27, 20)
+    me = wgs84.latlon(40.0, -90.0, 200)
     t0 = datetime(2019, 12, 10, 18, 0, tzinfo=UTC)
     rp1 = dict(norad=25544, name="ISS", rise=t0 + timedelta(minutes=10), set=t0 + timedelta(minutes=17), max_el=60.0, key="25544@rot")
     stR = iv.Store(os.path.join(d, "rot.json")); stR.add(25544, "ISS")
@@ -232,7 +232,7 @@ elp = os.path.join(d, "active.json")
 json.dump([omm], open(elp, "w"))
 cfg = eng.Config(); cfg.centers = [435.79e6]; cfg.do_decode = False; cfg.log_path = os.path.join(d, "det.jsonl")
 e2 = eng.Engine(simsource.SimSource(fs=2.5e6), cfg)
-ident = dict(elements=elp, lat=32.94, lon=-97.13, alt=210, groundtrack=gt, groundtrack_stations=None, radio_serial="466c64c8323184c7")
+ident = dict(elements=elp, lat=40.0, lon=-90.0, alt=200, groundtrack=gt, groundtrack_stations=None, radio_serial="0000000000000001")
 srv = webui.serve(e2, ident, "127.0.0.1", 0)
 base = "http://127.0.0.1:%d" % srv.server_address[1]
 def call(path, body=None):

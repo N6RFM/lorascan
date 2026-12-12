@@ -14,14 +14,14 @@ import satnogs as S          # noqa: E402
 import tianqi_id as T        # noqa: E402
 
 # callsigns
-assert S.check_callsign("n6rfm/5") == "N6RFM/5" and S.check_callsign("W1AW") == "W1AW"
+assert S.check_callsign("n0call/5") == "N0CALL/5" and S.check_callsign("W1AW") == "W1AW"
 for bad in ("", "hello world", "N6RFM/", "12345", "N6RFM/TOOLONGSUFFIX"):
     try:
         S.check_callsign(bad)
         raise SystemExit("accepted " + bad)
     except ValueError:
         pass
-assert S.fmt_lonlat(32.94, -97.13) == ("97.13000W", "32.94000N") and S.fmt_lonlat(-33.9, 151.2) == ("151.20000E", "33.90000S")
+assert S.fmt_lonlat(40.0, -90.0) == ("90.00000W", "40.00000N") and S.fmt_lonlat(-33.9, 151.2) == ("151.20000E", "33.90000S")
 assert S.fmt_time("2026-12-05T01:17:40.5+00:00") == "2026-12-05T01:17:40.500Z"
 
 # what is offered: only IDENTIFIED groups, plus Tianqi named on two passes
@@ -53,8 +53,8 @@ assert [c["norad"] for c in tq.confirmed()] == [60001]
 b = S.build_batches(idj, tq, set())
 assert [x["norad"] for x in b] == [64882, 60001] or [x["norad"] for x in b] == [60001, 64882]
 assert all(x["norad"] != 1 for x in b)                       # PROBABLE is never offered
-text, n = S.preview_text(b, "N6RFM/5", 32.94, -97.13)
-assert n == 4 and "N6RFM/5" in text and "97.13000W" in text
+text, n = S.preview_text(b, "N0CALL/5", 40.0, -90.0)
+assert n == 4 and "N0CALL/5" in text and "90.00000W" in text
 
 # the real request, against a local server
 got = []
@@ -76,12 +76,12 @@ srv = HTTPServer(("127.0.0.1", 0), H)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{srv.server_port}/api/telemetry/"
 led = os.path.join(d, "ledger.jsonl")
-r = S.upload(b, "N6RFM/5", 32.94, -97.13, led, pause=0, url=url)
+r = S.upload(b, "N0CALL/5", 40.0, -90.0, led, pause=0, url=url)
 assert r["sent"] == 3 and r["failed"] == 1 and not r["stopped"] and "bad frame" in r["errors"][0], r
 path, ctype, q = got[0]
 assert path == "/api/telemetry/" and ctype == "application/x-www-form-urlencoded"
-assert q["source"] == ["N6RFM/5"] and q["locator"] == ["longLat"] and q["longitude"] == ["97.13000W"] \
-    and q["latitude"] == ["32.94000N"] and q["timestamp"][0].endswith("Z") and q["frame"][0] == q["frame"][0].lower() \
+assert q["source"] == ["N0CALL/5"] and q["locator"] == ["longLat"] and q["longitude"] == ["90.00000W"] \
+    and q["latitude"] == ["40.00000N"] and q["timestamp"][0].endswith("Z") and q["frame"][0] == q["frame"][0].lower() \
     and q["version"][0].startswith("lorascan "), q
 
 # sent frames are never offered again; the failed one still is
@@ -91,7 +91,7 @@ b2 = S.build_batches(idj, tq, keys)
 assert sum(len(x["frames"]) for x in b2) == 1 and sum(x["skipped"] for x in b2) == 3
 
 # repeated failures stop the upload
-r = S.upload(b2 * 6, "N6RFM/5", 32.94, -97.13, led, pause=0, send=lambda *a, **k: (False, "HTTP 500"))
+r = S.upload(b2 * 6, "N0CALL/5", 40.0, -90.0, led, pause=0, send=lambda *a, **k: (False, "HTTP 500"))
 assert r["stopped"] and r["failed"] == S.MAX_FAILS_IN_A_ROW
 srv.shutdown()
 
@@ -140,14 +140,14 @@ bb = S.build_batches(idj, None, set(), resolver=res)
 by = {x["our_norad"]: x for x in bb}
 assert by[70000]["norad"] == 98999 and by[70000]["frames"] and by[70000]["note"]
 assert not by[12345]["ok"] and by[12345]["frames"] == [] and by[64882]["norad"] == 64882
-txt, n = S.preview_text(bb, "N6RFM/5", 32.94, -97.13)
+txt, n = S.preview_text(bb, "N0CALL/5", 40.0, -90.0)
 assert n == 2 and "98999" in txt and "Held back" in txt and "NORAD 12345" in txt, txt
 sent = []
-S.upload(bb, "N6RFM/5", 32.94, -97.13, os.path.join(d, "l2.jsonl"), pause=0,
+S.upload(bb, "N0CALL/5", 40.0, -90.0, os.path.join(d, "l2.jsonl"), pause=0,
          send=lambda norad, *a, **k: (sent.append(norad) or True, "ok"))
-empty, n0 = S.preview_text([], "N6RFM/5", 32.94, -97.13, os.path.join(d, "nope.json"))
+empty, n0 = S.preview_text([], "N0CALL/5", 40.0, -90.0, os.path.join(d, "nope.json"))
 assert n0 == 0 and "press Identify" in empty and "Tianqi" in empty and "wait for" not in empty, empty
-empty2, _ = S.preview_text([], "N6RFM/5", 32.94, -97.13, idj)
+empty2, _ = S.preview_text([], "N0CALL/5", 40.0, -90.0, idj)
 assert "no CONFIRMED satellite" in empty2, empty2
 assert sorted(sent) == [64882, 98999]                              # the temporary id goes out as itself, 12345 never
 n_calls = len(calls)
@@ -177,7 +177,7 @@ assert not by0[70001]["ok"] and by0[70001]["frames"] == [] and by0[70001]["alt_f
 assert not by0[67276]["ok"] and not by0[67276]["alts"] and by0[67276]["alt_other"] == 1      # follows a different NORAD: never offered
 ch = S.alt_choices(b0)
 assert [(c["our_norad"], c["use_id"], c["n"]) for c in ch] == [(70001, 98765, 2)], ch
-txt0, n0 = S.preview_text(b0, "N6RFM/5", 32.94, -97.13)
+txt0, n0 = S.preview_text(b0, "N0CALL/5", 40.0, -90.0)
 assert n0 == 0 and "id 98765" in txt0 and "in its box below" in txt0 and "follow a different NORAD" in txt0, txt0
 b1 = S.build_batches(ij, None, set(), resolver=notfound, namefind=nf, alt={"70001": 98765})
 by1 = {x["our_norad"]: x for x in b1}
@@ -203,7 +203,7 @@ assert hb[67276]["forced"] == 98290 and hb[67276]["frames"] == 1 and hb[70001]["
 b5 = S.build_batches(ij, None, set(), resolver=res_all, namefind=nf, force={"67276": "abc"})        # not a number: ignored
 assert not {x["our_norad"]: x for x in b5}[67276]["ok"]
 sent2 = []
-S.upload([x for x in b1 if x["ok"]], "N6RFM/5", 32.94, -97.13, os.path.join(d, "l3.jsonl"), pause=0,
+S.upload([x for x in b1 if x["ok"]], "N0CALL/5", 40.0, -90.0, os.path.join(d, "l3.jsonl"), pause=0,
          send=lambda norad, *a, **k: (sent2.append(norad) or True, "ok"))
 assert sent2 == [98765, 98765]
 # the same through the web job: the preview offers it, the upload sends it only with the user's choice
@@ -214,14 +214,14 @@ shutil.copy(ij, os.path.join(d, "identify-last.json"))
 real_cr, real_up = S.cached_resolver, S.upload
 S.cached_resolver = lambda *a, **k: notfound
 sj._namefind = lambda e: nf
-ident = dict(lat=32.94, lon=-97.13, callsign="N6RFM/5")
-pv = sj.preview(eng, ident, "N6RFM/5")
+ident = dict(lat=40.0, lon=-90.0, callsign="N0CALL/5")
+pv = sj.preview(eng, ident, "N0CALL/5")
 assert pv["ok"] and pv["n"] == 0 and pv["alts"] and pv["alts"][0]["use_id"] == 98765, pv
 seen = []
 S.upload = lambda batches, *a, **k: (seen.append([(x["norad"], len(x["frames"])) for x in batches if x["frames"]]) or dict(sent=2, failed=0, stopped=False, errors=[], total=2))
-r = sj.start(eng, ident, "N6RFM/5")                                  # nothing chosen: nothing to send
+r = sj.start(eng, ident, "N0CALL/5")                                  # nothing chosen: nothing to send
 assert not r["ok"] and not seen, r
-r = sj.start(eng, ident, "N6RFM/5", {"70001": 98765})
+r = sj.start(eng, ident, "N0CALL/5", {"70001": 98765})
 assert r["ok"], r
 sj.thread.join(5)
 assert seen == [[(98765, 2)]], seen
@@ -229,9 +229,9 @@ S.cached_resolver, S.upload = real_cr, real_up
 # after an upload everything is "uploaded earlier": say so, not "no positively identified satellites"
 alldone = [dict(norad=64882, our_norad=64882, name="2025-155G", how="Doppler fit", frames=[], skipped=14, sat_id="X",
                 db_name="CSTP-4.3", note="", ok=True, reason="", alts=[], alt_frames=0, alt_other=0)]
-td, nd = S.preview_text(alldone, "N6RFM/5", 32.94, -97.13)
+td, nd = S.preview_text(alldone, "N0CALL/5", 40.0, -90.0)
 assert nd == 0 and "Nothing new to send: all 14 frame(s)" in td and "no positively identified" not in td and "uploaded" in td, td
 alldone[0]["frames"] = [("2026-12-05T01:00:00.000Z", "aa")]
-tn, nn = S.preview_text(alldone, "N6RFM/5", 32.94, -97.13)
+tn, nn = S.preview_text(alldone, "N0CALL/5", 40.0, -90.0)
 assert nn == 1 and "1 new frame(s)" in tn and "14 frame(s) were uploaded earlier" in tn, tn
 print("satnogs OK")

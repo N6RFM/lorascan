@@ -28,7 +28,7 @@ The radio and rotor controller starts with the scanner (not when you first open 
 Start the scanner with groundtrack's folder:
 
 ```
-python3 scan.py ... --groundtrack ~/Desktop/groundtrack --groundtrack-stations BEAM
+python3 scan.py ... --groundtrack ~/groundtrack --groundtrack-stations NAME
 ```
 
 `--groundtrack-stations` names the groundtrack stations that use this radio (the default is all of them, minus satellites whose flowgraph names another radio's serial). The page then shows whether `run_passes.py` is running and reads its approved passes.

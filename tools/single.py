@@ -4,7 +4,7 @@
 """Which satellites could have sent ONE detection?  (a lead, not an identification)
 
     .venv/bin/python tools/single.py --time 2026-12-06T01:19:09Z --mhz 436.7006 --nominal 436.703 \
-        --elements active.json --lat 32.94 --lon -97.13 --alt 210
+        --elements active.json --lat 40.0 --lon -90.0 --alt 200
 
 A pass with a single detection cannot be Doppler-fitted.  This lists every object above the horizon at that moment whose
 predicted Doppler shift, added to the nominal channel frequency, lands within --tol Hz of the frequency measured (default 3000,

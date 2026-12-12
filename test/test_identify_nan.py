@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import identify  # noqa: E402
 
 ts = load.timescale()
-obs = wgs84.latlon(41.68, -71.27, 20)
+obs = wgs84.latlon(40.0, -90.0, 200)
 L = [l.rstrip() for l in open(os.path.join(os.path.dirname(__file__), "cat.tle")) if l.strip()]
 sats = {}
 for i in range(0, len(L) - 2, 3):
