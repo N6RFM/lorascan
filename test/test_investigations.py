@@ -281,6 +281,8 @@ fr = call("/api/investigate/family", {"prefix": "2026-257"})
 assert fr["ok"] and fr["added"] == 1, fr                                   # OBJECT F (2026-257F) from the elements file
 pj = call("/api/passes?hours=6")                                            # the Passes page and the scanner's card follow the Investigations list
 assert pj["ok"] and pj["presets"]["investigate"] == sorted(t["norad"] for t in call("/api/investigate")["targets"]) and pj["presets"]["investigate"], pj["presets"]
+tn = {t["norad"]: t["name"] for t in call("/api/investigate")["targets"] if t.get("name")}
+assert all(r["label"] == tn[r["norad"]] for r in pj["rows"] if r["norad"] in tn), "rows carry the name the Investigations page shows"
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
 e2.start(); time.sleep(2)
 r = call("/api/investigate/test", {})

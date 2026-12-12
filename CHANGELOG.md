@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fix: the "To investigate" list of the Passes page and the Pass times card on the scanner page were a fixed set of three objects, so satellites you added on the Investigations page never showed up there. Both now follow the Investigations page ("On the Investigations page" in the Passes page's Objects menu); with nothing on it they say so. The card's rows are no longer clipped. `test/test_passes.py` no longer depends on the time of day (its synthetic orbit follows the sidereal time).
+- Fix: the "To investigate" list of the Passes page and the Pass times card on the scanner page were a fixed set of three objects, so satellites you added on the Investigations page never showed up there. Both now follow the Investigations page, with the names it shows (a channel shared by two satellites in known-sats.json no longer renames a row) ("On the Investigations page" in the Passes page's Objects menu); with nothing on it they say so. The card's rows are no longer clipped. `test/test_passes.py` no longer depends on the time of day (its synthetic orbit follows the sidereal time).
 
 ## 0.8.0 (2026-12-11)
 
