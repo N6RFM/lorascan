@@ -39,4 +39,6 @@ assert off["seconds"] == 0 and off["first"] is None, off
 best = passes.best_pointing(r["path"], 10, 40)
 assert best["seconds"] >= on["seconds"] - 10, (best, on)
 assert passes.compass(0) == "N" and passes.compass(90) == "E" and passes.compass(359) == "N" and passes.compass(135) == "SE"
+assert passes.is_generic_name("OBJECT D") and passes.is_generic_name("Object AG") and passes.is_generic_name("2026-257D") and passes.is_generic_name("") and passes.is_generic_name("UNKNOWN")
+assert not passes.is_generic_name("POLYTECH UNIVERSE-3") and not passes.is_generic_name("FOSSASAT-2E24") and not passes.is_generic_name("ISS (ZARYA)")
 print("passes OK")

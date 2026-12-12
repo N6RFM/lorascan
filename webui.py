@@ -254,8 +254,9 @@ def make_handler(engine, ident):
             labels = {}
             for e in known.KNOWN:
                 head = (e.get("note") or "").split(":")[0].strip()
-                for n in e.get("norad", []):
-                    labels.setdefault(int(n), head)
+                ids = e.get("norad", [])
+                if len(ids) == 1:                                  # a channel shared by several satellites says nothing about any one of them
+                    labels.setdefault(int(ids[0]), head)
             named = set()
             try:
                 with open(identify_json_path(engine)) as f:
@@ -265,8 +266,8 @@ def make_handler(engine, ident):
             try:                                                   # the satellites on the Investigations page
                 tg = investigations(engine, ident)["store"].targets()
                 inv = sorted(int(t["norad"]) for t in tg)
-                for t in tg:                                       # called what the Investigations page calls it, not by a channel's shared label
-                    if t.get("name"):
+                for t in tg:                                       # your own name for it, unless the satellite has a real name or a label of its own
+                    if t.get("name") and not labels.get(int(t["norad"])):
                         labels[int(t["norad"])] = str(t["name"])
             except Exception:
                 inv = []
@@ -289,7 +290,7 @@ def make_handler(engine, ident):
             for r in P.predict(sats, me, now - timedelta(minutes=10), hours, min_el, step_s=step, ts=ts):
                 if r["set"] < now:
                     continue                                       # already over
-                d = dict(norad=r["norad"], name=r["name"], label=labels.get(r["norad"], ""),
+                d = dict(norad=r["norad"], name=r["name"], label=(r["name"] if not P.is_generic_name(r["name"]) else labels.get(r["norad"], "")),
                          rise=r["rise"].isoformat(), peak=r["peak"].isoformat(), set=r["set"].isoformat(),
                          max_el=round(r["max_el"], 1), az=[round(x, 1) for x in r["az"]], dir=r["dir"],
                          age_days=round(r["age_days"], 1), path=r["path"], step=step,

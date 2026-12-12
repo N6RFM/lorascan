@@ -10,11 +10,22 @@ Times are printed in this computer's local time zone.  Elements older than a few
 so re-download the catalog first (celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json).
 """
 import argparse
+import re
 from datetime import datetime, timedelta, timezone
 
 from skyfield.api import load, wgs84
 
 from retune_scheduler import load_elements
+
+
+_GENERIC = re.compile(r"^(object|unknown|tba|n/?a)\b[\s-]*[A-Z0-9]{0,4}$|^\d{4}-\d{3}[A-Z]{1,3}$", re.I)
+
+
+def is_generic_name(name):
+    """True for the placeholder names new objects carry in the catalogue ('OBJECT D', 'UNKNOWN', a bare designator like 2026-257D), as
+    opposed to a name somebody gave the satellite."""
+    n = (name or "").strip()
+    return not n or bool(_GENERIC.match(n))
 
 
 def compass(az):
