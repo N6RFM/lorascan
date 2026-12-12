@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 (2026-12-11)
 
 - Passes page: a satellite that is already on the Investigations page shows "✓ investigating" (a link to that page) instead of "+investigate"; the labels taken from known-sats.json stop at the name and no longer carry the evidence in brackets.
-- Fix: the "To investigate" list of the Passes page and the Pass times card on the scanner page were a fixed set of three objects, so satellites you added on the Investigations page never showed up there. Both now follow the Investigations page, with names chosen carefully: a real catalogue name wins, then a label specific to that one satellite in known-sats.json, then the name on the Investigations page; placeholder names (\"OBJECT D\", a bare designator) never override a real name, and a channel shared by several satellites no longer labels any one of them ("On the Investigations page" in the Passes page's Objects menu); with nothing on it they say so. The card's rows are no longer clipped. `test/test_passes.py` no longer depends on the time of day (its synthetic orbit follows the sidereal time).
+- Fix: the "To investigate" list of the Passes page and the Pass times card on the scanner page were a fixed set of three objects, so satellites you added on the Investigations page never showed up there. Both now follow the Investigations page (the Passes page's Objects menu says "On the Investigations page"); with nothing on it they say so. The card's rows are no longer clipped. Names are chosen carefully: a real catalogue name wins, then a label specific to that one satellite in known-sats.json, then the name on the Investigations page. Placeholder names ("OBJECT D", a bare designator) never override a real name, and a channel shared by several satellites no longer labels any one of them.
+- `test/test_passes.py` no longer depends on the time of day (its synthetic orbit follows the sidereal time).
 
 ## 0.8.0 (2026-12-11)
 
