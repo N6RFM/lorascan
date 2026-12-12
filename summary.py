@@ -8,6 +8,8 @@ Three kinds of unnamed transmitter are listed:
   * other frame formats nobody has named yet.
 Everything that is already named (PROVES, Tianqi, KOSAR) gets one line.  Names from known-sats.json are provisional.
 """
+import json
+import os
 import statistics
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -126,12 +128,30 @@ def beacon_tracks(rows, singles=None):
 
 WEEK_S = 7 * 86400.0
 WEEK_SLACK_S = 180.0
-LAUNCHES = (("2026-257", datetime(2026, 11, 14, 2, 13, tzinfo=timezone.utc).timestamp(), 4 * 3600.0),     # power-on of the batch
-            ("2025-313", datetime(2025, 12, 28, 16, 5, tzinfo=timezone.utc).timestamp(), 36 * 3600.0))
+LAUNCHES_FILE = os.environ.get("LORASCAN_LAUNCHES") or next(
+    (p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), n) for n in ("launches.json", "launches.example.json")) if os.path.exists(p)), "")
+
+
+def load_launches(path=None):
+    """((name, power-on epoch seconds, tolerance seconds), ...) from launches.json (your own list; launches.example.json shows the
+    format).  A missing or damaged file means no labels."""
+    out = []
+    try:
+        with open(path or LAUNCHES_FILE) as f:
+            raw = json.load(f)
+        for e in raw.get("launches", []) if isinstance(raw, dict) else raw:
+            t = datetime.fromisoformat(str(e["poweron"]).replace("Z", "+00:00"))
+            out.append((str(e["name"]), t.timestamp(), float(e.get("tol_hours", 4)) * 3600.0))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        out = []
+    return tuple(out)
+
+
+LAUNCHES = load_launches()
 
 
 def launch_label(on):
-    """'2026-257' / '2025-313' when the power-on time falls where that launch deployed its satellites, else ''."""
+    """The launch name from launches.json when the power-on time falls where that launch deployed its satellites, else ''."""
     if on is None:
         return ""
     for name, t0, tol in LAUNCHES:

@@ -6,7 +6,9 @@ detections*.jsonl
 # orbital element files you download yourself (they go stale in days)
 /*.tle
 /*.json
-!/known-sats.json
+!/known-sats.example.json
+/launches.json
+!/launches.example.json
 /*.csv
 # test fixtures stay
 !test/*.tle

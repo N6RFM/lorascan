@@ -421,9 +421,12 @@ def make_handler(engine, ident):
                         return self._send(200, json.dumps(dict(ok=False, error="not a number")))
                 elif act == "family":
                     path = ident.get("elements") or (default_elements_path(engine) if os.path.exists(default_elements_path(engine)) else "")
-                    fam = o["iv"].family_from_elements(path, "2026-257") if path else []
+                    pre = str(body.get("prefix") or "").strip()
+                    if not pre:
+                        return self._send(200, json.dumps(dict(ok=False, error="type a launch designator first, for example 2026-257")))
+                    fam = o["iv"].family_from_elements(path, pre) if path else []
                     if not fam:
-                        return self._send(200, json.dumps(dict(ok=False, error="no 2026-257 objects found in the orbital elements (use a JSON elements file, updated on the Passes page)")))
+                        return self._send(200, json.dumps(dict(ok=False, error="no %s objects found in the orbital elements (use a JSON elements file, updated on the Passes page)" % pre)))
                     for n, name in fam:
                         store.add(n, name)
                     o["cache"]["t"] = 0.0

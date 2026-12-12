@@ -6,7 +6,7 @@ The **Investigations** button on the scanner page opens `/investigate`: pick the
 
 - Type a NORAD number, a SatNOGS id (like `EVPS-3932-6760-8444-4986`) or a frequency in MHz (like `436.905`) and press **Add**. A NORAD number or SatNOGS id gets its name (from SatNOGS DB or your elements file) and, when SatNOGS lists exactly one downlink, the channel. A frequency alone watches that channel. The line under the box says which of the three it took, and the chip shows it too: name, `NORAD n` or the SatNOGS id, and the channel in MHz.
 - Press **+investigate** beside a satellite on the scanner's next-passes list or the pass-times page, or **Investigate** on a row of the review page.
-- **Add the 2026-257 family** adds every object whose designator starts 2026-257 from your orbital elements file (a JSON one; update it on the Passes page).
+- **Add launch** adds every object whose international designator starts with what you type in the box (for example `2026-257`) from your orbital elements file (a JSON one; update it on the Passes page).
 - **Remove all** clears the list. The list is saved in `investigations.json` next to the detection log.
 
 Satellites show as small chips. Each chip has a **channel** box (MHz). With a single slice (a band of 2 MHz or less) it is optional: it only narrows the "heard" counts to bursts within 30 kHz of that channel. With several slices the scanner needs it to know which slice to watch.

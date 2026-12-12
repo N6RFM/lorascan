@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+os.environ.setdefault("LORASCAN_KNOWN", os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats-test.json"))   # a fixed list, not your own
 import sys
 import tempfile
 

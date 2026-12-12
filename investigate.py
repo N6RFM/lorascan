@@ -142,7 +142,7 @@ class Store:
 
 
 # ------------------------------------------------------------------------ family / heard
-def family_from_elements(path, prefix="2026-257"):
+def family_from_elements(path, prefix):
     """[(norad, name)] of the objects in a JSON (OMM) elements file whose international designator starts with `prefix`."""
     out = []
     try:

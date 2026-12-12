@@ -29,7 +29,6 @@
 | `docs/example.md` | worked example: mapping the unknown LoRa satellites of one launch to NORAD ids |
 | `elements_src.py` | configurable TLE/OMM sources for Update elements, with CelesTrak's download limits enforced (2 h 5 min per file, 10 min between requests, 60 MB/day, 6 h stop after 301/403/404/429); sources in `elements-sources.json`, state in `elements-sources-state.json`, copies in `elements-cache/` |
 | `tools/single.py` | candidates for a single detection: objects above the horizon whose predicted Doppler fits the measured frequency (a lead, not an identification) |
-| `tools/watch257.py` | has a launch's set of objects been named in active.json, the TinyGS list or the SatNOGS DB? reads local copies only |
 | `tools/boots.py` | groups beacon frames by boot time (time received minus uptime): frames in one group are one physical satellite, across passes and channels |
 | `beacons.py` | groups beacon frames into satellites by boot time (time received minus uptime), a frame number that only grows and the channel; used by `tools/boots.py` and the BOOT-TIME CHECK in the Identify summary |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
@@ -39,7 +38,8 @@
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
 | `tools/firstbyte.py` | first byte of the 130-byte frames per named satellite (is it a transmitter ID?) |
 | `known.py` | reads known-sats.json and matches passes against it |
-| `known-sats.json` | satellites known for a channel / frame layout, used by Identify (see identification.md) |
+| `known-sats.example.json` | the format of your own `known-sats.json` (satellites known for a channel / frame layout, used by Identify; see identification.md). Your list is not tracked by git |
+| `launches.example.json` | the format of your own `launches.json` (power-on times of launches, used to label beacons in the Identify summary) |
 | `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |
 | `test/` | detector, pipeline, classifier, radio and protocol tests; run each file directly, e.g. `python3 test/test_classify.py` (`selftest_decode.py` needs softlora) |
 - `identhint.py`: names a table row from the last Identify run (`identify-last.json`) when the frame has no satellite number; used for the scanner page's "Who (hint)" column.

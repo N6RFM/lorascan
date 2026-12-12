@@ -2,6 +2,7 @@
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """The detections timeline shows a NORAD id on hover: classify.norad_hint gives it for CRC-ok 130-byte frames from the first byte."""
 import os
+os.environ.setdefault("LORASCAN_KNOWN", os.path.join(os.path.dirname(os.path.abspath(__file__)), "known-sats-test.json"))   # a fixed list, not your own
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
