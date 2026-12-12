@@ -246,7 +246,7 @@ def summary_lines(rows, status=None):
              + ", ".join(f"{n} {k}" for k, n in sorted(byl.items(), key=lambda kv: (kv[0] == 'other', kv[0]))) + ".")
     L.append(f"  C. Other formats nobody has named: {sum(len(c) for _, c in oth)} frames on {len(oth)} channels.")
     L.append("  Names below are provisional (first byte seen on a pass); no orbit fit has confirmed them. "
-             "See docs/open-questions.md.")
+             "See docs/example.md.")
 
     L += ["", "NO CONFIRMED NAME, A: 130-byte family  (first byte, tag, frames, channel MHz, days seen, provisional name; - = no guess at all)"]
     if f130:
@@ -270,7 +270,7 @@ def summary_lines(rows, status=None):
         L.append("  (none with two or more frames)")
     if any(s["back"] for s in sats):
         L.append("  ! the frame number goes backwards while the uptime goes forwards: two spacecraft that share one boot time, "
-                 "or a counter that restarts. Not settled; see docs/open-questions.md.")
+                 "or a counter that restarts. Not settled; see docs/example.md.")
     if singles:
         L.append(f"  seen only once, so not placed ({len(singles)}): " + "; ".join(
             f"#{s['fr']} {_stamp(s['t'], True)} {s['mhz']:.3f} MHz, boot {_stamp(s['boot'], True)}"

@@ -77,7 +77,7 @@ Fresh elements without touching the running scanner's file:
 ```
 curl -s -o /tmp/active-new.json "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json"
 ```
-Fit one group against every object, with the 2026-257 family ranked on its own:
+Fit one group against every object, with one launch's objects (here designators starting 2026-257) ranked on their own:
 ```
 .venv/bin/python fit_group.py --detections detections.jsonl --elements /tmp/active-new.json --lat 41.68 --lon -71.27 --alt 20 \
   --mhz 436.30 436.40 --utc 14:22:00 14:26:30 --dt 30 --family 2026-257 --top 12
@@ -86,10 +86,8 @@ Fit one group against every object, with the 2026-257 family ranked on its own:
 only when the offset is small and the same on every pass. A few frames fit some Starlink by chance: with only 1 to 4
 detections the ranking means nothing. Several days' passes sharing one carrier constant did not work (the carrier moves).
 
-## Targets and where the 2026-257 work stands
-Bristol keeps 257D 101391 (436.35), 257H 101395 (435.415) and Object AG 67278 (435.416); 257F (436.8933) was never heard
-there. Identified so far: D, E, F, H, J (see open-questions.md); G is weak and A, B, C, K, L, N, P have no signal yet. The
-beacon frame counters and uptimes (436.55 and 435.41 MHz) are the better discriminator for the rest. Everything open, and what would settle it, is in [open-questions.md](open-questions.md).
+## Worked example
+The method for an unknown LoRa satellite is on [example.md](example.md).
 
 ## Release (you do this, not Claude)
 Tests, then `git push`, `git tag -a vX.Y.Z`, push the tag, `gh release create`. See [releasing.md](releasing.md).

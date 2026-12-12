@@ -13,7 +13,7 @@
 | `simsource.py` | simulator + fake spyserver (`python3 simsource.py 5555`) |
 | `lora_tx.py` | synthetic modulator, adapted from softlora's test helpers |
 | `webui.py`, `static/index.html` | web UI, standard library only |
-| `classify.py` | frame decoders (CSTP telemetry, PROVES spacecraft IDs), channel hints, report/CSV builders |
+| `classify.py` | frame decoders for a few known families, channel hints, report/CSV builders |
 | `passes.py` | rise/peak/set times, with azimuth and elevation, of catalog objects (by name or `--norad`) for your location |
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
 | `tools/ident.sh`, `tools/clockcheck.py` | compact identification output; decode reality check |
@@ -26,12 +26,13 @@
 | `satnogs_db.py` | read-only SatNOGS DB lookups for identify: names, and whether a LoRa transmitter is listed near a frequency |
 | `satnogs.py` | SatNOGS DB upload: what is offered, the request, the ledger of frames already sent |
 | `tianqi_id.py` | names the Tianqi satellite behind a decoded frame (byte 7 + which TIANQI was above the horizon) |
+| `docs/example.md` | worked example: the method for naming an unknown LoRa satellite |
 | `docs/tianqi.md` | Tianqi satellites decoded, with the LoRa settings that work (SF10/125k, LDRO on) |
 | `elements_src.py` | configurable TLE/OMM sources for Update elements, with CelesTrak's download limits enforced (2 h 5 min per file, 10 min between requests, 60 MB/day, 6 h stop after 301/403/404/429); sources in `elements-sources.json`, state in `elements-sources-state.json`, copies in `elements-cache/` |
 | `tools/single.py` | candidates for a single detection: objects above the horizon whose predicted Doppler fits the measured frequency (a lead, not an identification) |
-| `tools/watch257.py` | has launch 2026-257 (2026-257D, F ... probably CSTP 5.x) been named in active.json, the TinyGS list or the SatNOGS DB? reads local copies only |
-| `tools/boots.py` | groups CSTP telemetry beacon frames by boot time (time received minus uptime): frames in one group are one physical satellite, across passes and channels |
-| `beacons.py` | groups CSTP telemetry beacon frames into satellites by boot time (time received minus uptime), a frame number that only grows and the channel; used by `tools/boots.py` and the BOOT-TIME CHECK in the Identify summary |
+| `tools/watch257.py` | has a launch's set of objects been named in active.json, the TinyGS list or the SatNOGS DB? reads local copies only |
+| `tools/boots.py` | groups beacon frames by boot time (time received minus uptime): frames in one group are one physical satellite, across passes and channels |
+| `beacons.py` | groups beacon frames into satellites by boot time (time received minus uptime), a frame number that only grows and the channel; used by `tools/boots.py` and the BOOT-TIME CHECK in the Identify summary |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
 | `tools/unid.py` | the passes Identify could not name, grouped by frequency, with frame headers, recurring orbit candidates and the `known-sats.json` entry that applies to each pass (single-detection passes show no candidate: one point fits anything) |
 | `tools/crctriage.py` | are the CRC-bad frames really bad? decodes saved snippets with LDRO, aliases and a clock grid, compares with the log, can mark rescued frames decoded (`--update-log`) |
