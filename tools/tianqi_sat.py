@@ -3,7 +3,7 @@
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Every logged frame of the named Tianqi satellites, with the reception details.
 
-    .venv/bin/python tools/tianqi_sat.py 37 38 --elements active.json --lat 32.94 --lon -97.13 --alt 210
+    .venv/bin/python tools/tianqi_sat.py 37 38 --elements active.json --lat 40.0 --lon -90.0 --alt 200
 
 The satellite is found the way the scanner names it: byte 7 of the frame, intersected with the TIANQI satellites above
 the horizon at every frame (see docs/how-it-works.md, Tianqi frames).  For each frame it prints the receive time (UTC), frequency, SNR, the

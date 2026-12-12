@@ -8,7 +8,7 @@ The DB takes one frame per request:  POST /api/telemetry/  (form data, no login)
     source     your callsign
     timestamp  UTC time of reception, ISO 8601 (2026-12-04T01:17:40.500Z)
     frame      the received bytes as hex
-    locator    "longLat", with longitude and latitude as 97.13000W / 32.94000N
+    locator    "longLat", with longitude and latitude as 90.00000W / 40.00000N
     version    the software name and version
 
 What counts as positively identified (nothing else is ever offered for upload):
@@ -45,7 +45,7 @@ MAX_FAILS_IN_A_ROW = 5
 def check_callsign(cs):
     cs = (cs or "").strip().upper()
     if not CALLSIGN_RE.match(cs):
-        raise ValueError(f"'{cs}' does not look like a callsign (example: N6RFM/5)")
+        raise ValueError(f"'{cs}' does not look like a callsign (example: N0CALL/5)")
     return cs
 
 

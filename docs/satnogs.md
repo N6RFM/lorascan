@@ -20,7 +20,7 @@ PROBABLE matches, ambiguous groups, single frames and anything whose CRC failed 
 ## Using it
 
 1. Start the scanner with the position (and, if you like, your callsign so the box is pre-filled):
-   `scan.py ... --elements active.json --lat 32.94 --lon -97.13 --alt 210 --callsign N6RFM/5`
+   `scan.py ... --elements active.json --lat 40.0 --lon -90.0 --alt 200 --callsign N0CALL/5`
 2. Run identification in the Identify panel (the Tianqi satellites need no run).
 3. In **SatNOGS DB upload** check the callsign and press **Preview upload**. It lists each satellite with the
    number of new frames and the callsign and position that will be sent.

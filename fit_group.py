@@ -4,7 +4,7 @@
 """Fit one group of CRC-ok frames (a frequency range and a time window) against every object in an elements file
 and print the best matches, plus where each 2026-257 satellite ranks.
 
-  python fit_group.py --detections detections.jsonl --elements active.json --lat 41.68 --lon -71.27 --alt 20 \
+  python fit_group.py --detections detections.jsonl --elements active.json --lat 40.0 --lon -90.0 --alt 200 \
       --mhz 436.50 436.60 --utc 03:49:00 03:56:00
 """
 import argparse

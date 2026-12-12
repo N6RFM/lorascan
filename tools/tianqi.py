@@ -3,7 +3,7 @@
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Read the Tianqi frames (400.265 MHz, SF10/125k, LDRO) and test which satellite number each one names.
 
-    .venv/bin/python tools/tianqi.py tianqi.jsonl active.json --lat 32.94 --lon -97.13 --alt 210
+    .venv/bin/python tools/tianqi.py tianqi.jsonl active.json --lat 40.0 --lon -90.0 --alt 200
 
 The Doppler fit cannot be used on these frames (the carrier frequency jumps by tens of kHz between frames), so the
 payload is read instead.  Layout seen so far (100 bytes, the rest zero):

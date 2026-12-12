@@ -78,7 +78,7 @@
    "norad": [
     101391
    ],
-   "note": "2026-257D (Texas fits 2-7 Hz on 4 passes; PE2BZ agrees; also heard at Bristol): 130-byte frames start 4D"
+   "note": "2026-257D (station A fits 2-7 Hz on 4 passes; PE2BZ agrees; also heard at station B): 130-byte frames start 4D"
   },
   {
    "len": 130,
@@ -118,7 +118,7 @@
    "norad": [
     101395
    ],
-   "note": "2026-257H (Texas fit 1.3 Hz vs 257G 253 Hz on 6 Dec; PE2BZ fit 17-18 Hz; also heard at Bristol): 130-byte frames start 4A"
+   "note": "2026-257H (station A fit 1.3 Hz vs 257G 253 Hz on 6 Dec; PE2BZ fit 17-18 Hz; also heard at station B): 130-byte frames start 4A"
   },
   {
    "len": 130,
@@ -134,7 +134,7 @@
    "norad": [
     101392
    ],
-   "note": "2026-257E (Texas fit 3 Hz vs 123 Hz; PE2BZ fit 17 Hz on 17 frames): 130-byte frames start 4C"
+   "note": "2026-257E (station A fit 3 Hz vs 123 Hz; PE2BZ fit 17 Hz on 17 frames): 130-byte frames start 4C"
   },
   {
    "len": 130,

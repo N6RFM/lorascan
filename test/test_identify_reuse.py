@@ -21,7 +21,7 @@ d = tempfile.mkdtemp()
 open(os.path.join(d, "el.txt"), "w").write("ISS-LIKE\n" + tle1 + "\n" + tle2 + "\n")
 ts = load.timescale()
 sat = EarthSatellite(tle1, tle2, "ISS-LIKE", ts)
-obs = wgs84.latlon(32.94, -97.13, 210)
+obs = wgs84.latlon(40.0, -90.0, 200)
 times, ev = sat.find_events(obs, ts.utc(2024, 12, 5), ts.utc(2024, 12, 8), altitude_degrees=20)
 rises = [t for t, e in zip(times, ev) if e == 1][:2]
 
@@ -38,7 +38,7 @@ def write(n_passes):
 
 def run(*extra):
     r = subprocess.run([sys.executable, os.path.join(HERE, "identify.py"), "--detections", os.path.join(d, "det.jsonl"),
-                        "--elements", os.path.join(d, "el.txt"), "--lat", "32.94", "--lon", "-97.13", "--alt", "210",
+                        "--elements", os.path.join(d, "el.txt"), "--lat", "40.0", "--lon", "-90.0", "--alt", "200",
                         "--no-satnogs", "--no-tinygs", "--reuse", os.path.join(d, "fits.json"), *extra],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr

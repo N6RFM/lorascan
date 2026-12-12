@@ -7,8 +7,7 @@ A real case, as an illustration of how the tools fit together. On 14 Nov 2026 a 
 signal belongs to which object, and nobody expected the sponsor to. The goal is modest and well defined: **map each signal to a NORAD
 catalogue number**, with a stated confidence. Names, missions and what the frames mean are out of reach unless the operator publishes them.
 
-This page is a snapshot (10 Dec 2026) from two home stations, one on the US east coast (Airspy R2, with a rotor and a beam) and one in Texas
-(Airspy R2 behind a spyserver). The live status is kept outside this repository.
+This page is a snapshot (10 Dec 2026) from two home stations, A and B, each with an Airspy R2 (A with a rotor and a beam, B behind a spyserver). The live status is kept outside this repository.
 
 ## 1. Collect without knowing where to look
 
@@ -43,8 +42,8 @@ curve of every object that was above the horizon, and ranks them by residual rms
 | 2026-257H | 101395 | first byte `4a`, 435.415 MHz | 1.3 Hz vs 253 Hz (G) |
 | 2026-257J | 101396 | first byte `4b`, 435.050 MHz | 2.8 Hz vs 11.6 Hz, margin only about 4x |
 
-Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long Texas passes (several frames at
-20 to 70 degrees) separated D, H and J that Bristol's short passes could not. What helped:
+Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long passes at station B (several frames at
+20 to 70 degrees) separated D, H and J that station A's short passes could not. What helped:
 
 - **Many detections in one high pass** (a fit of a few Hz separates objects minutes apart; `fit_group.py` ranks any chosen window of frames).
 - **Rule-outs.** `tools/single.py` shows which objects a lone frame cannot be.

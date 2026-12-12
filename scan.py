@@ -85,7 +85,7 @@ def main(argv=None):
     ap.add_argument("--rotor", action="store_true",
                     help="with --groundtrack: start with 'point the antenna rotor for the scanner's passes' ticked on the Investigations page "
                          "(it uses groundtrack's own rotor code and settings). Without it the box starts unticked; tick it on the page")
-    ap.add_argument("--callsign", help="your callsign, pre-fills the SatNOGS DB upload (e.g. N6RFM/5)")
+    ap.add_argument("--callsign", help="your callsign, pre-fills the SatNOGS DB upload (e.g. N0CALL/5)")
     ap.add_argument("--version", action="version", version="lorascan " + __version__)
     a = ap.parse_args(argv)
     print("lorascan", __version__)

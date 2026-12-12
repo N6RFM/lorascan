@@ -20,7 +20,7 @@ path = os.path.join(tempfile.mkdtemp(), "e.json")
 json.dump([omm], open(path, "w"))
 ts = load.timescale()
 sats = load_elements(path, ts)
-me = wgs84.latlon(32.94, -97.13, 210)
+me = wgs84.latlon(40.0, -90.0, 200)
 rows = passes.predict(sats, me, datetime.now(timezone.utc), 48, 5.0, step_s=10, ts=ts)
 assert len(rows) >= 4, len(rows)                                                  # a sun-synchronous orbit passes this site several times in two days
 for r in rows:
