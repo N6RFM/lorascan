@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Scanner page, Pass times card: a satellite that is already on the Investigations page shows "investigating" (a link to that page) instead of "+investigate".
+
 ## 0.8.0 (2026-12-11)
 
 **Upgrading:** `known-sats.json` is no longer tracked by git. Your own list stays where it is if you copy it aside before pulling (`cp known-sats.json known-sats.keep`) and put it back if git removed it; without one, `known-sats.example.json` (placeholders) is used. Launch labels in the Identify summary now come from your own `launches.json` (copy `launches.example.json`). `tools/watch257.py` is gone.
