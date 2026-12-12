@@ -694,12 +694,18 @@ def run_identify(engine, ident):
 
 
 _INV = {}
+_INV_LOCK = threading.Lock()
 
 
 def investigations(engine, ident):
     """The Investigations page's state (store, groundtrack view, pass plan, executor), created once per scanner."""
-    if "o" in _INV:
+    with _INV_LOCK:                                         # the scanner and the first web request can arrive together: build it once
+        if "o" not in _INV:
+            _INV["o"] = _build_investigations(engine, ident)
         return _INV["o"]
+
+
+def _build_investigations(engine, ident):
     import investigate as iv
     folder = os.path.dirname(os.path.abspath(engine.cfg.log_path))
     store = iv.Store(os.path.join(folder, "investigations.json"))
@@ -752,8 +758,7 @@ def investigations(engine, ident):
             rotor_err = "%s: %s" % (type(e).__name__, e)
     ex = iv.Executor(engine, store, plan, lambda: gt.passes(include_other=True), rotor=rotor, sat_of=sat_of, rotor_default=bool(ident.get("rotor")), park_default=ident.get("park"))
     ex.start()
-    _INV["o"] = dict(rotor_err=rotor_err, iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
-    return _INV["o"]
+    return dict(rotor_err=rotor_err, iv=iv, store=store, gt=gt, plan=plan, ex=ex, cache=cache, folder=folder)
 
 
 def beam_json(engine, ident):
