@@ -276,11 +276,11 @@ jj = call("/api/investigate")
 assert "past" in jj and jj["rotor_available"] is False, jj.get("rotor_err")
 assert "rot_host" in jj["rotor_err"] or "run_passes" in jj["rotor_err"], jj["rotor_err"]
 assert call("/api/investigate/rotor", dict(on=True))["ok"] and call("/api/investigate")["rotor_on"] is True
-tl = call("/api/investigate?targets=1")
-assert list(tl) == ["targets"] and all(set(t) == {"norad", "name"} for t in tl["targets"]), tl
 assert not call("/api/investigate/family", {})["ok"], "no launch typed: refused"
 fr = call("/api/investigate/family", {"prefix": "2026-257"})
 assert fr["ok"] and fr["added"] == 1, fr                                   # OBJECT F (2026-257F) from the elements file
+pj = call("/api/passes?hours=6")                                            # the Passes page and the scanner's card follow the Investigations list
+assert pj["ok"] and pj["presets"]["investigate"] == sorted(t["norad"] for t in call("/api/investigate")["targets"]) and pj["presets"]["investigate"], pj["presets"]
 assert call("/api/investigate/remove", dict(norad=70001))["ok"] and call("/api/investigate")["targets"] == []
 e2.start(); time.sleep(2)
 r = call("/api/investigate/test", {})
