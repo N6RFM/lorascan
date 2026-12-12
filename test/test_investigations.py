@@ -292,4 +292,14 @@ for _ in range(60):
     time.sleep(0.25)
 assert e2.held is False, "scanner did not take the radio back"
 srv.shutdown()
+# the scanner and the first web request can ask for the controller at the same moment: exactly one is built (two would both steer the rotor)
+import threading
+def n_ctl(): return sum(1 for t in threading.enumerate() if t.name == "investigate")
+webui._INV.clear(); before = n_ctl(); got = []; gate = threading.Barrier(16)
+def ask():
+    gate.wait(); got.append(webui.investigations(e2, ident))
+ts = [threading.Thread(target=ask) for _ in range(16)]
+[t.start() for t in ts]; [t.join() for t in ts]
+assert len(got) == 16 and all(g is got[0] for g in got), "one controller for every caller"
+assert n_ctl() == before + 1, "exactly one controller thread was started (%d -> %d)" % (before, n_ctl())
 print("investigations OK")

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2 (2026-12-12)
+
+- Fix: the antenna rotor could be steered by two controllers at once. The scanner builds its radio and rotor controller at start-up, and a web page request arriving at the same moment could build a second one; both then ran for the life of the scanner, each with its own idea of which pass came next, so one parked the antenna while the other was tracking a satellite (every `rotor:` line in `scan.err` appeared twice). It is now built once, behind a lock. `test/test_investigations.py` asks for it from 16 threads at once. Restart the scanner after updating.
+
 ## 0.8.1 (2026-12-11)
 
 - Passes page: a satellite that is already on the Investigations page shows "✓ investigating" (a link to that page) instead of "+investigate"; the labels taken from known-sats.json stop at the name and no longer carry the evidence in brackets.
