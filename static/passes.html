@@ -43,7 +43,7 @@
 </header>
 <div class="bar">
   <label class="dim">Objects <select id="preset">
-    <option value="investigate">To investigate (313AA, 313AG, 257D)</option>
+    <option value="investigate">On the Investigations page</option>
     <option value="known">Everything in the known list</option>
     <option value="identified">Named by the last Identify run</option>
     <option value="custom">Custom</option></select></label>
@@ -140,7 +140,7 @@ function draw() {
        + `<td class="mono">${r.az.map(pt).join(' &gt; ')}</td><td>${r.label || r.name} <span class="dim">(${r.norad})</span> <a href="#" class="pick" data-n="${r.norad}" title="Add to Investigations">+investigate</a></td>`
        + (beam ? `<td>${bm}</td>` : '') + `<td class="dim">${r.best ? `az ${r.best.az}&deg; el ${r.best.el}&deg;, ${Math.round(r.best.seconds)} s` : ''}</td></tr>`;
   });
-  if (!data.rows.length) h += '<tr><td colspan="9" class="dim">No passes in that window.</td></tr>';
+  if (!data.rows.length) h += '<tr><td colspan="9" class="dim">' + ($('#preset').value === 'investigate' && !(data.presets.investigate || []).length ? 'Nothing is on the Investigations page yet: add satellites there, or press +investigate beside one (choose "Everything in the known list" to find some).' : 'No passes in that window.') + '</td></tr>';
   $('#tbl').innerHTML = h;
   document.querySelectorAll('#tbl tr.row').forEach(tr => tr.onclick = () => { sel = +tr.dataset.i; draw(); sky(); });
   sky();
