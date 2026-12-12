@@ -73,3 +73,34 @@ different record. Two record styles are understood so far: `06 06 60 <id> 43 <n>
 little-endian floats; ids 0x28 and 0x29 look like a position and velocity vector but stayed frozen for 13 hours, so they
 are not a live fix) and `01 03 <id> <3 x uint16 mV>` (battery cell voltages, matching what TinyGS shows). The report
 prints the cell voltages; the rest is not decoded.
+
+## Tianqi frames
+
+The Tianqi LoRa constellation near 400.265 MHz is decoded with SF10, 125 kHz, coding rate 4/5, explicit header, payload CRC, and
+**low data rate optimisation (LDRO) on**; without LDRO the same frames show as CRC bad. The carrier shifts 7-30 kHz between frames. A frame is
+100 bytes, only the first nine non-zero:
+
+| Byte | Meaning |
+|---|---|
+| 0 | `eb` |
+| 1-2 | frame counter, +1 per 15 s (6-bit wrap) |
+| 3 | `10` |
+| 4-6 | 24-bit big-endian seconds clock, shared by all satellites (no identity) |
+| 7 | satellite number, not the CelesTrak number except for some satellites |
+| 8 | group, `00`/`10`/`20`/`30` |
+
+`tianqi_id.py` names the satellite inside the scanner (needs `--elements`, `--lat`, `--lon`). Byte 7 is used as a group key: for every frame
+with the same value it keeps the TIANQI satellites above the horizon at every one of those frames. A CRC-ok frame whose layout does not match is
+probably a false CRC pass and is labelled "odd layout".
+
+| Label | Meaning |
+|---|---|
+| `TIANQI-18` | one candidate, seen on two or more passes (confirmed) |
+| `TIANQI-18?` | one candidate, one pass so far |
+| `TIANQI-27\|35` | neighbours in one orbit, cannot be separated |
+| `Tianqi byte 7=18 (unnamed)` | no elements, or too many candidates so far. 18 is the byte value in the frame, **not** a satellite number; the label is not updated when later frames narrow it down, the TIANQI section of the report is |
+
+`tools/tianqi_sat.py 37 38 --elements active.json --lat 40.0 --lon -90.0 --alt 200` lists every logged frame of the named satellites (receive time,
+frequency, SNR, counter, clock, group byte, elevation / azimuth / range of that satellite, frame in hex); `--csv` prints one
+`satellite,UTC,MHz,SNR,hex` line per frame, and `--byte7 29` lists the frames behind a label with the candidates. Only satellites named
+beyond doubt can be given by number.

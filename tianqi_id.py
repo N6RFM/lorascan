@@ -6,7 +6,7 @@ A Tianqi frame is 100 bytes with only the first nine used:  eb  cc cc  10  kk kk
 byte 7 (NN) is a satellite number, but it is not always the CelesTrak TIANQI-n number.  So the number is used as a
 group key instead: for every frame carrying the same NN, the satellites that were above the horizon at every one of
 those frames are the candidates.  One frame leaves several, a few frames on different passes usually leave one or two
-(neighbours in the same orbit cannot be told apart this way).  See docs/tianqi.md.
+(neighbours in the same orbit cannot be told apart this way).  See docs/how-it-works.md (Tianqi frames).
 
     t = Tianqi(elements_path, lat, lon, alt)      # elements optional: without them only "sat #NN" is shown
     t.label(payload_bytes, epoch_seconds)         # "TIANQI-18", "TIANQI-27|35", "TIANQI-17?" (one pass only)
