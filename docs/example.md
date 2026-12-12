@@ -7,8 +7,9 @@ A real case, as an illustration of how the tools fit together. On 14 Nov 2026 a 
 signal belongs to which object, and nobody expected the sponsor to. The goal is modest and well defined: **map each signal to a NORAD
 catalogue number**, with a stated confidence. Names, missions and what the frames mean are out of reach unless the operator publishes them.
 
-This page is a snapshot (12 Dec 2026) from two home stations, A and B, each with an Airspy R2 and an antenna rotor (A shares its radio and rotor with
-[groundtrack](https://github.com/N6RFM/groundtrack); B is behind a spyserver). Commands use made-up station values (40.0 N, 90.0 W, 200 m): put in your own.
+This page is a snapshot (12 Dec 2026) from two home stations, each with an Airspy R2 and an antenna rotor: **A in Bristol, Rhode Island** (it shares its radio and rotor with
+[groundtrack](https://github.com/N6RFM/groundtrack)) and **B in Southlake, Texas** (behind a spyserver). They are **about 2,470 km (1,540 miles) apart**, far enough that a satellite is
+usually over one of them at a time, so each station gives an independent look. Commands use made-up station values (40.0 N, 90.0 W, 200 m): put in your own.
 The live status is kept outside this repository.
 
 ```mermaid
@@ -64,7 +65,7 @@ of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to se
 
 - **Many detections in one high pass** (a fit of a few Hz separates objects minutes apart; `fit_group.py` ranks any chosen window of frames).
 - **Rule-outs.** `tools/single.py` shows which objects a lone frame cannot be.
-- **Independent confirmation.** A second station's fits (here, a TinyGS operator's) agreeing with ours counts for more than a third pass of the same station.
+- **Independent confirmation.** A second station's fits agreeing with ours counts for more than a third pass of the same station: our two stations 2,470 km apart, or an outside operator's (here, a TinyGS operator's).
 - **Honesty about failures.** Combining three days of passes with one shared carrier constant did not fit anything: the transmitter's
   carrier moves by kHz from day to day. That is a reason not to pool, not evidence against an identification.
 
