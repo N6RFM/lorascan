@@ -68,6 +68,27 @@ of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to se
 - **Honesty about failures.** Combining three days of passes with one shared carrier constant did not fit anything: the transmitter's
   carrier moves by kHz from day to day. That is a reason not to pool, not evidence against an identification.
 
+### When two signals arrive together
+
+Some channels carry frames at the same moments. "Together" does not mean "one satellite": what tells them apart is where each Doppler curve sits **in time**. Curves in the same place belong to the same object (or two objects almost on top of each other); curves shifted by minutes are separate satellites. Three cases from 12 Dec:
+
+![Three ways two transmitters can be heard at the same time](img/transmitter-pairs.svg)
+
+| signals | what the fits say | reading |
+|---|---|---|
+| first bytes `4d` (436.35) and `4c` (435.14) | D and E fit different objects, and E's curve is about 2 minutes ahead of D's; both send once a minute within a second of each other, with the counter byte in lockstep | two satellites, clocks in step |
+| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (probable) |
+| first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` is a 2025-313 neighbour but its fit is a lead only | two satellites of one launch, about 24 s apart |
+
+The `41` result also corrects an earlier guess: its frames share the 436.55 MHz channel with the 2026-257 beacons, but they belong to a 2025-313 object. Cut each channel to the one pass first, because `fit_group.py --utc` matches the time of day on **every** day in the log, and then fit each side on its own:
+
+```
+python3 tools/slice.py detections.jsonl --mhz 436.538 436.562 --from 2026-12-12T16:47 --to 2026-12-12T16:56 > pass.jsonl
+python3 fit_group.py --detections pass.jsonl --elements active.json --lat 40.0 --lon -90.0 --alt 200 --mhz 436.538 436.562 --utc 16:47:00 16:57:00
+```
+
+If the same object comes first on both channels with a clear margin, it is one satellite.
+
 ## 4. Chasing one object: 2026-257J
 
 J's fit was the thinnest, so it got a closer look. This is the loop to use for any object you cannot yet name.
@@ -112,12 +133,13 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
 | Probable | J | best of 16,963 on one burst (96 Hz vs 155 Hz, a chance Starlink); needs a second burst |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is probably AG too |
 | Weak | G | only an outside station's fit at 436.99 MHz; a possible lead at 437.57 MHz not yet fitted |
 | Unknown | A, B, C, K, L, N, P | no signal found yet |
 
 What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches above (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
-when its Doppler is too thin to name which). One more lesson: an earlier guess (first byte `41` as a different launch's object) was **withdrawn** when its
-frames turned out to share a channel with a 2026-257 beacon. Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
+when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it now looks like 2025-313AG, see section 3).
+Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
 
 ## 6. What to do with the result
 
