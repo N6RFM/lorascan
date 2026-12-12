@@ -253,7 +253,7 @@ def make_handler(engine, ident):
             known.ensure()
             labels = {}
             for e in known.KNOWN:
-                head = (e.get("note") or "").split(":")[0].strip()
+                head = (e.get("note") or "").split(":")[0].split(" (")[0].strip()      # the name, not the evidence in brackets
                 ids = e.get("norad", [])
                 if len(ids) == 1:                                  # a channel shared by several satellites says nothing about any one of them
                     labels.setdefault(int(ids[0]), head)

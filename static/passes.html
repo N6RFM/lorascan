@@ -128,7 +128,7 @@ async function load() {
 }
 function draw() {
   if (!data) return;
-  const now = Date.now(), beam = $('#beamon').checked;
+  const now = Date.now(), beam = $('#beamon').checked, inv = new Set(((data.presets || {}).investigate || []).map(String));      // already on the Investigations page
   let h = '<tr><th>Rise (local)</th><th>UTC</th><th>Starts</th><th class="n">Max el</th><th></th><th>Rises &gt; peaks &gt; sets (azimuth)</th><th>Object</th>'
         + (beam ? '<th>In beam</th>' : '') + '<th>Best fixed beam</th></tr>';
   data.rows.forEach((r, i) => {
@@ -137,7 +137,7 @@ function draw() {
                                             : `<span class="out">never (closest ${Math.round(r.beam.closest)}&deg;)</span>`) : '';
     h += `<tr class="row${i === sel ? ' sel' : ''}${live ? ' now' : ''}" data-i="${i}"><td>${fmtL(a)}</td><td class="dim">${fmtU(a)}</td>`
        + `<td>${live ? 'now' : eta(a - now)}</td><td class="n">${Math.round(r.max_el)}&deg;</td><td>${r.dir}</td>`
-       + `<td class="mono">${r.az.map(pt).join(' &gt; ')}</td><td>${r.label || r.name} <span class="dim">(${r.norad})</span> <a href="#" class="pick" data-n="${r.norad}" title="Add to Investigations">+investigate</a></td>`
+       + `<td class="mono">${r.az.map(pt).join(' &gt; ')}</td><td>${r.label || r.name} <span class="dim">(${r.norad})</span> ${inv.has(String(r.norad)) ? '<a href="/investigate" style="color:var(--green,#5fd68b);text-decoration:none" title="Already on the Investigations page">&#10003; investigating</a>' : `<a href="#" class="pick" data-n="${r.norad}" title="Add to Investigations">+investigate</a>`}</td>`
        + (beam ? `<td>${bm}</td>` : '') + `<td class="dim">${r.best ? `az ${r.best.az}&deg; el ${r.best.el}&deg;, ${Math.round(r.best.seconds)} s` : ''}</td></tr>`;
   });
   if (!data.rows.length) h += '<tr><td colspan="9" class="dim">' + ($('#preset').value === 'investigate' && !(data.presets.investigate || []).length ? 'Nothing is on the Investigations page yet: add satellites there, or press +investigate beside one (choose "Everything in the known list" to find some).' : 'No passes in that window.') + '</td></tr>';
@@ -223,7 +223,7 @@ document.addEventListener('click', async e => {
   const a = e.target.closest('a.pick'); if (!a) return;
   e.preventDefault(); e.stopPropagation();
   const r = await (await fetch('/api/investigate/add', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:a.dataset.n})})).json();
-  a.outerHTML = r.ok ? '<span style="color:#5fd68b">picked</span>' : '<span style="color:#ee5d5d" title="' + (r.error||'') + '">failed</span>';
+  a.outerHTML = r.ok ? '<a href="/investigate" style="color:#5fd68b;text-decoration:none">&#10003; investigating</a>' : '<span style="color:#ee5d5d" title="' + (r.error||'') + '">failed</span>';
 });
 </script>
 </body>
