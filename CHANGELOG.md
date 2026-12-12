@@ -8,6 +8,8 @@
 - New `tools/passfit.py`: fits every pass of one first byte on its own, because one good Doppler fit is a lead and the same object first on separate passes is an identification (`--list` only lists the passes). `test/test_passfit.py`.
 - Docs: the worked example now follows one object (2026-257J) through predicting its passes, the Investigations list, the rotor and the per-pass fit, with two figures from the real log (`docs/img`), the two weekly reboot batches and a channel column; Investigations gains "From a shell", the other-radio passes and what decides whether the rotor is on; `docs/files.md` lists the files it was missing; cheatsheet and troubleshooting have the chase commands.
 
+- Docs: the worked example's first byte `41` is now 2025-313AG (a second transmitter besides its 435.41 MHz beacon), with the pass-by-pass table behind it.
+
 ## 0.8.1 (2026-12-11)
 
 - Passes page: a satellite that is already on the Investigations page shows "✓ investigating" (a link to that page) instead of "+investigate"; the labels taken from known-sats.json stop at the name and no longer carry the evidence in brackets.
