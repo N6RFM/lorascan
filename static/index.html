@@ -753,12 +753,14 @@ async function nextPasses() {
   try {
     const r = await (await fetch('/api/passes?hours=12')).json();
     if (!r.ok) { el.textContent = r.error; return; }
+    let have = new Set();                           // satellites already on the Investigations page
+    try { have = new Set(((await (await fetch('/api/investigate?targets=1')).json()).targets || []).map(t => String(t.norad))); } catch (e) { }
     const now = Date.now(), rows = r.rows.filter(x => new Date(x.set) > now).slice(0, 5);
     if (!rows.length) { el.textContent = 'No passes in the next 12 h.'; return; }
     const hm = d => d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
     el.innerHTML = `<div class="dim">elements ${r.file_age_days} days old (update on the <a href="/passes">pass times</a> page)</div>` + rows.map(x => {
       const a = new Date(x.rise), live = a <= now;
-      return `<div style="white-space:pre;${live ? 'color:var(--green)' : ''}">${hm(a)}  ${String(Math.round(x.max_el)).padStart(2)}&deg;  ${x.dir.padEnd(4)}  ${(x.label || x.name).split(/ [(\/]/)[0]}  <a href="#" class="pick" data-n="${x.norad}" title="Add this satellite to Investigations (NORAD ${x.norad})">+investigate</a></div>`;
+      return `<div style="white-space:pre;${live ? 'color:var(--green)' : ''}">${hm(a)}  ${String(Math.round(x.max_el)).padStart(2)}&deg;  ${x.dir.padEnd(4)}  ${(x.label || x.name).split(/ [(\/]/)[0]}  ${have.has(String(x.norad)) ? `<a href="/investigate" class="ok" title="Already on the Investigations page (NORAD ${x.norad})">investigating</a>` : `<a href="#" class="pick" data-n="${x.norad}" title="Add this satellite to Investigations (NORAD ${x.norad})">+investigate</a>`}</div>`;
     }).join('');
   } catch (e) { el.textContent = 'Pass times unavailable.'; }
 }
@@ -767,7 +769,7 @@ document.addEventListener('click', async e => {
   e.preventDefault();
   const r = await post('/api/investigate/add', {id: a.dataset.n});
   toast(r.ok ? 'Added to Investigations: ' + (r.found.name || r.found.norad) : (r.error || 'could not add'), !r.ok);
-  if (r.ok) a.outerHTML = '<span class="ok">picked</span>';
+  if (r.ok) a.outerHTML = '<a href="/investigate" class="ok">investigating</a>';
 });
 nextPasses(); setInterval(nextPasses, 60000);
 setInterval(() => { $('#clock').textContent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; }, 1000);

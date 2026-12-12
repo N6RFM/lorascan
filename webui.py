@@ -149,6 +149,8 @@ def make_handler(engine, ident):
             if path == "/api/investigate":
                 from urllib.parse import parse_qs, urlparse
                 q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                if q.get("targets") == "1":                 # just who is on the page (the scanner page asks this every minute)
+                    return self._send(200, json.dumps(dict(targets=[dict(norad=t["norad"], name=t.get("name", "")) for t in investigations(engine, ident)["store"].targets()])))
                 try:
                     hours = max(1.0, min(float(q.get("hours", 72)), 168.0))
                 except ValueError:
