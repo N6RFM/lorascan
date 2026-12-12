@@ -7,12 +7,25 @@ A real case, as an illustration of how the tools fit together. On 14 Nov 2026 a 
 signal belongs to which object, and nobody expected the sponsor to. The goal is modest and well defined: **map each signal to a NORAD
 catalogue number**, with a stated confidence. Names, missions and what the frames mean are out of reach unless the operator publishes them.
 
-This page is a snapshot (10 Dec 2026) from two home stations, A and B, each with an Airspy R2 (A with a rotor and a beam, B behind a spyserver). The live status is kept outside this repository.
+This page is a snapshot (12 Dec 2026) from two home stations, A and B, each with an Airspy R2 and an antenna rotor (A shares its radio and rotor with
+[groundtrack](https://github.com/N6RFM/groundtrack); B is behind a spyserver). Commands use made-up station values (40.0 N, 90.0 W, 200 m): put in your own.
+The live status is kept outside this repository.
+
+```mermaid
+flowchart LR
+    A[1 Collect: blind scan, log every burst] --> B[2 Read the frames: first byte, boot time]
+    B --> C[3 Doppler-fit against the catalogue]
+    C --> D{margin big and<br/>repeated on other passes?}
+    D -- yes --> E[confirmed]
+    D -- no --> F[4 Chase one object: predict its passes,<br/>point the antenna, fit each pass alone]
+    F --> C
+    E --> G[5 Say what is confirmed, probable, open]
+```
 
 ## 1. Collect without knowing where to look
 
 The scanner ran over 435 to 437 MHz and logged every LoRa detection, CRC good or bad, with the IQ snippet (`--save-iq`). Nothing was
-tuned to a known channel. In a few days that gave the signals below: SF8 / 62.5 kHz LoRa on about a dozen channels (435.05, 435.14, 435.41,
+tuned to a known channel. In a few days that gave SF8 / 62.5 kHz LoRa on about a dozen channels (435.05, 435.14, 435.41,
 436.35, 436.55, 436.89, 436.99, 437.57, 437.88 MHz and others).
 
 ## 2. Read what the frames say
@@ -24,26 +37,30 @@ Two frame families turned up, and each says something different:
   only once a fit agrees; frames with a bad CRC are never named from their first byte (one flipped bit turns `3e` into `3f`).
 - **68-byte beacons** carry the satellite's own clock, a frame number and its uptime. They carry **no satellite number**, but receive time minus
   uptime is the **boot time**, which stays fixed for one spacecraft until it reboots (`tools/boots.py`). Receive time minus *total* uptime is the
-  **power-on time**, which names the launch: every 2026-257 beacon powers on within minutes of 14 Nov 02:15 UTC, other launches on other dates.
-  Most beacons reboot a whole number of weeks apart, so boots can be joined across weeks.
+  **power-on time**, which names the launch: every 2026-257 beacon powers on within minutes of 14 Nov 02:15 UTC, other launches on other dates
+  (give the dates in `launches.json`, see `launches.example.json`).
 
-`tools/clockcheck.py` confirms a decode is real: the frame's own clock tracks the receive time, whereas noise gives random values.
+The 2026-257 beacons reboot in **two weekly batches**: one on **Saturday at about 02:15 UTC** and one on **Friday at about 23:39 UTC**, 2 h 36 min apart. Both repeated
+over two weeks, so a boot time can be joined to the next week's, which is how a beacon is followed across reboots. The clock in a beacon is sometimes right and
+sometimes three hours behind UTC or not set at all; that does not matter for the boot time. `tools/clockcheck.py` confirms a decode is real: the frame's own clock tracks the
+receive time, whereas noise gives random values.
 
 ## 3. Doppler-fit each signal against the catalogue
 
 Download elements for 2026-257 (OMM JSON, since the ids are above 99999) and run Identify. For a pass it fits the observed frequency against the predicted
 curve of every object that was above the horizon, and ranks them by residual rms. **The margin matters more than the winner.**
 
-| object | NORAD | signal | fit (best vs runner-up) |
-|---|---|---|---|
-| 2026-257D | 101391 | first byte `4d`, 436.350 MHz | 4.6 Hz vs 121 Hz on the best of 4 passes |
-| 2026-257E | 101392 | first byte `4c`, 435.140 MHz | 3 Hz vs 123 Hz |
-| 2026-257F | 101393 | beacon, 436.8933 MHz | 40 vs 1877, 1.4 vs 40, 24 vs 172 Hz on three days |
-| 2026-257H | 101395 | first byte `4a`, 435.415 MHz | 1.3 Hz vs 253 Hz (G) |
-| 2026-257J | 101396 | first byte `4b`, 435.050 MHz | 2.8 Hz vs 11.6 Hz, margin only about 4x |
+| object | NORAD | signal (SF8, 62.5 kHz) | channel, MHz | fit (best vs runner-up) |
+|---|---|---|---|---|
+| 2026-257D | 101391 | first byte `4d` | 436.350 | 4.6 Hz vs 121 Hz on the best of 4 passes |
+| 2026-257E | 101392 | first byte `4c` | 435.143 | 3 Hz vs 123 Hz |
+| 2026-257F | 101393 | beacon (68 bytes) | 436.89 | 40 vs 1877, 1.4 vs 40, 24 vs 172 Hz on three days |
+| 2026-257H | 101395 | first byte `4a` | 435.417 | 1.3 Hz vs 253 Hz (G) |
+| 2026-257J | 101396 | first byte `4b` | 435.053 | 96 Hz vs 155 Hz (a Starlink): **probable**, see section 4 |
 
-Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long passes at station B (several frames at
-20 to 70 degrees) separated D, H and J that station A's short passes could not. What helped:
+The channel is the middle of the frequencies received; the Doppler shift moves it by about 7 kHz either way during a pass, so a receiver set to the channel with a bandwidth
+of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long passes at station B (several frames at
+20 to 70 degrees) separated objects that station A's short passes could not. What helped:
 
 - **Many detections in one high pass** (a fit of a few Hz separates objects minutes apart; `fit_group.py` ranks any chosen window of frames).
 - **Rule-outs.** `tools/single.py` shows which objects a lone frame cannot be.
@@ -51,19 +68,79 @@ Objects released into one orbit are hard to separate. Short passes with few dete
 - **Honesty about failures.** Combining three days of passes with one shared carrier constant did not fit anything: the transmitter's
   carrier moves by kHz from day to day. That is a reason not to pool, not evidence against an identification.
 
-## 4. State the confidence, and what is still open
+### When two signals arrive together
+
+Some channels carry frames at the same moments. "Together" does not mean "one satellite": what tells them apart is where each Doppler curve sits **in time**. Curves in the same place belong to the same object (or two objects almost on top of each other); curves shifted by minutes are separate satellites. Three cases from 12 Dec:
+
+![Three ways two transmitters can be heard at the same time](img/transmitter-pairs.svg)
+
+| signals | what the fits say | reading |
+|---|---|---|
+| first bytes `4d` (436.35) and `4c` (435.14) | D and E fit different objects, and E's curve is about 2 minutes ahead of D's; both send once a minute within a second of each other, with the counter byte in lockstep | two satellites, clocks in step |
+| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (probable) |
+| first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` is a 2025-313 neighbour but its fit is a lead only | two satellites of one launch, about 24 s apart |
+
+The `41` result also corrects an earlier guess: its frames share the 436.55 MHz channel with the 2026-257 beacons, but they belong to a 2025-313 object. Cut each channel to the one pass first, because `fit_group.py --utc` matches the time of day on **every** day in the log, and then fit each side on its own:
+
+```
+python3 tools/slice.py detections.jsonl --mhz 436.538 436.562 --from 2026-12-12T16:47 --to 2026-12-12T16:56 > pass.jsonl
+python3 fit_group.py --detections pass.jsonl --elements active.json --lat 40.0 --lon -90.0 --alt 200 --mhz 436.538 436.562 --utc 16:47:00 16:57:00
+```
+
+If the same object comes first on both channels with a clear margin, it is one satellite.
+
+## 4. Chasing one object: 2026-257J
+
+J's fit was the thinnest, so it got a closer look. This is the loop to use for any object you cannot yet name.
+
+**Why one good fit is not enough.** On 12 Dec station B logged a burst of six CRC-ok `4b` frames over five minutes. Identify ranked J first of 16,963 catalogue objects, at 96 Hz.
+The runner-up was a Starlink at 155 Hz, with four more Starlinks at up to 320 Hz. Starlink does not transmit at 435 MHz: those are chance fits, because a short, nearly straight
+stretch of Doppler curve matches many objects in a dense shell. Compared only with J's own launch mates the margin looks large (829 Hz for H), but that is the wrong comparison.
+A second burst, of four frames earlier the same day, was "won" by an object that the fit itself showed below the horizon for part of the burst (elevation -79 to 38 degrees): impossible, so a fit alone is a lead and not a name.
+
+![The Doppler curve of the 12 Dec 05:46 burst](img/j-burst-doppler.svg)
+
+**What would settle it:** the same object first on a *separate* pass, ideally on another day. Chance fits change from pass to pass; a real match repeats.
+`tools/passfit.py` does that check: it splits the frames of one first byte into passes and fits each pass alone.
+
+```
+python3 tools/passfit.py --byte 4b --elements active.json --lat 40.0 --lon -90.0 --alt 200        # fit every pass with 4 or more frames
+python3 tools/passfit.py --byte 4b --list                                                          # just list the passes
+```
+
+**Only one burst of J had five or more frames, so it has to be heard again.** Here is when station B heard `4b` over eight days:
+
+![When station B heard 2026-257J](img/j-when-heard.svg)
+
+J is heard on most days, in two time windows that are its two groups of daily passes, but never more than a few frames at a time and unpredictably. So the rest is patience, made efficient:
+
+1. **Predict J's passes** for each station (the elements must be a day or two old):
+   ```
+   python3 passes.py --elements active.json --lat 40.0 --lon -90.0 --alt 200 --norad 101396 --hours 72 --min-el 20
+   ```
+2. **Put J on the Investigations page** (type `101396` and press Add, or from a shell: `curl -s -X POST localhost:8080/api/investigate/add -H 'Content-Type: application/json' -d '{"id":"101396","f_mhz":435.053}'`).
+   Its passes are then planned: the scanner owns them unless one overlaps a groundtrack pass, and the page lists each overlap.
+3. **Tick "Point the antenna rotor"** (or start with `--rotor`) so the antenna follows J instead of sitting at its park position. Remove the other objects from the list for the chase, so that
+   no other pass takes the rotor.
+4. **Check that the plan really ran.** `grep "rotor:" scan.err | grep 257J` shows "pointed at the rise of 2026-257J", then "tracking 2026-257J", before and during each pass. A pass without those lines was not followed.
+5. **After each pass** run `tools/passfit.py` again. Closing J needs one more burst of five or more frames with J first. If a few high passes in J's busy window give nothing, say so: **probable**, with the frame list as the evidence.
+
+A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` frame at all. A tracked pass is not a guaranteed pass: the object has to transmit.
+
+## 5. State the confidence, and what is still open
 
 | status | objects | basis |
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
-| Confirmed, thin margin | J | about 4x on one channel; one more pass would harden it |
+| Probable | J | best of 16,963 on one burst (96 Hz vs 155 Hz, a chance Starlink); needs a second burst |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is probably AG too |
 | Weak | G | only an outside station's fit at 436.99 MHz; a possible lead at 437.57 MHz not yet fitted |
 | Unknown | A, B, C, K, L, N, P | no signal found yet |
 
-What would settle the rest: new first bytes or beacon channels, more strong passes, and watching for reboots (the 2026-257 batch reboots about 02:15 UTC on a
-weekly cycle, so the weekly join can be tested). One more lesson: an earlier guess (first byte `41` as a different launch's object) was **withdrawn** when its
-frames turned out to share a channel with a 2026-257 beacon. Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
+What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches above (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
+when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it now looks like 2025-313AG, see section 3).
+Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
 
-## 5. What to do with the result
+## 6. What to do with the result
 
 Frames of a positively identified satellite can be uploaded to the SatNOGS DB (`docs/satnogs.md`); provisional names from `known-sats.json` are never uploaded.

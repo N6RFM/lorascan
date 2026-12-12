@@ -16,6 +16,13 @@
 | `classify.py` | frame decoders for a few known families, channel hints, report/CSV builders |
 | `passes.py` | rise/peak/set times, with azimuth and elevation, of catalog objects (by name or `--norad`) for your location |
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
+| `fit_group.py` | fit one group of frames (a frequency range and a time window) against every object in an elements file; `tools/passfit.py` runs it once per pass |
+| `tools/passfit.py` | fit every pass of one first byte on its own: is the same object first on separate passes? (`--list` only lists the passes) |
+| `investigate.py` | the Investigations page's logic: the list of targets, groundtrack passes, conflicts, and the radio and rotor controller |
+| `summary.py` | the plain-language summary at the top of the report: the 130-byte family, CSTP beacons by boot time, launch labels from `launches.json` |
+| `review.py` | the Review page's data: what the last Identify run named, every fitted pass, the log and the SatNOGS ledger |
+| `display.py` | spectrum rows for the scanner page's waterfall |
+| `elemage.py` | how old an elements file is (median epoch), for the stale-elements warning |
 | `tools/ident.sh`, `tools/clockcheck.py` | compact identification output; decode reality check |
 | `lora_ldro.py` | decode with low data rate optimisation forced on (a private copy of softlora's decoder; used for Tianqi-style SF10/125k) |
 | `version.py` | the single version number (`scan.py --version`, web page title, report header) |

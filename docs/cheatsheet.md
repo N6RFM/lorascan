@@ -83,9 +83,22 @@ Fit one group against every object, with one launch's objects (here designators 
 .venv/bin/python fit_group.py --detections detections.jsonl --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200 \
   --mhz 436.30 436.40 --utc 14:22:00 14:26:30 --dt 30 --family 2026-257 --top 12
 ```
+Fit every pass of one first byte on its own (the same object should be first on separate passes):
+```
+.venv/bin/python tools/passfit.py --byte 4b --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200
+```
 `--utc` takes times of day only and matches every day in the log. `--dt 30` allows a time offset up to +-30 s: believe it
 only when the offset is small and the same on every pass. A few frames fit some Starlink by chance: with only 1 to 4
 detections the ranking means nothing. Several days' passes sharing one carrier constant did not work (the carrier moves).
+
+## Chase one satellite
+```
+python3 passes.py --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200 --norad 101396 --hours 72 --min-el 20   # its passes
+curl -s -X POST localhost:8080/api/investigate/add -H 'Content-Type: application/json' -d '{"id":"101396","f_mhz":435.053}'   # put it on the list
+curl -s -X POST localhost:8080/api/investigate/rotor -H 'Content-Type: application/json' -d '{"on":true}'                     # follow it with the rotor
+grep "rotor:" ~/lorascan/scan.err | grep 257J                                                                         # did the antenna follow
+```
+More on [Investigations](investigation.md#from-a-shell).
 
 ## Worked example
 The method for an unknown LoRa satellite is on [example.md](example.md).
