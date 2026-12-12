@@ -263,7 +263,11 @@ def make_handler(engine, ident):
             except (OSError, ValueError, KeyError, TypeError):
                 pass
             try:                                                   # the satellites on the Investigations page
-                inv = sorted(int(t["norad"]) for t in investigations(engine, ident)["store"].targets())
+                tg = investigations(engine, ident)["store"].targets()
+                inv = sorted(int(t["norad"]) for t in tg)
+                for t in tg:                                       # called what the Investigations page calls it, not by a channel's shared label
+                    if t.get("name"):
+                        labels[int(t["norad"])] = str(t["name"])
             except Exception:
                 inv = []
             presets = dict(investigate=inv, known=sorted(labels), identified=sorted(named))
