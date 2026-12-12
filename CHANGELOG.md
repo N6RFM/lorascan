@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-11)
+
+**Upgrading:** `known-sats.json` is no longer tracked by git. Your own list stays where it is if you copy it aside before pulling (`cp known-sats.json known-sats.keep`) and put it back if git removed it; without one, `known-sats.example.json` (placeholders) is used. Launch labels in the Identify summary now come from your own `launches.json` (copy `launches.example.json`). `tools/watch257.py` is gone.
 
 - Station details out of the repo: the cheatsheet is generic (placeholders for position, radio serial and host), tests and examples use made-up coordinates, serials and callsign, and the example page says station A and B. Your own station commands are not in the repo.
 - Satellite-specific parts out of the repo: your list of known satellites is now your own `known-sats.json` (not tracked by git; `known-sats.example.json` shows the format and is used when you have none), and the launch labels in the Identify summary come from your own `launches.json` (`launches.example.json`). `tools/watch257.py` is removed. The Investigations "Add the 2026-257 family" button is now an "Add launch" box that takes any launch designator. The tests use fixed lists in `test/`. **Before pulling this update, keep a copy of your own list: `cp known-sats.json known-sats.keep`, and put it back afterwards if git removed it.**
