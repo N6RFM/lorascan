@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: first byte `45` is 2025-313Q (first on three passes, with the per-pass table); the first byte looks like a unit number within a launch (runs 49-4d, 40-47, 3c-3f); the letter-to-NORAD table gains A, C, L, N, P and says the numbers are not strictly consecutive (P is 101414).
+
 ## 0.8.3 (2026-12-13)
 
 - Docs: the cheatsheet has a stand-alone "Stop the scanner" command.
