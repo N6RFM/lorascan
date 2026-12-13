@@ -13,6 +13,13 @@ cd ~/lorascan && git pull --no-rebase origin main && git log --oneline -1
 ```
 Your own `known-sats.json` and `launches.json` are not tracked by git; copy `known-sats.example.json` and `launches.example.json` to start them.
 
+## Stop the scanner
+Stops only the scanner (the groundtrack runners are separate programs and keep running), waits for port 8080 to free up, and says when it is done:
+```
+pkill -f "scan.py"; for i in 1 2 3 4 5 6 7 8 9 10; do ss -ltn | grep -q ":8080 " || break; sleep 1; done; pgrep -af "scan.py" | cut -c1-60 || true; ss -ltn | grep ":8080 " || echo "scanner stopped, port 8080 free"
+```
+An antenna rotor keeps its last position when the scanner stops; park it from the page first if that matters.
+
 ## Restart
 The `for` loop waits for port 8080 to free up, so the new scanner never fails with "Address already in use".
 Radio on this computer through SoapySDR (Airspy shown; add `--groundtrack DIR --groundtrack-stations NAME --rotor --park AZ EL` if you share the radio with groundtrack):
