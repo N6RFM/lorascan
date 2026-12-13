@@ -32,4 +32,16 @@ out = buf.getvalue()
 assert "4 frame(s)" in out and "skip" in out and "435.0540-435.0590" in out, out
 with redirect_stdout(io.StringIO()):
     assert passfit.main(["--byte", "99", "--detections", p, "--list"]) == 1   # nothing to do
+# a channel instead of a first byte: frames of any length, a first byte narrows it
+beacon = json.dumps(dict(t="2026-01-01T05:00:00.000Z", f_hz=437.570e6, payload_hex="00027ec03e" + "00" * 63, crc_ok=True))
+open(p, "a").write(beacon + "\n")
+ch = passfit.load_frames(p, None, (437.5, 437.6))
+assert len(ch) == 1 and ch[0][1] > 437.5, ch                                # the 68-byte beacon is taken
+assert len(passfit.load_frames(p, "4b", (435.0, 435.1))) == 7               # every length on the channel, first byte 4b
+assert len(passfit.load_frames(p, None, (435.0, 435.1))) == 7
+assert len(passfit.load_frames(p, "00", (437.5, 437.6))) == 1
+buf = io.StringIO()
+with redirect_stdout(buf):
+    assert passfit.main(["--mhz", "437.5", "437.6", "--detections", p, "--list"]) == 0
+assert "1 frame(s)" in buf.getvalue(), buf.getvalue()
 print("passfit OK")

@@ -10,6 +10,10 @@ and runs fit_group.py on each pass that has enough frames.
 
     python3 tools/passfit.py --byte 4b --elements active.json --lat 40.0 --lon -90.0 --alt 200
     python3 tools/passfit.py --byte 4b --list              # only list the passes and their frame counts (no elements needed)
+    python3 tools/passfit.py --mhz 437.55 437.60 ...       # a channel instead of a first byte: any frame length (beacons too)
+
+--mhz takes every CRC-ok frame on the channel whatever its length, so it also fits 68-byte beacons.  Use it on a channel that one
+transmitter owns; on a shared channel the passes mix several satellites and the fit means little (add --byte to narrow it to one).
 
 Only frames with a valid CRC are fitted (a bad CRC can change the first byte).  Passes with fewer than --min-frames are listed and skipped.
 """
@@ -23,8 +27,11 @@ from datetime import datetime, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def load_frames(path, byte):
-    """[(time, MHz, crc_ok)] of the 130-byte frames whose first byte is `byte` (two hex digits), sorted by time."""
+def load_frames(path, byte=None, mhz=None):
+    """[(time, MHz, crc_ok)] of the frames to fit, sorted by time.
+
+    With `byte` (two hex digits): the 130-byte frames that start with it.  With `mhz` = (low, high): the frames on that channel of any
+    length (with `byte` too, only those that also start with it)."""
     out = []
     with open(path) as f:
         for line in f:
@@ -33,7 +40,12 @@ def load_frames(path, byte):
             except ValueError:
                 continue
             p = r.get("payload_hex") or ""
-            if len(p) == 260 and p[:2].lower() == byte.lower():
+            f = r["f_hz"] / 1e6
+            if mhz is None:
+                ok = len(p) == 260 and p[:2].lower() == byte.lower()
+            else:
+                ok = mhz[0] <= f <= mhz[1] and (byte is None or p[:2].lower() == byte.lower()) and bool(p)
+            if ok:
                 out.append((datetime.strptime(r["t"], "%Y-%m-%dT%H:%M:%S.%fZ"), r["f_hz"] / 1e6, bool(r.get("crc_ok"))))
     out.sort(key=lambda x: x[0])
     return out
@@ -52,7 +64,8 @@ def split_passes(frames, gap_min=20.0):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--byte", required=True, help="first byte of the frames, two hex digits (for example 4b)")
+    ap.add_argument("--byte", help="first byte of the frames, two hex digits (for example 4b)")
+    ap.add_argument("--mhz", type=float, nargs=2, metavar=("LO", "HI"), help="a channel: every frame of any length between LO and HI MHz")
     ap.add_argument("--detections", default="detections.jsonl")
     ap.add_argument("--elements", default="active.json")
     ap.add_argument("--lat", type=float)
@@ -63,9 +76,11 @@ def main(argv=None):
     ap.add_argument("--top", type=int, default=3)
     ap.add_argument("--list", action="store_true", help="only list the passes")
     a = ap.parse_args(argv)
-    frames = load_frames(a.detections, a.byte)
+    if not a.byte and not a.mhz:
+        ap.error("give --byte (a first byte) or --mhz LO HI (a channel)")
+    frames = load_frames(a.detections, a.byte, tuple(a.mhz) if a.mhz else None)
     if not frames:
-        print("no 130-byte frames with first byte %s in %s" % (a.byte, a.detections))
+        print("no frames with %s in %s" % ("first byte %s" % a.byte if a.byte and not a.mhz else "that channel", a.detections))
         return 1
     if not a.list and (a.lat is None or a.lon is None):
         ap.error("--lat and --lon are needed to fit (or use --list)")

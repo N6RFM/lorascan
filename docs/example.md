@@ -46,7 +46,7 @@ Two frame families turned up, and each says something different:
 | launch | first bytes and objects |
 |---|---|
 | 2026-257 | `49` G, `4a` H, `4b` J, `4c` E, `4d` D |
-| 2025-313 | `40` AD, `41` AG, `43` AE, `45` Q, `46` AA, `47` V (`42` and `44` unnamed) |
+| 2025-313 | `40` AD, `41` AG, `43` AE, `42` AF, `45` Q, `46` AA, `47` V (`44` unnamed) |
 | 2025-155 | `3c` to `3f`, CSTP-4.1 to 4.4 |
 
 (The idea came from a Turkish station operator comparing his own frames.) If it holds, an unnamed first byte inside a run belongs to that launch, which narrows the Doppler search; it is a pattern in the named bytes so far, not a rule, and a fit still decides.
@@ -69,6 +69,7 @@ job is to match each radio signal to one letter. The ids mostly run in letter or
 | shorthand | full designator | NORAD id |
 |---|---|---|
 | A | 2026-257A | 101388 |
+| B | 2026-257B | 101389 |
 | C | 2026-257C | 101390 |
 | D | 2026-257D | 101391 |
 | E | 2026-257E | 101392 |
@@ -78,11 +79,12 @@ job is to match each radio signal to one letter. The ids mostly run in letter or
 | J | 2026-257J | 101396 |
 | K | 2026-257K | 101397 |
 | L | 2026-257L | 101398 |
+| M | 2026-257M | 101399 |
 | N | 2026-257N | 101400 |
 | P | 2026-257P | 101414 |
 
-B and M were not seen in a fit here. Note that P is 101414, not 101401: the numbers are not strictly consecutive. Other launches use the same scheme:
-**2025-313Q** is NORAD 67262, **2025-313AA** is 67272, **2025-313AG** is 67278, **2025-313V** is 67267. The catalogue changes as objects are tracked, so check the letter against your own element file.
+Every letter from A to N is simply one more than the one before; P is 101414, not 101401: the numbers are not strictly consecutive. Other launches use the same scheme:
+**2025-313Q** is NORAD 67262, **2025-313AF** is 67277, **2025-313AA** is 67272, **2025-313AG** is 67278, **2025-313V** is 67267. The catalogue changes as objects are tracked, so check the letter against your own element file.
 
 | object | NORAD | signal (SF8, 62.5 kHz) | channel, MHz | fit (best vs runner-up) |
 |---|---|---|---|---|
@@ -113,6 +115,19 @@ Some channels carry frames at the same moments. "Together" does not mean "one sa
 | first bytes `4d` (436.35) and `4c` (435.14) | D and E fit different objects, and E's curve is about 2 minutes ahead of D's; both send once a minute within a second of each other, with the counter byte in lockstep | two satellites, clocks in step |
 | the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed by repetition, thin margins; table below) |
 | first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` fits 2025-313Q first on three passes (table below) | two satellites of one launch, about 24 s apart |
+
+First byte `42` (436.07 MHz) was a prediction that the fit then tested: it sits inside the 2025-313 run, so a 2025-313 object should win. 2025-313AF (NORAD 67277) is first on 5 of the 6 passes that had enough frames, with the same fitted carrier (436.0752 or 436.0753 MHz) every time:
+
+| pass | frames | first | next best | margin |
+|---|---|---|---|---|
+| 7 Dec 16:55 | 4 | **AF** 45 Hz | 2026-134G 75 Hz | 1.7x |
+| 10 Dec 04:17 | 6 | **AF** 111 Hz | Starlink-3534 409 Hz | 3.7x |
+| 10 Dec 17:23 | 5 | **AF** 12 Hz | Kowsar 1.5 57 Hz | 4.8x |
+| 11 Dec 17:03 | 5 | **AF** 9 Hz | Starlink-35258 28 Hz | 3.1x |
+| 12 Dec 03:36 | 4 | Yunhai-2 01A 18 Hz | Hulianwang Digui-88 21 Hz | AF not in the top three |
+| 12 Dec 05:05 | 5 | **AF** 48 Hz | Starlink-33798 85 Hz | 1.8x |
+
+The miss is a pass with two high-elevation satellites in view and only four frames, where several objects fit about equally. The runner-up changes on every pass while AF stays first, and the 2026-257 objects fit thousands of Hz worse. Confirmed by repetition.
 
 First byte `45` was fitted pass by pass the same way (`tools/passfit.py --byte 45`, station B, UTC). 2025-313Q (NORAD 67262) is first on all three passes that had enough frames, while what follows it changes each time:
 
@@ -200,7 +215,7 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
 | Confirmed by repetition | J | first of about 16,960 on two bursts on two days; margins 2.0x and 1.4x over chance Starlink and Flock fits |
-| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`, by repetition), 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is AG too: top three on 6 of 7 passes (confirmed by repetition, thin margins) |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is AG too: top three on 6 of 7 passes (confirmed by repetition, thin margins) |
 | Weak | G | only an outside station's fit at 436.99 MHz; a possible lead at 437.57 MHz not yet fitted |
 | Unknown | A, B, C, K, L, N, P | no signal found yet |
 
