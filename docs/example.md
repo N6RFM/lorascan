@@ -57,7 +57,7 @@ curve of every object that was above the horizon, and ranks them by residual rms
 | 2026-257E | 101392 | first byte `4c` | 435.143 | 3 Hz vs 123 Hz |
 | 2026-257F | 101393 | beacon (68 bytes) | 436.89 | 40 vs 1877, 1.4 vs 40, 24 vs 172 Hz on three days |
 | 2026-257H | 101395 | first byte `4a` | 435.417 | 1.3 Hz vs 253 Hz (G) |
-| 2026-257J | 101396 | first byte `4b` | 435.053 | 96 Hz vs 155 Hz (a Starlink): **probable**, see section 4 |
+| 2026-257J | 101396 | first byte `4b` | 435.053 | first of about 16,960 on two bursts on two days (95 Hz vs 186 Hz, then 122 Hz vs 169 Hz): **confirmed by repetition, thin margins**, see section 4 |
 
 The channel is the middle of the frequencies received; the Doppler shift moves it by about 7 kHz either way during a pass, so a receiver set to the channel with a bandwidth
 of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long passes at station B (several frames at
@@ -116,6 +116,15 @@ A second burst, of four frames earlier the same day, was "won" by an object that
 ![The Doppler curve of the 12 Dec 05:46 burst](img/j-burst-doppler.svg)
 
 **What would settle it:** the same object first on a *separate* pass, ideally on another day. Chance fits change from pass to pass; a real match repeats.
+
+**It repeated.** On 13 Dec, 05:30 to 05:35 UTC, station B logged a second burst of six `4b` frames, on the pass that had been predicted for 05:28 at 55 degrees. `tools/passfit.py --byte 4b` ranked J first again:
+
+| burst (UTC) | frames | J | best other object | margin | elevation during the burst |
+|---|---|---|---|---|---|
+| 12 Dec 05:46 to 05:51 | 6 | **first, 95 Hz** | Starlink-35558, 186 Hz | 2.0x | 6 to 30 degrees |
+| 13 Dec 05:30 to 05:35 | 6 | **first, 122 Hz** | Flock 4G-6, 169 Hz | 1.4x | 13 to 55 degrees |
+
+The object behind J changed (a Starlink, then a Flock) while J stayed first, the other 2026-257 objects fit far worse (805 to 4,073 Hz), and the fitted pass peaks at the elevation the prediction gave. The margins are thin, so it is written as confirmed by repetition, not by a single fit.
 `tools/passfit.py` does that check: it splits the frames of one first byte into passes and fits each pass alone.
 
 ```
@@ -138,7 +147,7 @@ J is heard on most days, in two time windows that are its two groups of daily pa
 3. **Tick "Point the antenna rotor"** (or start with `--rotor`) so the antenna follows J instead of sitting at its park position. Remove the other objects from the list for the chase, so that
    no other pass takes the rotor.
 4. **Check that the plan really ran.** `grep "rotor:" scan.err | grep 257J` shows "pointed at the rise of 2026-257J", then "tracking 2026-257J", before and during each pass. A pass without those lines was not followed.
-5. **After each pass** run `tools/passfit.py` again. Closing J needs one more burst of five or more frames with J first. If a few high passes in J's busy window give nothing, say so: **probable**, with the frame list as the evidence.
+5. **After each pass** run `tools/passfit.py` again. Closing J needs one more burst of five or more frames with J first. If a few high passes in J's busy window give nothing, say so: **probable**, with the frame list as the evidence. (Here the night pass of 13 Dec gave the second burst.)
 
 A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` frame at all. A tracked pass is not a guaranteed pass: the object has to transmit.
 
@@ -147,7 +156,7 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 | status | objects | basis |
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
-| Probable | J | best of 16,963 on one burst (96 Hz vs 155 Hz, a chance Starlink); needs a second burst |
+| Confirmed by repetition | J | first of about 16,960 on two bursts on two days; margins 2.0x and 1.4x over chance Starlink and Flock fits |
 | Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is AG too: top three on 6 of 7 passes (confirmed by repetition, thin margins) |
 | Weak | G | only an outside station's fit at 436.99 MHz; a possible lead at 437.57 MHz not yet fitted |
 | Unknown | A, B, C, K, L, N, P | no signal found yet |

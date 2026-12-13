@@ -10,6 +10,8 @@
 
 - Docs: the worked example's first byte `41` is now 2025-313AG (a second transmitter besides its 435.41 MHz beacon), with the pass-by-pass table behind it.
 
+- Docs: 2026-257J is now confirmed by repetition (first on two bursts on two days); the worked example gains the two-burst table and its confidence rows are updated.
+
 ## 0.8.1 (2026-12-11)
 
 - Passes page: a satellite that is already on the Investigations page shows "✓ investigating" (a link to that page) instead of "+investigate"; the labels taken from known-sats.json stop at the name and no longer carry the evidence in brackets.
