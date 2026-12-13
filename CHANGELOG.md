@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.3 (2026-12-13)
 
 - Docs: the cheatsheet has a stand-alone "Stop the scanner" command.
 
