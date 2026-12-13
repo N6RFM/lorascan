@@ -51,6 +51,24 @@ receive time, whereas noise gives random values.
 Download elements for 2026-257 (OMM JSON, since the ids are above 99999) and run Identify. For a pass it fits the observed frequency against the predicted
 curve of every object that was above the horizon, and ranks them by residual rms. **The margin matters more than the winner.**
 
+**How the names work.** `2026-257` is the launch (the international designator: year 2026, 257th launch of the year). Every object released on it gets a letter, in the order the catalogue
+listed them: A, B, C, ... (the sequence skips I and O, which is why J follows H), then AA, AB and so on. So "D", "J" or "257J" in this page and in the reports is shorthand for
+**2026-257D**, **2026-257J**, and each letter is one catalogue number (NORAD id). The letter is the catalogue's and says nothing about which satellite it is physically; our
+job is to match each radio signal to one letter. For this launch the ids are consecutive, from the ones we fitted:
+
+| shorthand | full designator | NORAD id |
+|---|---|---|
+| D | 2026-257D | 101391 |
+| E | 2026-257E | 101392 |
+| F | 2026-257F | 101393 |
+| G | 2026-257G | 101394 |
+| H | 2026-257H | 101395 |
+| J | 2026-257J | 101396 |
+| K | 2026-257K | 101397 |
+
+A, B, C, L, N and P are the other objects of the same launch; their ids were not looked up here (take them from the element file you download). Other launches use the same scheme:
+**2025-313AA** is NORAD 67272, **2025-313AG** is 67278, **2025-313V** is 67267. The catalogue changes as objects are tracked, so check the letter against your own element file.
+
 | object | NORAD | signal (SF8, 62.5 kHz) | channel, MHz | fit (best vs runner-up) |
 |---|---|---|---|---|
 | 2026-257D | 101391 | first byte `4d` | 436.350 | 4.6 Hz vs 121 Hz on the best of 4 passes |
