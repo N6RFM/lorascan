@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the two unplaced 2026-257 beacons (437.57 and 437.88 MHz) are fitted with `passfit --mhz` and written up as leads (one clean pass each); M is added to the unknown list.
 - `tools/passfit.py --mhz LO HI` fits the passes of a channel instead of a first byte, so 68-byte beacons can be fitted too (`--byte` narrows it; on a channel shared by several satellites the passes mix and the fit means little). Test extended.
 - Docs: first byte `42` is 2025-313AF (first on 5 of 6 passes, with the per-pass table), so the 2025-313 run now has one unnamed byte (`44`); the letter table gains B 101389 and M 101399, and AF is 67277.
 - Docs: first byte `45` is 2025-313Q (first on three passes, with the per-pass table); the first byte looks like a unit number within a launch (runs 49-4d, 40-47, 3c-3f); the letter-to-NORAD table gains A, C, L, N, P and says the numbers are not strictly consecutive (P is 101414).
