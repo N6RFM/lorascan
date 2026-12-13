@@ -93,6 +93,7 @@ Fit one group against every object, with one launch's objects (here designators 
 Fit every pass of one first byte on its own (the same object should be first on separate passes):
 ```
 .venv/bin/python tools/passfit.py --byte 4b --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200
+.venv/bin/python tools/passfit.py --mhz 437.55 437.60 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # a channel, beacons too
 ```
 `--utc` takes times of day only and matches every day in the log. `--dt 30` allows a time offset up to +-30 s: believe it
 only when the offset is small and the same on every pass. A few frames fit some Starlink by chance: with only 1 to 4
