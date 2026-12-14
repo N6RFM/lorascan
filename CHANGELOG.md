@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.5 (2026-12-14)
 
 - Docs: first byte `41` (2025-313AG) is confirmed at two stations: station A adds three passes (first on two, 3.3x ahead each); it cannot add to D or H (too few frames). The 436.55 beacons fitted with `--len 68` give J first on one of three passes, a thin lead.
 - `tools/passfit.py --len BYTES` keeps only frames of one length, so the 68-byte beacons and the 130-byte frames that share a channel (436.55 carries both) can be fitted separately. Test extended.
