@@ -75,6 +75,8 @@ version 0.5.3 when this was written) by **LibreCube and Hamza Hassan**, MIT lice
 packets but cannot decode them. `lora_tx.py` (the synthetic transmitter used by the simulator and tests) is adapted
 from softlora's test helpers.
 
+**Other people's data.** The identification work in [docs/example.md](docs/example.md) uses fits and first-byte tables from **PE2BZ (Ben)**, who identified several of the 2026-257 objects independently from his own TinyGS logs, and the first-byte unit-number idea and frame comparisons of **TA8WTF**. Their results are weighed the same as ours.
+
 **What lorascan adds:** the blind wideband detector, the sweep and retune engine, the spyserver / native Airspy /
 SoapySDR sources, the web UI, logging, the same-slope alias retry, the frame decoders in `classify.py`, and the offline
 Doppler identification (`identify.py`, using skyfield and sgp4). Orbital elements come from CelesTrak or similar and
