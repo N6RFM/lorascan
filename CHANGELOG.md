@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: credit and weight for other stations' data. PE2BZ's fits (D, E, H, J, the weak G, and 161 packets of first byte `3c`) and TA8WTF's first bytes and unit-number idea now appear by callsign in the worked example (new "Other stations' data" section and status rows) and in the README credits. J is "confirmed at two stations"; 2025-155V (`3c`) is "likely, two stations agree".
+
 ## 0.8.5 (2026-12-14)
 
 - Docs: first byte `41` (2025-313AG) is confirmed at two stations: station A adds three passes (first on two, 3.3x ahead each); it cannot add to D or H (too few frames). The 436.55 beacons fitted with `--len 68` give J first on one of three passes, a thin lead.
