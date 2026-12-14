@@ -114,7 +114,7 @@ Some channels carry frames at the same moments. "Together" does not mean "one sa
 | signals | what the fits say | reading |
 |---|---|---|
 | first bytes `4d` (436.35) and `4c` (435.14) | D and E fit different objects, and E's curve is about 2 minutes ahead of D's; both send once a minute within a second of each other, with the counter byte in lockstep | two satellites, clocks in step |
-| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed by repetition, thin margins; table below) |
+| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed at both stations, thin margins; tables below) |
 | first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` fits 2025-313Q first on three passes (table below) | two satellites of one launch, about 24 s apart |
 
 First byte `3b` (435.95 MHz) was fitted pass by pass too. 2024-199K (NORAD 61744, listed by TinyGS as CSTP-2.11) is first on all three passes that had enough frames, at 26 Hz (next 45 Hz), 11 Hz (next 340 Hz) and 489 Hz (next 1,233 Hz), with the fitted carrier at 435.9494, 435.9494 and 435.9489 MHz. The objects behind it are different each time (a Flock, then Starlinks). Confirmed by repetition.
@@ -156,7 +156,19 @@ One fit is a lead, so the `41` frames were fitted pass by pass (`tools/passfit.p
 | 12 Dec 05:16 | 6 | **AG** 102 Hz | first (Starlink-36131 131 Hz) |
 | 12 Dec 16:47 | 9 | **AG** 105 Hz | first (281 Hz for the next) |
 
-Chance winners wander; AG keeps coming back, on six separate passes over five days. That is why it counts as confirmed, with thin margins and one clear miss.
+Chance winners wander; AG keeps coming back, on six separate passes over five days.
+
+Station A (Bristol) fitted the same frames as a second, independent look (UTC):
+
+| pass | frames | first | 2025-313AG |
+|---|---|---|---|
+| 10 Dec 15:56 | 4 | **AG** 25 Hz | first (Starlink-5074 83 Hz) |
+| 11 Dec 02:34 | 4 | **AG** 36 Hz | first (Flock 4H-21 117 Hz) |
+| 12 Dec 15:12 | 5 | Flock 4H-34 195 Hz | not in top 2 (loose fit) |
+
+AG is first on 2 of 3 passes there, 3.3x ahead each time, with the fitted carrier at 436.5496 to 436.5499 MHz. Over both stations it is first on 5 of 10 passes. That is why it counts as confirmed at two stations, with thin margins and a few clear misses.
+
+Station A cannot add the same check for D (`4d`) or H (`4a`): its passes carry only 3 or 4 frames, and D's launch-mates B and C fit within 100 to 330 Hz of it, so four frames cannot tell them apart. Those two stay confirmed from station B alone.
 
 The `41` result also corrects an earlier guess: its frames share the 436.55 MHz channel with the 2026-257 beacons, but they belong to a 2025-313 object. Cut each channel to the one pass first, because `fit_group.py --utc` matches the time of day on **every** day in the log, and then fit each side on its own:
 
@@ -220,9 +232,9 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
 | Confirmed by repetition | J | first of about 16,960 on two bursts on two days; margins 2.0x and 1.4x over chance Starlink and Flock fits |
-| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41), 2024-199K (first byte `3b`, by repetition) | Doppler margin of 5x and 16x; first byte `41` is AG too: top three on 6 of 7 passes (confirmed by repetition, thin margins) |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41), 2024-199K (first byte `3b`, by repetition) | Doppler margin of 5x and 16x; first byte `41` is AG too: first on 5 of 10 passes over two stations (confirmed at both, thin margins) |
 | Weak | G | only an outside station's fit at 436.99 MHz; 4 frames heard on 4 and 5 Dec, then silent on two tracked high passes (78 and 79 degrees, one at each station, 13 and 14 Dec) with the rotor on target and the receiver hearing H on the same pass |
-| Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D); first byte `38` (Polytech Universe-4) | one clean pass each, see below |
+| Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D); first byte `38` (Polytech Universe-4) | one clean pass each, see below; the 436.55 beacons (68 bytes) fit J on one of three passes (2.8x), a thin lead |
 | Unknown | A, B, C, K, L, M, N, P | no signal found yet |
 
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:

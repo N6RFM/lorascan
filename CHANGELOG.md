@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: first byte `41` (2025-313AG) is confirmed at two stations: station A adds three passes (first on two, 3.3x ahead each); it cannot add to D or H (too few frames). The 436.55 beacons fitted with `--len 68` give J first on one of three passes, a thin lead.
 - `tools/passfit.py --len BYTES` keeps only frames of one length, so the 68-byte beacons and the 130-byte frames that share a channel (436.55 carries both) can be fitted separately. Test extended.
 - Docs: first byte `3b` is 2024-199K (first on three passes, 11 Hz vs 340 Hz at best); `38` is a lead for Polytech Universe-4; the first-byte runs table gains 2024-199 and says a run's edge can mislead (`3b` was first guessed to belong to 2025-155).
 
