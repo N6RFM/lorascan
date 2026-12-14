@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.4 (2026-12-14)
 
+- Docs: 2026-257G stays weak: tracked on two high passes (one at each station) it gave nothing, while H was heard on the same pass.
 - Docs: the two unplaced 2026-257 beacons (437.57 and 437.88 MHz) are fitted with `passfit --mhz` and written up as leads (one clean pass each); M is added to the unknown list.
 - `tools/passfit.py --mhz LO HI` fits the passes of a channel instead of a first byte, so 68-byte beacons can be fitted too (`--byte` narrows it; on a channel shared by several satellites the passes mix and the fit means little). Test extended.
 - Docs: first byte `42` is 2025-313AF (first on 5 of 6 passes, with the per-pass table), so the 2025-313 run now has one unnamed byte (`44`); the letter table gains B 101389 and M 101399, and AF is 67277.

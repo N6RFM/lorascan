@@ -216,7 +216,7 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations |
 | Confirmed by repetition | J | first of about 16,960 on two bursts on two days; margins 2.0x and 1.4x over chance Starlink and Flock fits |
 | Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41) | Doppler margin of 5x and 16x; first byte `41` is AG too: top three on 6 of 7 passes (confirmed by repetition, thin margins) |
-| Weak | G | only an outside station's fit at 436.99 MHz |
+| Weak | G | only an outside station's fit at 436.99 MHz; 4 frames heard on 4 and 5 Dec, then silent on two tracked high passes (78 and 79 degrees, one at each station, 13 and 14 Dec) with the rotor on target and the receiver hearing H on the same pass |
 | Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D) | one clean pass each, see below |
 | Unknown | A, B, C, K, L, M, N, P | no signal found yet |
 
@@ -228,7 +228,7 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 | 437.88 | 4 Dec 05:15 to 05:19 | 5 | 2026-257D 68 Hz | 2026-257B 324 Hz, C 333 Hz (4.8x) | probably D, which would make it a second transmitter of D |
 | 437.88 | 4 Dec 15:55 to 16:10 | 5 | no fit (every object over 1,200 Hz) | | unusable: 15 minutes of frames from a channel shared with another satellite |
 
-Both are on channels that went quiet after 5 Dec, so there is no second pass to repeat the fit on yet.
+Both are on channels that went quiet after 5 Dec, so there is no second pass to repeat the fit on yet. G's own channel went quiet the same way. Several 2026-257 signals have not been heard since 5 Dec; whether they only transmit for a while after a reboot, or have stopped, is a guess that the log cannot settle.
 
 What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches above (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
 when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it is now 2025-313AG, see section 3).
