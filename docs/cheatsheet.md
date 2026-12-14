@@ -94,6 +94,7 @@ Fit every pass of one first byte on its own (the same object should be first on 
 ```
 .venv/bin/python tools/passfit.py --byte 4b --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200
 .venv/bin/python tools/passfit.py --mhz 437.55 437.60 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # a channel, beacons too
+.venv/bin/python tools/passfit.py --mhz 436.54 436.57 --len 68 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # only the 68-byte beacons on a shared channel
 ```
 `--utc` takes times of day only and matches every day in the log. `--dt 30` allows a time offset up to +-30 s: believe it
 only when the offset is small and the same on every pass. A few frames fit some Starlink by chance: with only 1 to 4
