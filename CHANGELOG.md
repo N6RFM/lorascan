@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/passfit.py --len BYTES` keeps only frames of one length, so the 68-byte beacons and the 130-byte frames that share a channel (436.55 carries both) can be fitted separately. Test extended.
 - Docs: first byte `3b` is 2024-199K (first on three passes, 11 Hz vs 340 Hz at best); `38` is a lead for Polytech Universe-4; the first-byte runs table gains 2024-199 and says a run's edge can mislead (`3b` was first guessed to belong to 2025-155).
 
 ## 0.8.4 (2026-12-14)

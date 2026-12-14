@@ -44,4 +44,11 @@ buf = io.StringIO()
 with redirect_stdout(buf):
     assert passfit.main(["--mhz", "437.5", "437.6", "--detections", p, "--list"]) == 0
 assert "1 frame(s)" in buf.getvalue(), buf.getvalue()
+# --len separates the two kinds of frame on one channel
+open(p, "a").write(row("2026-01-01T05:01:00.000Z", 437.571, "4b") + "\n")       # a 130-byte frame on the beacon channel
+assert len(passfit.load_frames(p, None, (437.5, 437.6))) == 2
+assert len(passfit.load_frames(p, None, (437.5, 437.6), 68)) == 1
+assert len(passfit.load_frames(p, None, (437.5, 437.6), 130)) == 1
+assert len(passfit.load_frames(p, "4b", None, 130)) == 7
+assert len(passfit.load_frames(p, "4b", None, 68)) == 0
 print("passfit OK")
