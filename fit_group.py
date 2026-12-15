@@ -31,6 +31,8 @@ def main(argv=None):
     ap.add_argument("--min-frames", type=int, default=3, help="2 allows a two-frame fit (weak: one frequency constant is free)")
     ap.add_argument("--family", default="2026-257", help="OBJECT_ID prefix to rank separately")
     ap.add_argument("--top", type=int, default=8)
+    ap.add_argument("--min-el", type=float, default=None, metavar="DEG",
+                    help="leave out objects that were lower than DEG degrees above the horizon at any frame (0: visible only; they cannot have been heard). Default: keep all")
     ap.add_argument("--dt", type=float, default=0.0, help="also try a time offset of up to +-DT seconds (old elements put a satellite along-track)")
     a = ap.parse_args(argv)
 
@@ -62,15 +64,19 @@ def main(argv=None):
     tt = ts.from_datetimes([d["_t"] for d in g])
     f = np.array([d["f_hz"] for d in g], dtype=float)
     out = []
+    hidden = 0
     for n, sat in els.items():
         try:
             r = identify.fit_candidate(sat, obs, ts, tt, f)
         except Exception:                                        # noqa: BLE001
             continue
+        if a.min_el is not None and r["min_el"] < a.min_el:
+            hidden += 1
+            continue
         r.update(norad=n, name=getattr(sat, "name", "") or str(n), oid=str(raw.get(n, {}).get("OBJECT_ID", "")))
         out.append(r)
     out.sort(key=lambda r: r["rms"])
-    print("best %d of %d objects:" % (a.top, len(out)))
+    print("best %d of %d objects:" % (a.top, len(out)) + ("  (%d below %g deg at some frame left out)" % (hidden, a.min_el) if a.min_el is not None else ""))
     for i, r in enumerate(out[:a.top]):
         print("%3d %-22s %6d  rms %6.0f Hz  carrier %.4f MHz  el %3.0f-%3.0f" % (
             i + 1, r["name"][:22], r["norad"], r["rms"], r["A"] / 1e6, r["min_el"], r["max_el"]))

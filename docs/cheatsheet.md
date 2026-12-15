@@ -98,6 +98,8 @@ Fit every pass of one first byte on its own (the same object should be first on 
 ```
 Each pass with the elements nearest in time (the Update elements button keeps dated copies in `elements-archive/`; add others with `tools/epochs.py add FILE --when 2026-12-11T21:05:00Z`): add `--elements-dir elements-archive` to `passfit.py` or `assign.py`.
 
+`--min-el 0` on `fit_group.py`, `passfit.py` and `assign.py` leaves out objects that were below the horizon at some frame (they cannot be the transmitter). Use it when several passes or days are fitted together.
+
 Satellites of one launch that fit alike (several first bytes, each its own satellite): fit them together, one object to one byte:
 ```
 .venv/bin/python tools/assign.py --bytes 3c 3d 3e 3f --norad 64895 64883 64882 64884 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200
