@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New `data/pe2bz/`: PE2BZ's per-pass fit of first byte `49` (G), 18 passes, as a CSV with a README on its source, kept so the status of 2026-257G can be checked against the evidence; `test/test_pe2bz_data.py` checks that the transcription agrees with his totals. His other tables are to follow.
 - Docs: the worked example is split into seven pages under an index (`docs/example.md`): collecting and reading frames, Doppler-fitting, case files, chasing one object, results, neighbours (joint assignment, nearest elements) and other stations' data. Nothing removed; cross references and the link from the Investigations page updated.
 - Nearest-epoch fitting: the Update elements button keeps a dated, gzipped copy of every merged set in `elements-archive/` (newest 60); new `tools/epochs.py` (`add`, `list`) archives a set by hand; `--elements-dir elements-archive` on `tools/passfit.py` and `tools/assign.py` fits each pass with the set nearest in time and prints which. `test/test_epochs.py`.
 - Docs: KeepTrack's names (via PE2BZ) in the Names table: 2026-257D is Germes 4 (KAIS); E to J are "CSTP x.01" to "x.05" in letter order, marked as unchecked placeholders.
