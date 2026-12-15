@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the worked example is split into seven pages under an index (`docs/example.md`): collecting and reading frames, Doppler-fitting, case files, chasing one object, results, neighbours (joint assignment, nearest elements) and other stations' data. Nothing removed; cross references and the link from the Investigations page updated.
 - Nearest-epoch fitting: the Update elements button keeps a dated, gzipped copy of every merged set in `elements-archive/` (newest 60); new `tools/epochs.py` (`add`, `list`) archives a set by hand; `--elements-dir elements-archive` on `tools/passfit.py` and `tools/assign.py` fits each pass with the set nearest in time and prints which. `test/test_epochs.py`.
 - Docs: KeepTrack's names (via PE2BZ) in the Names table: 2026-257D is Germes 4 (KAIS); E to J are "CSTP x.01" to "x.05" in letter order, marked as unchecked placeholders.
 - Docs: PE2BZ's refit of `49` (G): first on 14 of 18 passes, all six Airspy passes at 11 to 59 Hz against 43 to 492 Hz for H, so 2026-257G moves from weak to likely, and `3d` (CSTP-4.2) from confirmed to likely, as he asked. He heard G on every day of the week, so G does not transmit only after a reboot. KeepTrack's names for 2026-257 are noted.

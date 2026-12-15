@@ -1,0 +1,32 @@
+# Neighbours that fit alike
+
+[← worked example](example.md) · [lorascan README](../README.md)
+
+Two methods for satellites of one launch that fit alike: fit all their first bytes together, one object to one byte, and fit each pass with the elements nearest in time.
+
+## The joint assignment
+
+Satellites of one launch fly within a few hundred Hz of each other, so fitting one first byte at a time often cannot tell them apart. The four 2025-155 bytes show it. On 15 Dec 10:21 UTC (a pass of 86 degrees, 9 to 10 frames per byte) the single-byte fits put 2025-155G first for `3c`, H for `3d`, G for `3e` and V for `3f`: G twice, because each byte was fitted alone.
+
+But the first bytes are different satellites, so each object can match only one byte. `tools/assign.py` fits all the bytes of a pass, then adds up the rms of every one-to-one assignment and prints the lowest totals:
+
+```
+python3 tools/assign.py --bytes 3c 3d 3e 3f --norad 64895 64883 64882 64884 --elements active.json --lat 40.0 --lon -90.0 --alt 200
+```
+
+The bytes and the objects are in the same order, so the first object is the one expected for the first byte. Station B, rms in Hz, lower is better:
+
+| pass | best assignment | total | expected assignment (`3c` V, `3d` H, `3e` G, `3f` J) |
+|---|---|---|---|
+| 14 Dec 21:21 UTC (37 degrees) | the expected one | 565 | first, next best 691 |
+| 15 Dec 10:21 UTC (86 degrees) | `3c` J and `3f` V swapped | 422 | second, 425 (V and J cannot be told apart) |
+| both added | the expected one | 990 | first, next best 1,231 |
+
+`3d` is H and `3e` is G on both passes. `3c` is V and `3f` is J on the first, and tied on the second; the sum favors them. Elements matter: use the set nearest the pass (see "Use the elements nearest in time" below).
+
+## Use the elements nearest in time
+
+At about 500 km, drag makes old elements useless for telling apart four satellites of one launch. PE2BZ first got CSTP-4.3 and 4.4 for `3d` with one 13 Dec element set applied to passes back to November; with the element set nearest each pass, CSTP-4.2 comes first on every pass whose elements are under a day old. With one elements file for all passes, `passfit.py` can only separate close neighbours on recent passes. So the Update elements button now keeps a dated copy of every merged set (`elements-archive/`, the newest 60), `python3 tools/epochs.py add FILE --when 2026-12-11T21:05:00Z` adds one by hand (a CelesTrak download too), and `--elements-dir elements-archive` on `tools/passfit.py` and `tools/assign.py` fits each pass with the set nearest in time, before or after it, and prints which one. Sets from before the archive started are not there, so earlier passes keep the single file; add what you have kept.
+
+---
+← previous: [Confidence, names and what is still open](example-results.md) · next: [Other stations' data](example-other-stations.md) →
