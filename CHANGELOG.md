@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the Names table says what "First byte only" means.
 - Docs: byte 12 of the status frames is not a unit number. PE2BZ's `01`/`02` for `3c`/`3d` is real, but `3d`, `3e` and `3f` all read `02 51 33` in the Texas log, and D, E, H share `0e 51 35` and J, G share `10 47 39`; the paragraph now says so, and the `3d` status row no longer cites byte 12.
 - Docs: first byte `38` is Polytech Universe-4 (2024-199N, NORAD 61747): confirmed on the Doppler fit plus the published 435.250 MHz LoRa 62.5 kHz transmitter (SatNOGS), the TinyGS listing and the unit-number run. Was "lead only".
 - AUTHORS.md: Ben (PE2BZ) and TA8WTF are listed as contributors.
