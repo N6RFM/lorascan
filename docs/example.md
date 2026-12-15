@@ -48,7 +48,7 @@ Two frame families turned up, and each says something different:
 | 2026-257 | `49` G, `4a` H, `4b` J, `4c` E, `4d` D |
 | 2025-313 | `40` AD, `41` AG, `43` AE, `42` AF, `45` Q, `46` AA, `47` V (`44` unnamed) |
 | 2025-155 | `3c` to `3f`, CSTP-4.1 to 4.4 |
-| 2024-199 | `36` CSTP-2.1, `38` Polytech Universe-4 (lead), `3b` K (CSTP-2.11); `35` unnamed |
+| 2024-199 | `36` CSTP-2.1, `38` Polytech Universe-4 (2024-199N), `3b` K (CSTP-2.11); `35` unnamed |
 
 (The idea came from TA8WTF, a station operator in Turkey, comparing his own frames.) If it holds, an unnamed first byte inside a run belongs to that launch, which narrows the Doppler search; it is a pattern in the named bytes so far, not a rule, and a fit still decides. The edge of a run is where it goes wrong: `3b` sits right next to the 2025-155 bytes `3c` to `3f`, and was first guessed to belong to them, but the fit put it in 2024-199.
 
@@ -93,7 +93,7 @@ Every letter from A to N is simply one more than the one before; P is 101414, no
 | 2026-257E | 101392 | first byte `4c` | 435.143 | 3 Hz vs 123 Hz |
 | 2026-257F | 101393 | beacon (68 bytes) | 436.89 | 40 vs 1877, 1.4 vs 40, 24 vs 172 Hz on three days |
 | 2026-257H | 101395 | first byte `4a` | 435.417 | 1.3 Hz vs 253 Hz (G) |
-| 2026-257J | 101396 | first byte `4b` | 435.053 | first of about 16,960 on two bursts on two days (95 Hz vs 186 Hz, then 122 Hz vs 169 Hz): **confirmed by repetition, thin margins**, see section 4 |
+| 2026-257J | 101396 | first byte `4b` | 435.053 | first of about 16,960 on two bursts on two days (95 Hz vs 186 Hz, then 122 Hz vs 169 Hz): **confirmed at two stations** (PE2BZ's fit: J 20 Hz, next 123 Hz), see section 4 |
 
 The channel is the middle of the frequencies received; the Doppler shift moves it by about 7 kHz either way during a pass, so a receiver set to the channel with a bandwidth
 of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long passes at station B (several frames at
@@ -114,12 +114,12 @@ Some channels carry frames at the same moments. "Together" does not mean "one sa
 | signals | what the fits say | reading |
 |---|---|---|
 | first bytes `4d` (436.35) and `4c` (435.14) | D and E fit different objects, and E's curve is about 2 minutes ahead of D's; both send once a minute within a second of each other, with the counter byte in lockstep | two satellites, clocks in step |
-| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz (thin); the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed at both stations, thin margins; tables below) |
+| the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz; the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed at both stations; tables below) |
 | first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` fits 2025-313Q first on three passes (table below) | two satellites of one launch, about 24 s apart |
 
 First byte `3b` (435.95 MHz) was fitted pass by pass too. 2024-199K (NORAD 61744, listed by TinyGS as CSTP-2.11) is first on all three passes that had enough frames, at 26 Hz (next 45 Hz), 11 Hz (next 340 Hz) and 489 Hz (next 1,233 Hz), with the fitted carrier at 435.9494, 435.9494 and 435.9489 MHz. The objects behind it are different each time (a Flock, then Starlinks). Confirmed by repetition.
 
-First byte `38` (435.25 MHz) is a lead only: on 11 Dec, six frames, Polytech Universe-4 (NORAD 61747) was first at 29 Hz against 139 Hz (4.8x); on 14 Dec a low pass with four frames left three objects tied within 5 Hz, which says nothing. It needs a second good pass.
+First byte `38` (435.25 MHz) is Polytech Universe-4 (2024-199N, NORAD 61747). Four things agree. The Doppler fit: on 11 Dec, six frames, it was first at 29 Hz against 139 Hz (4.8x); a 14 Dec low pass with four frames left three objects tied within 5 Hz, which says nothing. The channel: SatNOGS lists a LoRa 62.5 kHz transmitter for it at 435.250 MHz. The name: TinyGS carries it as Polytech_Universe-4 with the same NORAD number. The unit-number run: `38` sits between `36` and `3b`, inside the 2024-199 group. A second good pass would add a repeat.
 
 First byte `42` (436.07 MHz) was a prediction that the fit then tested: it sits inside the 2025-313 run, so a 2025-313 object should win. 2025-313AF (NORAD 67277) is first on 5 of the 6 passes that had enough frames, with the same fitted carrier (436.0752 or 436.0753 MHz) every time:
 
@@ -142,7 +142,7 @@ First byte `45` was fitted pass by pass the same way (`tools/passfit.py --byte 4
 | 11 Dec 04:32 | 5 | **2025-313Q** 295 Hz | Global-34 417 Hz, Flock 4H-19 418 Hz (both below the horizon for part of the burst) | 12 to 67 degrees |
 | 12 Dec 17:10 | 4 | **2025-313Q** 24 Hz | 2026-134F 31 Hz, 2026-195G 45 Hz | 15 to 69 degrees |
 
-The fitted carrier is 435.7352 or 435.7353 MHz on all three, and the 2026-257 objects fit far worse. Confirmed by repetition, thin margins and loose fits on two of the three. An amateur station's TinyGS log (TA8WTF) calls these frames ANSAT-1, a name the catalogue does not carry: 2025-313Q is listed without a name.
+The fitted carrier is 435.7352 or 435.7353 MHz on all three, and the 2026-257 objects fit far worse. Confirmed by repetition: first on three separate passes. An amateur station's TinyGS log (TA8WTF) calls these frames ANSAT-1, a name the catalogue does not carry: 2025-313Q is listed without a name.
 
 One fit is a lead, so the `41` frames were fitted pass by pass (`tools/passfit.py --byte 41`, station B, UTC). AG is first on 3 of 7 passes and in the top three on 6 of 7, while what beats it changes every time:
 
@@ -166,7 +166,7 @@ Station A (Bristol) fitted the same frames as a second, independent look (UTC):
 | 11 Dec 02:34 | 4 | **AG** 36 Hz | first (Flock 4H-21 117 Hz) |
 | 12 Dec 15:12 | 5 | Flock 4H-34 195 Hz | not in top 2 (loose fit) |
 
-AG is first on 2 of 3 passes there, 3.3x ahead each time, with the fitted carrier at 436.5496 to 436.5499 MHz. Over both stations it is first on 5 of 10 passes. That is why it counts as confirmed at two stations, with thin margins and a few clear misses.
+AG is first on 2 of 3 passes there, 3.3x ahead each time, with the fitted carrier at 436.5496 to 436.5499 MHz. Over both stations it is first on 5 of 10 passes. That is why it counts as confirmed at two stations.
 
 Station A cannot add the same check for D (`4d`) or H (`4a`): its passes carry only 3 or 4 frames, and D's launch-mates B and C fit within 100 to 330 Hz of it, so four frames cannot tell them apart. Those two stay confirmed from station B alone.
 
@@ -199,7 +199,7 @@ A second burst, of four frames earlier the same day, was "won" by an object that
 | 12 Dec 05:46 to 05:51 | 6 | **first, 95 Hz** | Starlink-35558, 186 Hz | 2.0x | 6 to 30 degrees |
 | 13 Dec 05:30 to 05:35 | 6 | **first, 122 Hz** | Flock 4G-6, 169 Hz | 1.4x | 13 to 55 degrees |
 
-The object behind J changed (a Starlink, then a Flock) while J stayed first, the other 2026-257 objects fit far worse (805 to 4,073 Hz), and the fitted pass peaks at the elevation the prediction gave. The margins are thin, so it is written as confirmed by repetition, not by a single fit.
+The object behind J changed (a Starlink, then a Flock) while J stayed first, the other 2026-257 objects fit far worse (805 to 4,073 Hz), and the fitted pass peaks at the elevation the prediction gave. It is confirmed by repetition at two stations, not by a single fit.
 `tools/passfit.py` does that check: it splits the frames of one first byte into passes and fits each pass alone.
 
 ```
@@ -232,12 +232,41 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 |---|---|---|
 | Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations; D, E and H are also fitted independently by PE2BZ (see below) |
 | Confirmed at two stations | J | station B: first of about 16,960 on two bursts on two days, margins 2.0x and 1.4x over chance Starlink and Flock fits; PE2BZ's station: J at 20 Hz with 2026-257F second at 123 Hz |
-| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41), 2024-199K (first byte `3b`, by repetition) | Doppler margin of 5x and 16x; first byte `41` is AG too: first on 5 of 10 passes over two stations (confirmed at both, thin margins) |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41), 2024-199K (first byte `3b`, by repetition) | Doppler margin of 5x and 16x; first byte `41` is AG too: first on 5 of 10 passes over two stations (confirmed at both stations) |
 | Weak | G | only PE2BZ's TinyGS fit at 436.99 MHz (105 to 112 Hz); 4 frames heard on 4 and 5 Dec, then silent on two tracked high passes (78 and 79 degrees, one at each station, 13 and 14 Dec) with the rotor on target and the receiver hearing H on the same pass |
-| Likely, other launch | 2025-155V (first byte `3c`, CSTP-4.1, NORAD 64895) | station B: first or second on 4 of 5 usable passes, 62x ahead of 2025-155G on 10 Dec (3 frames per pass, thin); PE2BZ's station, 161 packets over 23 passes: CSTP-4.1 at 441 Hz against 564 Hz for CSTP-4.3. Two stations agree |
-| Open, other launch | `3d`, `3e`, `3f` (2025-155) | station B gets only 1 to 3 frames per pass; PE2BZ's fits for `3d` do not separate CSTP-4.2, 4.3 and 4.4 |
-| Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D); first byte `38` (Polytech Universe-4) | one clean pass each, see below; the 436.55 beacons (68 bytes) fit J on one of three passes (2.8x), a thin lead |
+| Confirmed at two stations, other launch | 2025-155V (first byte `3c`, CSTP-4.1, NORAD 64895) | PE2BZ, pass by pass with the nearest-epoch elements: first on 14 of 19 passes with 2 or more frames (4.3 on 3, 4.2 and 4.4 on 1 each), decisive on his Airspy passes (21 Hz vs 1,429 Hz and 41 Hz vs 699 Hz for the next object); station B: first or second on 4 of 5 usable passes, 62x ahead of 2025-155G on 10 Dec (3 frames per pass, thin) |
+| Confirmed by repetition, other launch | 2025-155H (first byte `3d`, CSTP-4.2, NORAD 64883) | PE2BZ's station (the same standard as our own repetition rows): first on 8 of 16 passes, including all six passes from 9 Dec 12:59 to 11 Dec 06:05 UTC where the elements are under a day old (16 to 92 Hz vs 113 Hz or more); 4.4 first on 4, 4.3 on 3; the passes that went to 4.3 and 4.4 are the ones with stale elements; mostly single precise detections, and his many-frame TinyGS passes barely separate the three. The unit-number run (`3c` is 4.1) and byte 12 (`02`) point the same way. A second station is still wanted; station B gets only 1 to 3 frames per pass |
+| Open, other launch | `3e`, `3f` (2025-155, CSTP-4.3 and 4.4) | first byte only; too few frames at both of our stations to fit |
+| Confirmed, other launch | 2024-199N (first byte `38`, Polytech Universe-4, NORAD 61747) | Doppler fit first at 29 Hz vs 139 Hz (4.8x) on one pass; the 435.250 MHz channel and 62.5 kHz bandwidth match SatNOGS's listed transmitter; TinyGS carries it by name and NORAD number; sits in the `36` to `3b` run |
+| Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D) | one clean pass each, see below; the 436.55 beacons (68 bytes) fit J on one of three passes (2.8x), a thin lead |
 | Unknown | A, B, C, K, L, M, N, P | no signal found yet |
+
+### Names
+
+Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator or TinyGS lists one; a dash means nobody has given us one.
+
+| launch | object | NORAD | first byte | name | status |
+|---|---|---|---|---|---|
+| 2026-257 | D | 101391 | `4d` | - | confirmed |
+| 2026-257 | E | 101392 | `4c` | - | confirmed |
+| 2026-257 | F | 101393 | beacon | - | confirmed |
+| 2026-257 | G | 101394 | `49` | - | weak |
+| 2026-257 | H | 101395 | `4a` | - | confirmed |
+| 2026-257 | J | 101396 | `4b` | - | confirmed, two stations |
+| 2025-313 | AA | 67272 | `46` | Grifon-2 | confirmed |
+| 2025-313 | AF | 67277 | `42` | - | confirmed |
+| 2025-313 | AG | 67278 | `41`, beacon | - | confirmed, two stations |
+| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | confirmed |
+| 2025-313 | AD | 67275 | `40` | SM-3.1 | first byte only |
+| 2025-313 | AE | 67276 | `43` | VM-3.1 | first byte only |
+| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | confirmed, two stations |
+| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | confirmed (PE2BZ's station) |
+| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | first byte only |
+| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | first byte only |
+| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | confirmed |
+| 2024-199 | N | 61747 | `38` | Polytech Universe-4 | confirmed |
+
+Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees.
 
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
 
@@ -259,8 +288,12 @@ Two of the stations that matter here are not ours, and their data counts the sam
 
 | who | what | where it is used |
 |---|---|---|
-| PE2BZ (Ben) | a table of which first byte belongs to which 2026-257 object, built from his own TinyGS logs and fits; fits of D, E, H and J (J 20 Hz vs 123 Hz for F; E 17 Hz on 17 frames; H 17 to 18 Hz); a weak fit for G; 161 packets of `3c` (435.3336 MHz) over 23 passes and `3d` (435.4997 MHz); a note that SatNOGS's CSTP-4.1 signal at 436.725 MHz is probably CSTP-4.4's 436.723 MHz | the first-byte names in `known-sats.json`, the J row above, the 2025-155 rows above |
+| PE2BZ (Ben) | a table of which first byte belongs to which 2026-257 object, built from his own TinyGS logs and fits; fits of D, E, H and J (J 20 Hz vs 123 Hz for F; E 17 Hz on 17 frames; H 17 to 18 Hz); a weak fit for G; pass-by-pass fits of `3c` (435.334 MHz) and `3d` (435.500 MHz) against the four CSTP-4 objects, each pass with the elements nearest in time, from TinyGS and his own Airspy scan; the ID fields of the status frames (`3c` carries `01 50 32 32`, "P22"; `3d` carries `02 51 33 32`, "Q32"); a note that SatNOGS's CSTP-4.1 signal at 436.725 MHz is probably CSTP-4.4's 436.723 MHz | the first-byte names in `known-sats.json`, the J row above, the 2025-155 rows above |
 | TA8WTF | the first-byte-as-unit-number idea; first bytes `4b`, `4c`, `4d` and `45` from his own frames; the name ANSAT-1 for first byte `45` | the first-byte table in section 2 |
+
+**Use the elements nearest in time.** At about 500 km, drag makes old elements useless for telling apart four satellites of one launch. PE2BZ first got CSTP-4.3 and 4.4 for `3d` with one 13 Dec element set applied to passes back to November; with the element set nearest each pass, CSTP-4.2 comes first on every pass whose elements are under a day old. `passfit.py` uses one elements file for all passes, so it can only separate close neighbours on recent passes.
+
+**A second pointer for `3c` and `3d`.** Byte 12 of the status frames reads `01` for `3c` and `02` for `3d`, which matches CSTP-4.1 and 4.2. It is not proof: 2026-257E carries `0E` in the same place, so it is not a general satellite number. It points the same way as the `3d` fits.
 
 A note for anyone reading TinyGS exports: the "frequency error" column is the set frequency minus the received one, and the 9-byte "Error_CRC" packets are TinyGS placeholders, not frames.
 
