@@ -293,7 +293,7 @@ Two of the stations that matter here are not ours, and their data counts the sam
 
 **Use the elements nearest in time.** At about 500 km, drag makes old elements useless for telling apart four satellites of one launch. PE2BZ first got CSTP-4.3 and 4.4 for `3d` with one 13 Dec element set applied to passes back to November; with the element set nearest each pass, CSTP-4.2 comes first on every pass whose elements are under a day old. `passfit.py` uses one elements file for all passes, so it can only separate close neighbours on recent passes.
 
-**A second pointer for `3c` and `3d`.** Byte 12 of the status frames reads `01` for `3c` and `02` for `3d`, which matches CSTP-4.1 and 4.2. It is not proof: 2026-257E carries `0E` in the same place, so it is not a general satellite number. It points the same way as the `3d` fits.
+**Byte 12 is not a unit number.** PE2BZ noticed that byte 12 of the status frames reads `01` for `3c` and `02` for `3d`, which matches CSTP-4.1 and 4.2, and rightly called it a pointer, not proof. Our Texas log (CRC-good 130-byte frames, bytes 12 to 15) shows why it cannot be more: `3d`, `3e` and `3f` all read `02 51 33`, so it does not separate them; 2026-257 D, E and H (`4d`, `4c`, `4a`) all read `0e 51 35`, and J and G (`4b`, `49`) both read `10 47 39`. The field is a frame-type tag and a counter shared inside a group, not a satellite number. It does not help to confirm `3e` or `3f`.
 
 A note for anyone reading TinyGS exports: the "frequency error" column is the set frequency minus the received one, and the 9-byte "Error_CRC" packets are TinyGS placeholders, not frames.
 
