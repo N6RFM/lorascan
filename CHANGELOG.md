@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: PE2BZ's refit of `49` (G): first on 14 of 18 passes, all six Airspy passes at 11 to 59 Hz against 43 to 492 Hz for H, so 2026-257G moves from weak to likely, and `3d` (CSTP-4.2) from confirmed to likely, as he asked. He heard G on every day of the week, so G does not transmit only after a reboot. KeepTrack's names for 2026-257 are noted.
 - New `tools/assign.py`: fits all the first bytes of a launch on every pass and picks the best one-to-one assignment of objects to bytes (each object can match only one byte), per pass and summed over passes. Tells launch-mates apart when single-byte fits flip. `test/test_assign.py`.
 - Docs: 2025-155G (`3e`, CSTP-4.3) is confirmed by repetition (first on two passes, and in the best joint assignment); 2025-155J (`3f`, CSTP-4.4) is likely; the joint-assignment section; Polytech Universe-4 (`38`) is first again on 15 Dec (167 Hz vs 482 Hz), a repeat pass.
 - Docs: the Names table says what "First byte only" means.
@@ -10,7 +11,7 @@
 - AUTHORS.md: Ben (PE2BZ) and TA8WTF are listed as contributors.
 - Docs: a "Names" table in the worked example (designation, NORAD, first byte, name, who supplied the name, status). Names are only those an operator or TinyGS gives; none are guessed.
 - Docs: confirmed identifications are stated plainly, without "thin margins" hedges (the numbers stay in the tables); J is confirmed at two stations. Leads and the weak G keep their qualifiers.
-- Docs: 2025-155V (`3c`, CSTP-4.1) is confirmed at two stations (PE2BZ's pass-by-pass fits, first on 14 of 19 passes, plus Texas); `3d` is CSTP-4.2, confirmed by repetition at PE2BZ's station (8 of 16 passes, all six with fresh elements), held to the same standard as our own data; `3e` and `3f` are first byte only. Adds the lesson that old elements cannot separate the four CSTP-4 objects, and PE2BZ's status-frame ID fields. known-sats.json notes for 3c to 3f corrected.
+- Docs: 2025-155V (`3c`, CSTP-4.1) is confirmed at two stations (PE2BZ's pass-by-pass fits, first on 14 of 19 passes, plus Texas); `3d` is CSTP-4.2, likely (PE2BZ's station: first on 8 of 16 passes, mostly single frames, overall rms 380 Hz against 386 Hz for 4.4, as he rates it); `3e` and `3f` are first byte only. Adds the lesson that old elements cannot separate the four CSTP-4 objects, and PE2BZ's status-frame ID fields. known-sats.json notes for 3c to 3f corrected.
 - Docs: credit and weight for other stations' data. PE2BZ's fits (D, E, H, J, the weak G, and 161 packets of first byte `3c`) and TA8WTF's first bytes and unit-number idea now appear by callsign in the worked example (new "Other stations' data" section and status rows) and in the README credits. J is "confirmed at two stations"; 2025-155V (`3c`) is "likely, two stations agree".
 
 ## 0.8.5 (2026-12-14)
