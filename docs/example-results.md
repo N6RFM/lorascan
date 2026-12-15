@@ -1,0 +1,63 @@
+# Confidence, names and what is still open
+
+[← worked example](example.md) · [lorascan README](../README.md)
+
+Step 5 of the [worked example](example.md): what is confirmed, likely, weak or open, with the evidence for each, and the names.
+
+| status | objects | basis |
+|---|---|---|
+| Confirmed | D, E, F, H | Doppler margin of several times, usually two or more passes or two stations; D, E and H are also fitted independently by PE2BZ (see [Other stations' data](example-other-stations.md)) |
+| Confirmed at two stations | J | station B: first of about 16,960 on two bursts on two days, margins 2.0x and 1.4x over chance Starlink and Flock fits; PE2BZ's station: J at 20 Hz with 2026-257F second at 123 Hz |
+| Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41), 2024-199K (first byte `3b`, by repetition) | Doppler margin of 5x and 16x; first byte `41` is AG too: first on 5 of 10 passes over two stations (confirmed at both stations) |
+| Likely | G | PE2BZ's refit of `49`, pass by pass with the elements nearest in time (10 Airspy frames, 22 Nov to 14 Dec; 36 TTGO frames on 436.990 MHz, 26 Nov to 2 Dec): G first on 14 of 18 passes and on 8 of 10 multi-frame passes; all six Airspy passes fit G at 11 to 59 Hz against 43 to 492 Hz for H; TTGO overall rms G 115 Hz, H 179 Hz, J 611 Hz. His table compares G, H and J; a check against 2025-313V, which shares this channel (436.995 MHz), is asked. Our two stations heard 4 frames on 4 and 5 Dec, then nothing on two tracked high passes (13 and 14 Dec) |
+| Confirmed at two stations, other launch | 2025-155V (first byte `3c`, CSTP-4.1, NORAD 64895) | PE2BZ, pass by pass with the nearest-epoch elements: first on 14 of 19 passes with 2 or more frames (4.3 on 3, 4.2 and 4.4 on 1 each), decisive on his Airspy passes (21 Hz vs 1,429 Hz and 41 Hz vs 699 Hz for the next object); station B: first or second on 4 of 5 usable passes, 62x ahead of 2025-155G on 10 Dec (3 frames per pass, thin) |
+| Likely, other launch | 2025-155H (first byte `3d`, CSTP-4.2, NORAD 64883) | PE2BZ's station: first on 8 of 16 passes, including all six passes from 9 Dec 12:59 to 11 Dec 06:05 UTC where the elements are under a day old (16 to 92 Hz vs 113 Hz or more); 4.4 first on 4, 4.3 on 3. The overall rms is close (4.2 at 380 Hz, 4.4 at 386 Hz) and the deciding passes are mostly single frames, so he rates it likely, and so do we. Station B: the best joint assignment puts H on `3d` on both passes (see [the joint assignment](example-neighbours.md)). More multi-frame passes on 435.50 MHz are wanted; station B gets only 1 to 3 frames per pass |
+| Confirmed by repetition, other launch | 2025-155G (first byte `3e`, CSTP-4.3, NORAD 64882) | station B: first on both good passes (180 Hz vs 304 Hz on 14 Dec, 104 Hz vs 150 Hz on 15 Dec, 1.7x and 1.4x), and in every best joint assignment (see below) |
+| Likely, other launch | 2025-155J (first byte `3f`, CSTP-4.4, NORAD 64884) | station B: first on 14 Dec (126 Hz vs 140 Hz), second on 15 Dec (81 Hz vs 72 Hz); the best joint assignment over both passes puts it on `3f`. Margins of 1.1x, so one more good pass is wanted |
+| Confirmed, other launch | 2024-199N (first byte `38`, Polytech Universe-4, NORAD 61747) | Doppler fit first on two separate passes (29 Hz vs 139 Hz, 4.8x, on 11 Dec; 167 Hz vs 482 Hz, 2.9x, on 15 Dec); the 435.250 MHz channel and 62.5 kHz bandwidth match SatNOGS's listed transmitter; TinyGS carries it by name and NORAD number; sits in the `36` to `3b` run |
+| Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D) | one clean pass each, see below; the 436.55 beacons (68 bytes) fit J on one of three passes (2.8x), a thin lead |
+| Unknown | A, B, C, K, L, M, N, P | no signal found yet |
+
+## Names
+
+Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator, TinyGS or KeepTrack lists one; a dash means nobody has given us one.
+
+| launch | object | NORAD | first byte | name | status |
+|---|---|---|---|---|---|
+| 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | confirmed |
+| 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | confirmed |
+| 2026-257 | F | 101393 | beacon | CSTP x.02 (b) | confirmed |
+| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | likely |
+| 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | confirmed |
+| 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | confirmed, two stations |
+| 2025-313 | AA | 67272 | `46` | Grifon-2 | confirmed |
+| 2025-313 | AF | 67277 | `42` | - | confirmed |
+| 2025-313 | AG | 67278 | `41`, beacon | - | confirmed, two stations |
+| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | confirmed |
+| 2025-313 | AD | 67275 | `40` | SM-3.1 | first byte only |
+| 2025-313 | AE | 67276 | `43` | VM-3.1 | first byte only |
+| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | confirmed, two stations |
+| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | likely |
+| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | confirmed |
+| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | likely |
+| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | confirmed |
+| 2024-199 | N | 61747 | `38` | Polytech Universe-4 | confirmed |
+
+Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry, and (b), which PE2BZ found in KeepTrack: D is "Germes 4" (KAIS); E to K are "CSTP x.01" to "x.06" (STTS), apparently placeholders, here in letter order (K is not in the table) with the number x unknown. We have not checked them, and the 2025-155 launch shows that the numbering need not follow the letters. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees. "Likely" means the best fit leads (and the best joint assignment agrees, where we ran one), but the margins are too small or the passes too few to call it confirmed. "First byte only" means we have heard frames that start with that byte, but no Doppler fit has identified who sends them (each pass has 1 to 3 frames, too few to fit); the name comes from the unit-number run and the TinyGS list, and the row moves up once a pass with enough frames puts that object first.
+
+**Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
+
+| channel, MHz | clean pass (UTC) | frames | first | next best | reading |
+|---|---|---|---|---|---|
+| 437.57 | 4 Dec 05:07 to 05:10 | 3 | 2026-257H 133 Hz | 2026-257G 257 Hz (1.9x) | a 2026-257 object, H or G: siblings that three frames cannot separate |
+| 437.88 | 4 Dec 05:15 to 05:19 | 5 | 2026-257D 68 Hz | 2026-257B 324 Hz, C 333 Hz (4.8x) | probably D, which would make it a second transmitter of D |
+| 437.88 | 4 Dec 15:55 to 16:10 | 5 | no fit (every object over 1,200 Hz) | | unusable: 15 minutes of frames from a channel shared with another satellite |
+
+Both are on channels that went quiet after 5 Dec, so there is no second pass to repeat the fit on yet. G's own channel went quiet the same way at our two stations. PE2BZ heard `49` on every day from 26 Nov to 2 Dec, including high midweek passes, and again on 9, 10, 11 and 14 Dec, so G does not transmit only after a reboot; why our two tracked passes heard nothing is open. Several other 2026-257 signals have not been heard by us since 5 Dec; whether they only transmit for a while after a reboot, or have stopped, is a guess that the log cannot settle.
+
+What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches ([reading the frames](example-collect.md)) (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
+when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it is now 2025-313AG, see section 3).
+Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
+
+---
+← previous: [Chasing one object: 2026-257J](example-chase.md) · next: [Neighbours that fit alike](example-neighbours.md) →

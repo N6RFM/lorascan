@@ -63,5 +63,5 @@ Each pass in `/api/investigate` has `decision` (`scanner` or `groundtrack`) and 
 
 ## A worked chase
 
-[Worked example, section 4](example.md#4-chasing-one-object-2026-257j) follows one object through these steps: predict its passes, add it here, point the rotor, check the `rotor:` lines
+[Worked example, chasing J](example-chase.md) follows one object through these steps: predict its passes, add it here, point the rotor, check the `rotor:` lines
 in `scan.err`, and fit every pass on its own with `tools/passfit.py`.
