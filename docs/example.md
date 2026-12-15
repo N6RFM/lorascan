@@ -234,8 +234,9 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 | Confirmed at two stations | J | station B: first of about 16,960 on two bursts on two days, margins 2.0x and 1.4x over chance Starlink and Flock fits; PE2BZ's station: J at 20 Hz with 2026-257F second at 123 Hz |
 | Confirmed, other launches | 2025-313AA (first byte `46`), 2025-313Q (first byte `45`) and 2025-313AF (first byte `42`), both by repetition, 2025-313AG (beacon at 435.41), 2024-199K (first byte `3b`, by repetition) | Doppler margin of 5x and 16x; first byte `41` is AG too: first on 5 of 10 passes over two stations (confirmed at both, thin margins) |
 | Weak | G | only PE2BZ's TinyGS fit at 436.99 MHz (105 to 112 Hz); 4 frames heard on 4 and 5 Dec, then silent on two tracked high passes (78 and 79 degrees, one at each station, 13 and 14 Dec) with the rotor on target and the receiver hearing H on the same pass |
-| Likely, other launch | 2025-155V (first byte `3c`, CSTP-4.1, NORAD 64895) | station B: first or second on 4 of 5 usable passes, 62x ahead of 2025-155G on 10 Dec (3 frames per pass, thin); PE2BZ's station, 161 packets over 23 passes: CSTP-4.1 at 441 Hz against 564 Hz for CSTP-4.3. Two stations agree |
-| Open, other launch | `3d`, `3e`, `3f` (2025-155) | station B gets only 1 to 3 frames per pass; PE2BZ's fits for `3d` do not separate CSTP-4.2, 4.3 and 4.4 |
+| Confirmed at two stations, other launch | 2025-155V (first byte `3c`, CSTP-4.1, NORAD 64895) | PE2BZ, pass by pass with the nearest-epoch elements: first on 14 of 19 passes with 2 or more frames (4.3 on 3, 4.2 and 4.4 on 1 each), decisive on his Airspy passes (21 Hz vs 1,429 Hz and 41 Hz vs 699 Hz for the next object); station B: first or second on 4 of 5 usable passes, 62x ahead of 2025-155G on 10 Dec (3 frames per pass, thin) |
+| Likely, other launch | 2025-155H (first byte `3d`, CSTP-4.2, NORAD 64883) | PE2BZ: first on 8 of 16 passes, including all six passes from 9 Dec 12:59 to 11 Dec 06:05 UTC where the elements are under a day old (16 to 92 Hz vs 113 Hz or more); 4.4 first on 4, 4.3 on 3; mostly single precise detections, and his many-frame TinyGS passes barely separate 4.2, 4.3 and 4.4. Not yet confirmed; station B gets only 1 to 3 frames per pass |
+| Open, other launch | `3e`, `3f` (2025-155, CSTP-4.3 and 4.4) | first byte only; too few frames at both of our stations to fit |
 | Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D); first byte `38` (Polytech Universe-4) | one clean pass each, see below; the 436.55 beacons (68 bytes) fit J on one of three passes (2.8x), a thin lead |
 | Unknown | A, B, C, K, L, M, N, P | no signal found yet |
 
@@ -259,8 +260,12 @@ Two of the stations that matter here are not ours, and their data counts the sam
 
 | who | what | where it is used |
 |---|---|---|
-| PE2BZ (Ben) | a table of which first byte belongs to which 2026-257 object, built from his own TinyGS logs and fits; fits of D, E, H and J (J 20 Hz vs 123 Hz for F; E 17 Hz on 17 frames; H 17 to 18 Hz); a weak fit for G; 161 packets of `3c` (435.3336 MHz) over 23 passes and `3d` (435.4997 MHz); a note that SatNOGS's CSTP-4.1 signal at 436.725 MHz is probably CSTP-4.4's 436.723 MHz | the first-byte names in `known-sats.json`, the J row above, the 2025-155 rows above |
+| PE2BZ (Ben) | a table of which first byte belongs to which 2026-257 object, built from his own TinyGS logs and fits; fits of D, E, H and J (J 20 Hz vs 123 Hz for F; E 17 Hz on 17 frames; H 17 to 18 Hz); a weak fit for G; pass-by-pass fits of `3c` (435.334 MHz) and `3d` (435.500 MHz) against the four CSTP-4 objects, each pass with the elements nearest in time, from TinyGS and his own Airspy scan; the ID fields of the status frames (`3c` carries `01 50 32 32`, "P22"; `3d` carries `02 51 33 32`, "Q32"); a note that SatNOGS's CSTP-4.1 signal at 436.725 MHz is probably CSTP-4.4's 436.723 MHz | the first-byte names in `known-sats.json`, the J row above, the 2025-155 rows above |
 | TA8WTF | the first-byte-as-unit-number idea; first bytes `4b`, `4c`, `4d` and `45` from his own frames; the name ANSAT-1 for first byte `45` | the first-byte table in section 2 |
+
+**Use the elements nearest in time.** At about 500 km, drag makes old elements useless for telling apart four satellites of one launch. PE2BZ first got CSTP-4.3 and 4.4 for `3d` with one 13 Dec element set applied to passes back to November; with the element set nearest each pass, CSTP-4.2 comes first on every pass whose elements are under a day old. `passfit.py` uses one elements file for all passes, so it can only separate close neighbours on recent passes.
+
+**A second pointer for `3c` and `3d`.** Byte 12 of the status frames reads `01` for `3c` and `02` for `3d`, which matches CSTP-4.1 and 4.2. It is not proof: 2026-257E carries `0E` in the same place, so it is not a general satellite number. It points the same way as the `3d` fits.
 
 A note for anyone reading TinyGS exports: the "frequency error" column is the set frequency minus the received one, and the 9-byte "Error_CRC" packets are TinyGS placeholders, not frames.
 
