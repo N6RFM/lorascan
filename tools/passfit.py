@@ -9,6 +9,7 @@ This groups the 130-byte frames that start with one first byte into passes (a ga
 and runs fit_group.py on each pass that has enough frames.
 
     python3 tools/passfit.py --byte 4b --elements active.json --lat 40.0 --lon -90.0 --alt 200
+    python3 tools/passfit.py --byte 4b --elements-dir elements-archive ...   # each pass with the elements nearest in time (tools/epochs.py)
     python3 tools/passfit.py --byte 4b --list              # only list the passes and their frame counts (no elements needed)
     python3 tools/passfit.py --mhz 437.55 437.60 ...       # a channel instead of a first byte: any frame length (beacons too)
     python3 tools/passfit.py --mhz 436.54 436.57 --len 68 ...    # only the 68-byte beacons on a channel that also carries 130-byte frames
@@ -26,6 +27,8 @@ import sys
 from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import epochs  # noqa: E402
 
 
 def load_frames(path, byte=None, mhz=None, length=None):
@@ -72,6 +75,7 @@ def main(argv=None):
     ap.add_argument("--len", dest="length", type=int, help="keep only frames of this length in bytes (68 = CSTP beacon, 130 = the 130-byte family)")
     ap.add_argument("--detections", default="detections.jsonl")
     ap.add_argument("--elements", default="active.json")
+    ap.add_argument("--elements-dir", help="a folder of dated element sets (elements-archive): each pass is fitted with the set nearest in time")
     ap.add_argument("--lat", type=float)
     ap.add_argument("--lon", type=float)
     ap.add_argument("--alt", type=float, default=0.0)
@@ -98,9 +102,12 @@ def main(argv=None):
         print("\n=== " + head)
         if a.list:
             continue
+        el, note = epochs.elements_for(a.elements, a.elements_dir, t0, t1)
+        if note:
+            print("    " + note)
         lo, hi = min(f for _, f, _ in ps) - 0.003, max(f for _, f, _ in ps) + 0.003
         s, e = t0 - timedelta(seconds=30), t1 + timedelta(seconds=30)
-        cmd = [sys.executable, os.path.join(HERE, "..", "fit_group.py"), "--detections", a.detections, "--elements", a.elements,
+        cmd = [sys.executable, os.path.join(HERE, "..", "fit_group.py"), "--detections", a.detections, "--elements", el,
                "--lat", str(a.lat), "--lon", str(a.lon), "--alt", str(a.alt), "--mhz", "%.4f" % lo, "%.4f" % hi,
                "--utc", s.strftime("%H:%M:%S"), e.strftime("%H:%M:%S"), "--top", str(a.top)]
         out = subprocess.run(cmd, capture_output=True, text=True).stdout

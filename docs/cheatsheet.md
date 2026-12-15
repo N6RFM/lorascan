@@ -96,6 +96,8 @@ Fit every pass of one first byte on its own (the same object should be first on 
 .venv/bin/python tools/passfit.py --mhz 437.55 437.60 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # a channel, beacons too
 .venv/bin/python tools/passfit.py --mhz 436.54 436.57 --len 68 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # only the 68-byte beacons on a shared channel
 ```
+Each pass with the elements nearest in time (the Update elements button keeps dated copies in `elements-archive/`; add others with `tools/epochs.py add FILE --when 2026-12-11T21:05:00Z`): add `--elements-dir elements-archive` to `passfit.py` or `assign.py`.
+
 Satellites of one launch that fit alike (several first bytes, each its own satellite): fit them together, one object to one byte:
 ```
 .venv/bin/python tools/assign.py --bytes 3c 3d 3e 3f --norad 64895 64883 64882 64884 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200

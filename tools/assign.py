@@ -24,6 +24,7 @@ from datetime import timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import epochs  # noqa: E402
 import passfit  # noqa: E402
 
 MISSING_HZ = 1500.0                       # an object that is not in the fit's ranking at all counts as a bad fit
@@ -61,7 +62,7 @@ def fit_pass(frames, a):
     t0, t1 = frames[0][0], frames[-1][0]
     lo, hi = min(f for _, f, _ in frames) - 0.003, max(f for _, f, _ in frames) + 0.003
     s, e = t0 - timedelta(seconds=30), t1 + timedelta(seconds=30)
-    cmd = [sys.executable, os.path.join(HERE, "..", "fit_group.py"), "--detections", a.detections, "--elements", a.elements,
+    cmd = [sys.executable, os.path.join(HERE, "..", "fit_group.py"), "--detections", a.detections, "--elements", getattr(a, "elements_in_use", None) or a.elements,
            "--lat", str(a.lat), "--lon", str(a.lon), "--alt", str(a.alt), "--mhz", "%.4f" % lo, "%.4f" % hi,
            "--utc", s.strftime("%H:%M:%S"), e.strftime("%H:%M:%S"), "--top", "100000"]
     return subprocess.run(cmd, capture_output=True, text=True).stdout
@@ -83,6 +84,7 @@ def main(argv=None):
     ap.add_argument("--norad", nargs="+", type=int, required=True, help="the objects, the expected one for each byte in the same order")
     ap.add_argument("--detections", default="detections.jsonl")
     ap.add_argument("--elements", default="active.json")
+    ap.add_argument("--elements-dir", help="a folder of dated element sets (elements-archive): each pass is fitted with the set nearest in time")
     ap.add_argument("--lat", type=float, required=True)
     ap.add_argument("--lon", type=float, required=True)
     ap.add_argument("--alt", type=float, default=0.0)
@@ -106,6 +108,9 @@ def main(argv=None):
     for ses in sessions_of(fr, a.gap):
         t0, t1 = ses[0][0], ses[-1][0]
         costs = {}
+        a.elements_in_use, note = epochs.elements_for(a.elements, a.elements_dir, t0, t1)
+        if note:
+            print("%s UTC  %s" % (t0.strftime("%Y-%m-%d %H:%M"), note))
         for b in bytes_:
             mine = [f for f in ses if f in fr[b]]
             if len(mine) >= a.min_frames:

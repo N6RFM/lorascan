@@ -20,6 +20,7 @@ set looser from the page:
   * the Active list already contains its subsets (Starlink, amateur, cubesats ...), so those cannot be enabled beside it.
 Nothing downloads by itself: a download happens only when Update elements is pressed.
 """
+import calendar
 import csv
 import io
 import json
@@ -32,6 +33,8 @@ import urllib.request
 SOURCES_FILE = "elements-sources.json"
 STATE_FILE = "elements-sources-state.json"
 CACHE_DIR = "elements-cache"
+ARCHIVE_DIR = "elements-archive"      # dated copies of the merged elements, for fitting a pass with the set nearest in time
+ARCHIVE_KEEP = 60
 MAX_BYTES = 64 * 1024 * 1024
 
 CELESTRAK = "https://celestrak.org/NORAD/elements/gp.php?GROUP=%s&FORMAT=json"
@@ -334,4 +337,62 @@ def status(folder, now=None):
         out.append(dict(s, fetched=(_age(now - e["t"]) + " ago") if e.get("t") else "never", n=e.get("n"),
                         next_in=max(0.0, wait), blocked=bool(e.get("blocked_until", 0) > now), failed=bool(e.get("failed")),
                         rule=bool(rule_for(s["url"]))))
+    return out
+
+
+# ------------------------------------------------------------------ dated archive (nearest-epoch fitting)
+def _stamp_name(when):
+    return time.strftime("%Y%m%d-%H%M%SZ", time.gmtime(when)) + ".json.gz"
+
+
+def archive_objects(folder, objs, now=None, keep=ARCHIVE_KEEP, dest=None):
+    """Keep a dated, gzipped copy of an OMM list in folder/elements-archive/ (the newest `keep` are kept).  Returns its path.
+
+    Old elements cannot tell the satellites of one launch apart at about 500 km, so a pass is best fitted with the set nearest in
+    time (tools/passfit.py --elements-dir).  The name is the time the set was fetched, in UTC."""
+    import gzip
+    now = time.time() if now is None else now
+    d = dest or os.path.join(folder, ARCHIVE_DIR)
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, _stamp_name(now))
+    tmp = path + ".part"
+    with gzip.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump(objs, f)
+    os.replace(tmp, path)
+    old = sorted(x for x in os.listdir(d) if x.endswith(".json.gz"))
+    for x in old[:max(0, len(old) - keep)]:
+        os.remove(os.path.join(d, x))
+    return path
+
+
+def list_archive(d):
+    """[(unix time, path)] of the archived sets in folder d, oldest first (a name that is not a stamp is ignored)."""
+    out = []
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return out
+    for x in names:
+        m = re.match(r"^(\d{8}-\d{6})Z\.json(\.gz)?$", x)
+        if m:
+            t = calendar.timegm(time.strptime(m.group(1), "%Y%m%d-%H%M%S"))
+            out.append((t, os.path.join(d, x)))
+    return sorted(out)
+
+
+def nearest_archive(d, when):
+    """(unix time, path) of the archived set closest in time to `when` (unix time), before or after; None when there is none."""
+    rows = list_archive(d)
+    return min(rows, key=lambda r: abs(r[0] - when)) if rows else None
+
+
+def plain_json(path, tmpdir):
+    """A plain .json path for an archived file (a .gz is unpacked into tmpdir once; a plain file is returned as it is)."""
+    if not path.endswith(".gz"):
+        return path
+    import gzip
+    out = os.path.join(tmpdir, os.path.basename(path)[:-3])
+    if not os.path.exists(out):
+        with gzip.open(path, "rt", encoding="utf-8") as f, open(out, "w", encoding="utf-8") as g:
+            g.write(f.read())
     return out
