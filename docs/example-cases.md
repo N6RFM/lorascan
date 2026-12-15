@@ -16,9 +16,15 @@ Some channels carry frames at the same moments. "Together" does not mean "one sa
 | the 2025-313 beacon (435.41) and first byte `41` (436.55) | both fit 2025-313AG first: beacon 12 Hz vs 197 Hz, `41` 83 Hz vs 128 Hz; the two Doppler curves agree to under 1 kHz | one satellite with two transmitters (confirmed at both stations; tables below) |
 | first bytes `45` (435.74) and `46` (436.82) | `46` fits 2025-313AA, 23 Hz vs 124 Hz; `45` fits 2025-313Q first on three passes (table below) | two satellites of one launch, about 24 s apart |
 
+## First byte `3b`: 2024-199K
+
 First byte `3b` (435.95 MHz) was fitted pass by pass too. 2024-199K (NORAD 61744, listed by TinyGS as CSTP-2.11) is first on all three passes that had enough frames, at 26 Hz (next 45 Hz), 11 Hz (next 340 Hz) and 489 Hz (next 1,233 Hz), with the fitted carrier at 435.9494, 435.9494 and 435.9489 MHz. The objects behind it are different each time (a Flock, then Starlinks). Confirmed by repetition.
 
+## First byte `38`: Polytech Universe-4
+
 First byte `38` (435.25 MHz) is Polytech Universe-4 (2024-199N, NORAD 61747). Four things agree. The Doppler fit: on 11 Dec, six frames, it was first at 29 Hz against 139 Hz (4.8x); a 14 Dec low pass with four frames left three objects tied within 5 Hz, which says nothing. The channel: SatNOGS lists a LoRa 62.5 kHz transmitter for it at 435.250 MHz. The name: TinyGS carries it as Polytech_Universe-4 with the same NORAD number. The unit-number run: `38` sits between `36` and `3b`, inside the 2024-199 group. A second pass has added the repeat: on 15 Dec (8 frames) Polytech Universe-4 was first again, at 167 Hz against 482 Hz for 2024-199AU (2.9x).
+
+## First byte `42`: 2025-313AF
 
 First byte `42` (436.07 MHz) was a prediction that the fit then tested: it sits inside the 2025-313 run, so a 2025-313 object should win. 2025-313AF (NORAD 67277) is first on 5 of the 6 passes that had enough frames, with the same fitted carrier (436.0752 or 436.0753 MHz) every time:
 
@@ -33,6 +39,8 @@ First byte `42` (436.07 MHz) was a prediction that the fit then tested: it sits 
 
 The miss is a pass with two high-elevation satellites in view and only four frames, where several objects fit about equally. The runner-up changes on every pass while AF stays first, and the 2026-257 objects fit thousands of Hz worse. Confirmed by repetition.
 
+## First byte `45`: 2025-313Q
+
 First byte `45` was fitted pass by pass the same way (`tools/passfit.py --byte 45`, station B, UTC). 2025-313Q (NORAD 67262) is first on all three passes that had enough frames, while what follows it changes each time:
 
 | pass | frames | first | next best | elevation of Q |
@@ -42,6 +50,8 @@ First byte `45` was fitted pass by pass the same way (`tools/passfit.py --byte 4
 | 12 Dec 17:10 | 4 | **2025-313Q** 24 Hz | 2026-134F 31 Hz, 2026-195G 45 Hz | 15 to 69 degrees |
 
 The fitted carrier is 435.7352 or 435.7353 MHz on all three, and the 2026-257 objects fit far worse. Confirmed by repetition: first on three separate passes. An amateur station's TinyGS log (TA8WTF) calls these frames ANSAT-1, a name the catalogue does not carry: 2025-313Q is listed without a name.
+
+## First byte `41` and the 436.55 MHz beacon: 2025-313AG
 
 One fit is a lead, so the `41` frames were fitted pass by pass (`tools/passfit.py --byte 41`, station B, UTC). AG is first on 3 of 7 passes and in the top three on 6 of 7, while what beats it changes every time:
 

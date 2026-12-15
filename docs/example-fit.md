@@ -4,8 +4,12 @@
 
 Step 3 of the [worked example](example.md): fit each signal's Doppler curve against every object in the catalogue. The catalogue names and numbers, how to read a fit, and what helped. The fits of individual signals are in the [case files](example-cases.md).
 
+## Fit and read the margin
+
 Download elements for 2026-257 (OMM JSON, since the ids are above 99999) and run Identify. For a pass it fits the observed frequency against the predicted
 curve of every object that was above the horizon, and ranks them by residual rms. **The margin matters more than the winner.**
+
+## Catalogue names and numbers
 
 **How the names work.** `2026-257` is the launch (the international designator: year 2026, 257th launch of the year). Every object released on it gets a letter, in the order the catalogue
 listed them: A, B, C, ... (the sequence skips I and O, which is why J follows H), then AA, AB and so on. So "D", "J" or "257J" in this page and in the reports is shorthand for
@@ -39,6 +43,8 @@ Every letter from A to N is simply one more than the one before; P is 101414, no
 | 2026-257F | 101393 | beacon (68 bytes) | 436.89 | 40 vs 1877, 1.4 vs 40, 24 vs 172 Hz on three days |
 | 2026-257H | 101395 | first byte `4a` | 435.417 | 1.3 Hz vs 253 Hz (G) |
 | 2026-257J | 101396 | first byte `4b` | 435.053 | first of about 16,960 on two bursts on two days (95 Hz vs 186 Hz, then 122 Hz vs 169 Hz): **confirmed at two stations** (PE2BZ's fit: J 20 Hz, next 123 Hz), see [chasing J](example-chase.md) |
+
+## What the fits showed, and what helped
 
 The channel is the middle of the frequencies received; the Doppler shift moves it by about 7 kHz either way during a pass, so a receiver set to the channel with a bandwidth
 of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to separate. Short passes with few detections gave "close calls". The long passes at station B (several frames at
