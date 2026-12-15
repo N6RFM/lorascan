@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Docs: 2025-155V (`3c`, CSTP-4.1) is confirmed at two stations (PE2BZ's pass-by-pass fits, first on 14 of 19 passes, plus Texas); `3d` is likely CSTP-4.2 (PE2BZ, 8 of 16 passes, all six with fresh elements); `3e` and `3f` are first byte only. Adds the lesson that old elements cannot separate the four CSTP-4 objects, and PE2BZ's status-frame ID fields. known-sats.json notes for 3c to 3f corrected.
+- Docs: 2025-155V (`3c`, CSTP-4.1) is confirmed at two stations (PE2BZ's pass-by-pass fits, first on 14 of 19 passes, plus Texas); `3d` is CSTP-4.2, confirmed by repetition at PE2BZ's station (8 of 16 passes, all six with fresh elements), held to the same standard as our own data; `3e` and `3f` are first byte only. Adds the lesson that old elements cannot separate the four CSTP-4 objects, and PE2BZ's status-frame ID fields. known-sats.json notes for 3c to 3f corrected.
 - Docs: credit and weight for other stations' data. PE2BZ's fits (D, E, H, J, the weak G, and 161 packets of first byte `3c`) and TA8WTF's first bytes and unit-number idea now appear by callsign in the worked example (new "Other stations' data" section and status rows) and in the README credits. J is "confirmed at two stations"; 2025-155V (`3c`) is "likely, two stations agree".
 
 ## 0.8.5 (2026-12-14)
