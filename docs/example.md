@@ -250,6 +250,7 @@ Each object has a catalogue designation and NORAD number. A name is added only w
 | 2026-257E | 101392 | `4c` | - | - | confirmed |
 | 2026-257F | 101393 | beacon | - | - | confirmed |
 | 2026-257H | 101395 | `4a` | - | - | confirmed |
+| 2026-257G | 101394 | `49` | - | - | weak (see above) |
 | 2026-257J | 101396 | `4b` | - | - | confirmed at two stations |
 | 2025-313Q | 67262 | `45` | ANSAT-1 | TA8WTF (TinyGS); the catalogue lists it unnamed | confirmed by repetition |
 | 2025-313AA | 67272 | `46` | Grifon-2 | TinyGS | confirmed |
@@ -260,7 +261,8 @@ Each object has a catalogue designation and NORAD number. A name is added only w
 | 2024-199K | 61744 | `3b` | CSTP-2.11 | TinyGS | confirmed by repetition |
 | 2025-313AD | 67275 | `40` | SM-3.1 | TinyGS | first byte only |
 | 2025-313AE | 67276 | `43` | VM-3.1 | TinyGS | first byte only |
-| 2025-155G, 2025-155J | 64882, 64884 | `3e`, `3f` | CSTP-4.3, CSTP-4.4 | TinyGS | first byte only |
+| 2025-155G | 64882 | `3e` | CSTP-4.3 | TinyGS | first byte only |
+| 2025-155J | 64884 | `3f` | CSTP-4.4 | TinyGS | first byte only |
 
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
 
