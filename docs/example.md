@@ -240,6 +240,28 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 | Lead only | two 2026-257 beacons at 437.57 MHz (H or G) and 437.88 MHz (probably D); first byte `38` (Polytech Universe-4) | one clean pass each, see below; the 436.55 beacons (68 bytes) fit J on one of three passes (2.8x), a thin lead |
 | Unknown | A, B, C, K, L, M, N, P | no signal found yet |
 
+### Names
+
+Each object has a catalogue designation and NORAD number. A name is added only where an operator or TinyGS lists one; a dash means nobody has given us one.
+
+| object | NORAD | first byte | name | name from | status |
+|---|---|---|---|---|---|
+| 2026-257D | 101391 | `4d` | - | - | confirmed |
+| 2026-257E | 101392 | `4c` | - | - | confirmed |
+| 2026-257F | 101393 | beacon | - | - | confirmed |
+| 2026-257H | 101395 | `4a` | - | - | confirmed |
+| 2026-257J | 101396 | `4b` | - | - | confirmed at two stations |
+| 2025-313Q | 67262 | `45` | ANSAT-1 | TA8WTF (TinyGS); the catalogue lists it unnamed | confirmed by repetition |
+| 2025-313AA | 67272 | `46` | Grifon-2 | TinyGS | confirmed |
+| 2025-313AF | 67277 | `42` | - | - | confirmed by repetition |
+| 2025-313AG | 67278 | `41` and beacon | - | - | confirmed at two stations |
+| 2025-155V | 64895 | `3c` | CSTP-4.1 | TinyGS, PE2BZ | confirmed at two stations |
+| 2025-155H | 64883 | `3d` | CSTP-4.2 | TinyGS, PE2BZ | confirmed by repetition (PE2BZ's station) |
+| 2024-199K | 61744 | `3b` | CSTP-2.11 | TinyGS | confirmed by repetition |
+| 2025-313AD | 67275 | `40` | SM-3.1 | TinyGS | first byte only |
+| 2025-313AE | 67276 | `43` | VM-3.1 | TinyGS | first byte only |
+| 2025-155G, 2025-155J | 64882, 64884 | `3e`, `3f` | CSTP-4.3, CSTP-4.4 | TinyGS | first byte only |
+
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
 
 | channel, MHz | clean pass (UTC) | frames | first | next best | reading |
