@@ -242,44 +242,27 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 
 ### Names
 
-Each object has a catalogue designation and NORAD number. A name appears only where an operator or TinyGS lists one; a dash means nobody has given us one.
+Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator or TinyGS lists one; a dash means nobody has given us one.
 
-**Launch 2026-257** (first-byte run `49` to `4d`)
-
-| object | NORAD | first byte | name | status |
-|---|---|---|---|---|
-| D | 101391 | `4d` | - | confirmed |
-| E | 101392 | `4c` | - | confirmed |
-| F | 101393 | beacon | - | confirmed |
-| G | 101394 | `49` | - | weak |
-| H | 101395 | `4a` | - | confirmed |
-| J | 101396 | `4b` | - | confirmed, two stations |
-
-**Launch 2025-313** (`40` to `47`)
-
-| object | NORAD | first byte | name | status |
-|---|---|---|---|---|
-| AA | 67272 | `46` | Grifon-2 | confirmed |
-| AF | 67277 | `42` | - | confirmed |
-| AG | 67278 | `41`, beacon | - | confirmed, two stations |
-| Q | 67262 | `45` | ANSAT-1 (a) | confirmed |
-| AD | 67275 | `40` | SM-3.1 | first byte only |
-| AE | 67276 | `43` | VM-3.1 | first byte only |
-
-**Launch 2025-155** (`3c` to `3f`)
-
-| object | NORAD | first byte | name | status |
-|---|---|---|---|---|
-| V | 64895 | `3c` | CSTP-4.1 | confirmed, two stations |
-| H | 64883 | `3d` | CSTP-4.2 | confirmed (PE2BZ's station) |
-| G | 64882 | `3e` | CSTP-4.3 | first byte only |
-| J | 64884 | `3f` | CSTP-4.4 | first byte only |
-
-**Launch 2024-199**
-
-| object | NORAD | first byte | name | status |
-|---|---|---|---|---|
-| K | 61744 | `3b` | CSTP-2.11 | confirmed |
+| launch | object | NORAD | first byte | name | status |
+|---|---|---|---|---|---|
+| 2026-257 | D | 101391 | `4d` | - | confirmed |
+| 2026-257 | E | 101392 | `4c` | - | confirmed |
+| 2026-257 | F | 101393 | beacon | - | confirmed |
+| 2026-257 | G | 101394 | `49` | - | weak |
+| 2026-257 | H | 101395 | `4a` | - | confirmed |
+| 2026-257 | J | 101396 | `4b` | - | confirmed, two stations |
+| 2025-313 | AA | 67272 | `46` | Grifon-2 | confirmed |
+| 2025-313 | AF | 67277 | `42` | - | confirmed |
+| 2025-313 | AG | 67278 | `41`, beacon | - | confirmed, two stations |
+| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | confirmed |
+| 2025-313 | AD | 67275 | `40` | SM-3.1 | first byte only |
+| 2025-313 | AE | 67276 | `43` | VM-3.1 | first byte only |
+| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | confirmed, two stations |
+| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | confirmed (PE2BZ's station) |
+| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | first byte only |
+| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | first byte only |
+| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | confirmed |
 
 Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees.
 
