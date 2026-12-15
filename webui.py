@@ -97,6 +97,11 @@ def update_elements(engine, ident):
         # nothing new came in: do not rewrite the file (and its .bak) with the same data
         return dict(ok=True, text="Nothing to download yet. " + r["text"] + ".", sources=r["rows"])
     res = install_elements(engine, ident, json.dumps(r["objects"]).encode())
+    if res.get("ok"):
+        try:
+            elements_src.archive_objects(folder, r["objects"])          # a dated copy, for fitting passes with the set nearest in time
+        except OSError:
+            pass
     res["sources"] = r["rows"]
     res["text"] = (res.get("text") or "").rstrip() + " Sources: " + r["text"] + "."
     return res

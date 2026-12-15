@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Nearest-epoch fitting: the Update elements button keeps a dated, gzipped copy of every merged set in `elements-archive/` (newest 60); new `tools/epochs.py` (`add`, `list`) archives a set by hand; `--elements-dir elements-archive` on `tools/passfit.py` and `tools/assign.py` fits each pass with the set nearest in time and prints which. `test/test_epochs.py`.
+- Docs: KeepTrack's names (via PE2BZ) in the Names table: 2026-257D is Germes 4 (KAIS); E to J are "CSTP x.01" to "x.05" in letter order, marked as unchecked placeholders.
 - Docs: PE2BZ's refit of `49` (G): first on 14 of 18 passes, all six Airspy passes at 11 to 59 Hz against 43 to 492 Hz for H, so 2026-257G moves from weak to likely, and `3d` (CSTP-4.2) from confirmed to likely, as he asked. He heard G on every day of the week, so G does not transmit only after a reboot. KeepTrack's names for 2026-257 are noted.
 - New `tools/assign.py`: fits all the first bytes of a launch on every pass and picks the best one-to-one assignment of objects to bytes (each object can match only one byte), per pass and summed over passes. Tells launch-mates apart when single-byte fits flip. `test/test_assign.py`.
 - Docs: 2025-155G (`3e`, CSTP-4.3) is confirmed by repetition (first on two passes, and in the best joint assignment); 2025-155J (`3f`, CSTP-4.4) is likely; the joint-assignment section; Polytech Universe-4 (`38`) is first again on 15 Dec (167 Hz vs 482 Hz), a repeat pass.

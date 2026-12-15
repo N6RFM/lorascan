@@ -244,16 +244,16 @@ A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` f
 
 ### Names
 
-Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator or TinyGS lists one; a dash means nobody has given us one.
+Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator, TinyGS or KeepTrack lists one; a dash means nobody has given us one.
 
 | launch | object | NORAD | first byte | name | status |
 |---|---|---|---|---|---|
-| 2026-257 | D | 101391 | `4d` | - | confirmed |
-| 2026-257 | E | 101392 | `4c` | - | confirmed |
-| 2026-257 | F | 101393 | beacon | - | confirmed |
-| 2026-257 | G | 101394 | `49` | - | likely |
-| 2026-257 | H | 101395 | `4a` | - | confirmed |
-| 2026-257 | J | 101396 | `4b` | - | confirmed, two stations |
+| 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | confirmed |
+| 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | confirmed |
+| 2026-257 | F | 101393 | beacon | CSTP x.02 (b) | confirmed |
+| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | likely |
+| 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | confirmed |
+| 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | confirmed, two stations |
 | 2025-313 | AA | 67272 | `46` | Grifon-2 | confirmed |
 | 2025-313 | AF | 67277 | `42` | - | confirmed |
 | 2025-313 | AG | 67278 | `41`, beacon | - | confirmed, two stations |
@@ -267,7 +267,7 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 | 2024-199 | K | 61744 | `3b` | CSTP-2.11 | confirmed |
 | 2024-199 | N | 61747 | `38` | Polytech Universe-4 | confirmed |
 
-Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees. "Likely" means the best fit leads (and the best joint assignment agrees, where we ran one), but the margins are too small or the passes too few to call it confirmed. "First byte only" means we have heard frames that start with that byte, but no Doppler fit has identified who sends them (each pass has 1 to 3 frames, too few to fit); the name comes from the unit-number run and the TinyGS list, and the row moves up once a pass with enough frames puts that object first.
+Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry, and (b), which PE2BZ found in KeepTrack: D is "Germes 4" (KAIS); E to K are "CSTP x.01" to "x.06" (STTS), apparently placeholders, here in letter order (K is not in the table) with the number x unknown. We have not checked them, and the 2025-155 launch shows that the numbering need not follow the letters. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees. "Likely" means the best fit leads (and the best joint assignment agrees, where we ran one), but the margins are too small or the passes too few to call it confirmed. "First byte only" means we have heard frames that start with that byte, but no Doppler fit has identified who sends them (each pass has 1 to 3 frames, too few to fit); the name comes from the unit-number run and the TinyGS list, and the row moves up once a pass with enough frames puts that object first.
 
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
 
@@ -312,7 +312,7 @@ Two of the stations that matter here are not ours, and their data counts the sam
 | PE2BZ (Ben) | a table of which first byte belongs to which 2026-257 object, built from his own TinyGS logs and fits; fits of D, E, H and J (J 20 Hz vs 123 Hz for F; E 17 Hz on 17 frames; H 17 to 18 Hz); a fit of G (see the Names table); pass-by-pass fits of `3c` (435.334 MHz) and `3d` (435.500 MHz) against the four CSTP-4 objects, each pass with the elements nearest in time, from TinyGS and his own Airspy scan; the ID fields of the status frames (`3c` carries `01 50 32 32`, "P22"; `3d` carries `02 51 33 32`, "Q32"); a note that SatNOGS's CSTP-4.1 signal at 436.725 MHz is probably CSTP-4.4's 436.723 MHz | KeepTrack's names for 2026-257 (D is "Germes 4" from KAIS; E, F, G, H, J and K are placeholders "CSTP x.01" to "x.06" from STTS); the first-byte names in `known-sats.json`, the J row above, the 2025-155 rows above |
 | TA8WTF | the first-byte-as-unit-number idea; first bytes `4b`, `4c`, `4d` and `45` from his own frames; the name ANSAT-1 for first byte `45` | the first-byte table in section 2 |
 
-**Use the elements nearest in time.** At about 500 km, drag makes old elements useless for telling apart four satellites of one launch. PE2BZ first got CSTP-4.3 and 4.4 for `3d` with one 13 Dec element set applied to passes back to November; with the element set nearest each pass, CSTP-4.2 comes first on every pass whose elements are under a day old. `passfit.py` uses one elements file for all passes, so it can only separate close neighbours on recent passes.
+**Use the elements nearest in time.** At about 500 km, drag makes old elements useless for telling apart four satellites of one launch. PE2BZ first got CSTP-4.3 and 4.4 for `3d` with one 13 Dec element set applied to passes back to November; with the element set nearest each pass, CSTP-4.2 comes first on every pass whose elements are under a day old. With one elements file for all passes, `passfit.py` can only separate close neighbours on recent passes. So the Update elements button now keeps a dated copy of every merged set (`elements-archive/`, the newest 60), `python3 tools/epochs.py add FILE --when 2026-12-11T21:05:00Z` adds one by hand (a CelesTrak download too), and `--elements-dir elements-archive` on `tools/passfit.py` and `tools/assign.py` fits each pass with the set nearest in time, before or after it, and prints which one. Sets from before the archive started are not there, so earlier passes keep the single file; add what you have kept.
 
 **Byte 12 is not a unit number.** PE2BZ noticed that byte 12 of the status frames reads `01` for `3c` and `02` for `3d`, which matches CSTP-4.1 and 4.2, and rightly called it a pointer, not proof. Our Texas log (CRC-good 130-byte frames, bytes 12 to 15) shows why it cannot be more: `3d`, `3e` and `3f` all read `02 51 33`, so it does not separate them; 2026-257 D, E and H (`4d`, `4c`, `4a`) all read `0e 51 35`, and J and G (`4b`, `49`) both read `10 47 39`. The field is a frame-type tag and a counter shared inside a group, not a satellite number. It does not help to confirm `3e` or `3f`.
 

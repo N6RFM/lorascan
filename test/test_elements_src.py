@@ -141,6 +141,7 @@ ident = dict(elements=None)
 res = webui.update_elements(eng, ident)
 assert res["ok"] and ident["elements"] == os.path.join(d3, "active.json") and "Sources:" in res["text"] and res["sources"], res
 assert json.load(open(ident["elements"]))[0]["NORAD_CAT_ID"] == 5
+assert len(E.list_archive(os.path.join(d3, "elements-archive"))) == 1                # a dated copy was kept for nearest-epoch fitting
 mt = os.path.getmtime(ident["elements"])
 res = webui.update_elements(eng, ident)                                     # pressed again at once: nothing downloaded, file untouched
 assert res["ok"] and res["text"].startswith("Nothing to download yet") and os.path.getmtime(ident["elements"]) == mt, res
