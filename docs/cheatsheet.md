@@ -96,6 +96,10 @@ Fit every pass of one first byte on its own (the same object should be first on 
 .venv/bin/python tools/passfit.py --mhz 437.55 437.60 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # a channel, beacons too
 .venv/bin/python tools/passfit.py --mhz 436.54 436.57 --len 68 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # only the 68-byte beacons on a shared channel
 ```
+Satellites of one launch that fit alike (several first bytes, each its own satellite): fit them together, one object to one byte:
+```
+.venv/bin/python tools/assign.py --bytes 3c 3d 3e 3f --norad 64895 64883 64882 64884 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200
+```
 `--utc` takes times of day only and matches every day in the log. `--dt 30` allows a time offset up to +-30 s: believe it
 only when the offset is small and the same on every pass. A few frames fit some Starlink by chance: with only 1 to 4
 detections the ranking means nothing. Several days' passes sharing one carrier constant did not work (the carrier moves).

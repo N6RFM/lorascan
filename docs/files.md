@@ -18,6 +18,7 @@
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
 | `fit_group.py` | fit one group of frames (a frequency range and a time window) against every object in an elements file; `tools/passfit.py` runs it once per pass |
 | `tools/passfit.py` | fit every pass of one first byte, or of one channel (`--mhz LO HI`, any frame length, beacons too; `--len 68` or `--len 130` keeps one kind), on its own: is the same object first on separate passes? (`--list` only lists the passes) |
+| `tools/assign.py` | fit all the first bytes of a launch on each pass and pick the best one-to-one assignment of objects to bytes, per pass and summed: tells launch-mates apart when single-byte fits flip |
 | `investigate.py` | the Investigations page's logic: the list of targets, groundtrack passes, conflicts, and the radio and rotor controller |
 | `summary.py` | the plain-language summary at the top of the report: the 130-byte family, CSTP beacons by boot time, launch labels from `launches.json` |
 | `review.py` | the Review page's data: what the last Identify run named, every fitted pass, the log and the SatNOGS ledger |

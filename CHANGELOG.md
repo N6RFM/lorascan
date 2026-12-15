@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `tools/assign.py`: fits all the first bytes of a launch on every pass and picks the best one-to-one assignment of objects to bytes (each object can match only one byte), per pass and summed over passes. Tells launch-mates apart when single-byte fits flip. `test/test_assign.py`.
+- Docs: 2025-155G (`3e`, CSTP-4.3) is confirmed by repetition (first on two passes, and in the best joint assignment); 2025-155J (`3f`, CSTP-4.4) is likely; the joint-assignment section; Polytech Universe-4 (`38`) is first again on 15 Dec (167 Hz vs 482 Hz), a repeat pass.
 - Docs: the Names table says what "First byte only" means.
 - Docs: byte 12 of the status frames is not a unit number. PE2BZ's `01`/`02` for `3c`/`3d` is real, but `3d`, `3e` and `3f` all read `02 51 33` in the Texas log, and D, E, H share `0e 51 35` and J, G share `10 47 39`; the paragraph now says so, and the `3d` status row no longer cites byte 12.
 - Docs: first byte `38` is Polytech Universe-4 (2024-199N, NORAD 61747): confirmed on the Doppler fit plus the published 435.250 MHz LoRa 62.5 kHz transmitter (SatNOGS), the TinyGS listing and the unit-number run. Was "lead only".
