@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: first byte `38` is Polytech Universe-4 (2024-199N, NORAD 61747): confirmed on the Doppler fit plus the published 435.250 MHz LoRa 62.5 kHz transmitter (SatNOGS), the TinyGS listing and the unit-number run. Was "lead only".
 - AUTHORS.md: Ben (PE2BZ) and TA8WTF are listed as contributors.
 - Docs: a "Names" table in the worked example (designation, NORAD, first byte, name, who supplied the name, status). Names are only those an operator or TinyGS gives; none are guessed.
 - Docs: confirmed identifications are stated plainly, without "thin margins" hedges (the numbers stay in the tables); J is confirmed at two stations. Leads and the weak G keep their qualifiers.
