@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `--min-el DEG` on `fit_group.py`, `tools/passfit.py` and `tools/assign.py`: leave out objects that were below DEG degrees at any frame (0 = visible only). The fitters used to rank every object in the file, so a pooled multi-pass fit could be won by an object that was below the horizon. Default unchanged. `test/test_fit_group_minel.py`.
 - New `data/pe2bz/`: PE2BZ's own files, unchanged, the per-pass fit of first byte `49` (G) and his evidence document of 29 Nov 2026 (not under our licence), and a README listing where each of his posts is (the LibreSpace thread post numbers and his Google Doc); `test/test_pe2bz_data.py` checks the CSV. His evidence adds four rows to the Names table (2025-313V `47`, the 2025-313AE beacon, and AK and AJ in the 400 MHz band, all confirmed by his fits) and makes 2025-313Q confirmed at two stations.
 - Docs: the worked example is split into seven pages under an index (`docs/example.md`): collecting and reading frames, Doppler-fitting, case files, chasing one object, results, neighbours (joint assignment, nearest elements) and other stations' data. Nothing removed; cross references and the link from the Investigations page updated.
 - Nearest-epoch fitting: the Update elements button keeps a dated, gzipped copy of every merged set in `elements-archive/` (newest 60); new `tools/epochs.py` (`add`, `list`) archives a set by hand; `--elements-dir elements-archive` on `tools/passfit.py` and `tools/assign.py` fits each pass with the set nearest in time and prints which. `test/test_epochs.py`.

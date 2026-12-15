@@ -82,6 +82,7 @@ def main(argv=None):
     ap.add_argument("--min-frames", type=int, default=4, help="fit passes with at least this many CRC-ok frames (default 4)")
     ap.add_argument("--gap", type=float, default=20.0, help="minutes of silence that start a new pass (default 20)")
     ap.add_argument("--top", type=int, default=3)
+    ap.add_argument("--min-el", type=float, default=None, metavar="DEG", help="leave out objects below DEG degrees at any frame (0: visible only)")
     ap.add_argument("--list", action="store_true", help="only list the passes")
     a = ap.parse_args(argv)
     if not a.byte and not a.mhz:
@@ -110,6 +111,8 @@ def main(argv=None):
         cmd = [sys.executable, os.path.join(HERE, "..", "fit_group.py"), "--detections", a.detections, "--elements", el,
                "--lat", str(a.lat), "--lon", str(a.lon), "--alt", str(a.alt), "--mhz", "%.4f" % lo, "%.4f" % hi,
                "--utc", s.strftime("%H:%M:%S"), e.strftime("%H:%M:%S"), "--top", str(a.top)]
+        if a.min_el is not None:
+            cmd += ["--min-el", str(a.min_el)]
         out = subprocess.run(cmd, capture_output=True, text=True).stdout
         print("\n".join(x for x in out.splitlines() if "rms" in x or "best" in x)[:700])
     return 0

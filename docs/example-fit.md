@@ -9,6 +9,8 @@ Step 3 of the [worked example](example.md): fit each signal's Doppler curve agai
 Download elements for 2026-257 (OMM JSON, since the ids are above 99999) and run Identify. For a pass it fits the observed frequency against the predicted
 curve of every object that was above the horizon, and ranks them by residual rms. **The margin matters more than the winner.**
 
+The command-line fitters (`fit_group.py`, `tools/passfit.py`, `tools/assign.py`) rank every object in the file, including ones that were below the horizon at a frame and so cannot have been heard, unless you add `--min-el 0`. The ranks quoted in this example count those objects, so they are conservative. Use `--min-el 0` when the fit pools several passes or days, where below-horizon objects can win by chance.
+
 ## Catalogue names and numbers
 
 **How the names work.** `2026-257` is the launch (the international designator: year 2026, 257th launch of the year). Every object released on it gets a letter, in the order the catalogue
