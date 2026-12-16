@@ -36,8 +36,8 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 | 2025-313 | AG | 67278 | `41`, beacon | - | confirmed, two stations |
 | 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | confirmed, two stations (Texas recheck 15 Dec: first on 5 of 7 passes, margins to 3.4x; Bristol's two frames inconclusive) |
 | 2025-313 | V | 67267 | `47` | - | confirmed (PE2BZ) |
-| 2025-313 | AD | 67275 | `40` | SM-3.1 | first byte only |
-| 2025-313 | AE | 67276 | `43` | VM-3.1 | first byte only |
+| 2025-313 | AD | 67275 | `40` | SM-3.1 | likely (Texas: first on 10 Dec, 3.5x; second on 13 Dec behind FLOCK 4H-15, which fits both passes) |
+| 2025-313 | AE | 67276 | `43` | VM-3.1 | confirmed (Texas: first on 4 of 5 passes, margins to 40x; second on the fifth) |
 | 2025-313 | AE | 67276 | beacon, 435.141 MHz | VM-3.1 | confirmed (PE2BZ) |
 | 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | - | confirmed (PE2BZ) |
 | 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | - | confirmed (PE2BZ) |
