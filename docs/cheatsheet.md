@@ -98,6 +98,12 @@ Fit every pass of one first byte on its own (the same object should be first on 
 ```
 Each pass with the elements nearest in time (the Update elements button keeps dated copies in `elements-archive/`; add others with `tools/epochs.py add FILE --when 2026-12-11T21:05:00Z`): add `--elements-dir elements-archive` to `passfit.py` or `assign.py`.
 
+Which coming passes can settle a Likely row? `tools/separate.py` lists the passes at your station where the target's predicted Doppler differs from each rival's by more than `--need` Hz (default 150) after one constant is taken out, and the age of the elements at the pass. Record those; skip the rest.
+
+```
+.venv/bin/python tools/separate.py --norad 64883 64895 64882 64884 --all-pairs --elements active.json --lat 40.0 --lon -90.0 --alt 200 --mhz 435.5 --hours 72
+```
+
 `--min-el 0` on `fit_group.py`, `passfit.py` and `assign.py` leaves out objects that were below the horizon at some frame (they cannot be the transmitter). Use it when several passes or days are fitted together.
 
 Satellites of one launch that fit alike (several first bytes, each its own satellite): fit them together, one object to one byte:
