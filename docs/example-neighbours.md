@@ -21,8 +21,11 @@ The bytes and the objects are in the same order, so the first object is the one 
 | 14 Dec 21:21 UTC (37 degrees) | the expected one | 565 | first, next best 691 |
 | 15 Dec 10:21 UTC (86 degrees) | `3c` J and `3f` V swapped | 422 | second, 425 (V and J cannot be told apart) |
 | both added | the expected one | 990 | first, next best 1,231 |
+| 15 Dec 22:25 UTC | the expected one | 334 | first, next best 362 |
+| 16 Dec 09:52 UTC (elements 21 h old) | `3c` J and `3f` V swapped | 589 | fourth, 650 (the other three are 589, 637 and 648) |
+| all four passes added | the expected one | 1,974 | first, next best 2,466 (1.25x) |
 
-`3d` is H and `3e` is G on both passes. `3c` is V and `3f` is J on the first, and tied on the second; the sum favors them. Elements matter: use the set nearest the pass (see "Use the elements nearest in time" below).
+`3e` is G in the best assignment of every pass. `3d` is H on three of the four; on the fourth, the pass with the oldest elements, `3d` fits J (17 Hz) and V (39 Hz) better than H (216 Hz). `3c` is V and `3f` is J on two passes, tied on one and swapped on the last; the sum over the four favors them by 1.25x, which keeps `3d` and `3f` at Likely. Elements matter: use the set nearest the pass (see "Use the elements nearest in time" below).
 
 ## Use the elements nearest in time
 
