@@ -27,7 +27,7 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 |---|---|---|---|---|---|
 | 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | confirmed |
 | 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | confirmed |
-| 2026-257 | F | 101393 | beacon | CSTP x.02 (b) | confirmed |
+| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | confirmed (beacon); `48` likely |
 | 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | likely |
 | 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | confirmed |
 | 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | confirmed, two stations |
