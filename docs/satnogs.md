@@ -92,3 +92,5 @@ offered, and neither is a name with several matches.
 ## Held-back satellites: sending under an id you choose
 
 A satellite the DB has no entry for under its NORAD number is held back. On the Review page it gets a "send as id" box. If you know the SatNOGS id the DB files it under (for example the temporary id the DB gave a new satellite; the DB's own suggestion is offered as a button), type it and press Preview ticked again. The preview names the DB entry behind that id and counts the frames; Upload then sends them under that id. The id must exist in the DB and must not be listed as decayed. Only use an id whose entry you are sure is the same satellite: the DB does not link the two numbers, and frames sent to the wrong entry are wrong data for everyone.
+
+To compare our identifications with what the DB holds, run `python3 tools/satnogs_check.py`: per object it shows whether the DB has the NORAD number, a name, and a LoRa transmitter near the channel we hear, and lists the DB transmitters that sit near a different object's channel. The result for 2024 and 2025 is in [Confidence, names and what is still open](example-results.md).
