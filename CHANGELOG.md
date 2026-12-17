@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the names table notes that its NORAD numbers were checked against the elements file on 16 Dec.
 - Docs: a key under the names table says what agrees, other channel, not in DB and not checked mean.
 - Docs: the names table in `example-results.md` has a SatNOGS DB column (agrees / other channel / not in DB, 16 Dec); `files.md` lists `tools/separate.py` and `tools/satnogs_check.py` and the `--byte`/`--len` options of `fit_group.py`; `satnogs.md` points to the check.
 - `tools/satnogs_check.py`: the reverse check takes its own tolerance (`--tol-rev`, default 15 kHz, was 60), prints the distance in kHz, and lists a transmitter once however often the DB repeats it. Docs: the 16 Dec cross-check of our table against the SatNOGS DB (9 of 18 rows agree; AA, V and AE are absent; V, J, H and AU are listed on other frequencies; 435.840 MHz is under both AD and AF).
