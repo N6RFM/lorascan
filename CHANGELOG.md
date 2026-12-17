@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: an operator column in the names table and a launches table (date, rocket, provider, main payload, sources, 17 Dec); Grifon-3 conflict between KeepTrack (AL) and the SatNOGS DB (AJ) marked open.
 - Docs: the names table notes that its NORAD numbers were checked against the elements file on 16 Dec.
 - Docs: a key under the names table says what agrees, other channel, not in DB and not checked mean.
 - Docs: the names table in `example-results.md` has a SatNOGS DB column (agrees / other channel / not in DB, 16 Dec); `files.md` lists `tools/separate.py` and `tools/satnogs_check.py` and the `--byte`/`--len` options of `fit_group.py`; `satnogs.md` points to the check.
