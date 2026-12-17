@@ -7,6 +7,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 import satnogs_db, satnogs_check
 
+def block0(text, key):
+    i = text.index(key)
+    return text[i:i + 400]
 def sat(n, name, status="alive"):
     return dict(norad_cat_id=n, name=name, sat_id="SID-%d" % n, status=status)
 def tx(n, mhz, mode="LoRa", alive=True):
@@ -19,10 +22,19 @@ def get(url, **kw):
     return sats if "/satellites/" in url else txs
 db = satnogs_db.SatnogsDB(tempfile.mkdtemp(), get=get)
 assert db.load()
+import tinygs_list
+TG = """CSTP 4.1
+1 64895U 25155V   26337.85006032  .00009007  00000-0  29150-3 0  9991
+2 64895  97.4804 307.4586 0005150 310.6406  49.4387 15.32270685106708
+"""
+tg = tinygs_list.TinyGS(tempfile.mkdtemp(), get=lambda: TG)
+assert tg.load()
 buf = io.StringIO()
 with redirect_stdout(buf):
-    assert satnogs_check.main([], db=db) == 0
+    assert satnogs_check.main(["--launches", "2024-199", "2025-155", "2025-313"], db=db, tg=tg) == 0
 out = buf.getvalue()
+assert "TinyGS: listed as CSTP 4.1 (by norad)" in block0(out, "2025-155 V  64895"), out
+assert "TinyGS: not listed" in block0(out, "2025-155 H  64883"), out
 def block(text, key):
     i = text.index(key)
     return text[i:i + 330]
@@ -42,6 +54,10 @@ assert "reverse:" in out.splitlines()[-1] and "MISMATCH" in out.splitlines()[-1]
 # a launch filter leaves the others out
 buf = io.StringIO()
 with redirect_stdout(buf):
-    satnogs_check.main(["--launches", "2024-199"], db=db)
+    satnogs_check.main(["--launches", "2024-199"], db=db, tg=tg)
 assert "2025-155" not in buf.getvalue() and "2024-199 N" in buf.getvalue()
+buf = io.StringIO()
+with redirect_stdout(buf):
+    satnogs_check.main(["--launches", "2026-257"], db=db, tg=tg)
+assert "2026-257 D  101391" in buf.getvalue() and "NOT IN THE DB" in buf.getvalue() and "2026-257 J  101396" in buf.getvalue()
 print("satnogs_check OK")

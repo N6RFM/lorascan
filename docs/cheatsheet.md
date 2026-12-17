@@ -98,7 +98,7 @@ Fit every pass of one first byte on its own (the same object should be first on 
 ```
 Each pass with the elements nearest in time (the Update elements button keeps dated copies in `elements-archive/`; add others with `tools/epochs.py add FILE --when 2026-12-11T21:05:00Z`): add `--elements-dir elements-archive` to `passfit.py` or `assign.py`.
 
-Do our NORAD numbers agree with the SatNOGS DB? `python3 tools/satnogs_check.py` lists, for each object of our table, what the DB holds (name, status, LoRa transmitters) and flags a transmitter that the DB puts on the channel of a different object of ours (`--launches 2026-257` adds that launch, `--tol 30` narrows the channel match; the table is `OURS` at the top of the tool).
+Do our NORAD numbers agree with the SatNOGS DB (and does TinyGS list them)? `python3 tools/satnogs_check.py` lists, for each object of our table, what the DB holds (name, status, LoRa transmitters) and flags a transmitter that the DB puts on the channel of a different object of ours (`--launches 2026-257` adds that launch, `--tol 30` narrows the channel match; the table is `OURS` at the top of the tool).
 
 Which coming passes can settle a Likely row? `tools/separate.py` lists the passes at your station where the target's predicted Doppler differs from each rival's by more than `--need` Hz (default 150) after one constant is taken out, and the age of the elements at the pass. Record those; skip the rest.
 
