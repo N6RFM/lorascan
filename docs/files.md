@@ -16,10 +16,12 @@
 | `classify.py` | frame decoders for a few known families, channel hints, report/CSV builders |
 | `passes.py` | rise/peak/set times, with azimuth and elevation, of catalog objects (by name or `--norad`) for your location |
 | `identify.py` | offline Doppler identification (needs `retune_scheduler.py` for its element loader) |
-| `fit_group.py` | fit one group of frames (a frequency range and a time window) against every object in an elements file; `tools/passfit.py` runs it once per pass |
+| `fit_group.py` | fit one group of frames (a frequency range and a time window; `--byte XX` and `--len N` keep one first byte and one frame length) against every object in an elements file; `tools/passfit.py` runs it once per pass |
 | `tools/passfit.py` | fit every pass of one first byte, or of one channel (`--mhz LO HI`, any frame length, beacons too; `--len 68` or `--len 130` keeps one kind), on its own: is the same object first on separate passes? (`--list` only lists the passes) |
 | `tools/epochs.py` | keep dated copies of the elements (`elements-archive/`: `add`, `list`); `--elements-dir` on `passfit.py` and `assign.py` fits each pass with the set nearest in time |
 | `tools/assign.py` | fit all the first bytes of a launch on each pass and pick the best one-to-one assignment of objects to bytes, per pass and summed: tells launch-mates apart when single-byte fits flip |
+| `tools/separate.py` | which coming passes at your station can settle a Likely row: lists the passes where the target's predicted Doppler differs from each rival's by more than `--need` Hz, with the age of the elements at each pass |
+| `tools/satnogs_check.py` | compare our table (object, NORAD number, first byte, channel) with the SatNOGS DB: names, status and LoRa transmitters per NORAD number, and which of our channels each DB transmitter is near (`--tol`, `--tol-rev`) |
 | `investigate.py` | the Investigations page's logic: the list of targets, groundtrack passes, conflicts, and the radio and rotor controller |
 | `summary.py` | the plain-language summary at the top of the report: the 130-byte family, CSTP beacons by boot time, launch labels from `launches.json` |
 | `review.py` | the Review page's data: what the last Identify run named, every fitted pass, the log and the SatNOGS ledger |
