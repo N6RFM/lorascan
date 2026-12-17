@@ -35,7 +35,9 @@ assert "no LoRa transmitter listed" in block(out, "2024-199 K  61744") or "NO Lo
 # reverse: AF (67277) is listed on 435.840, the channel of our AD (67275): a mismatch; AD itself is ok
 assert any(l.startswith("67277") and "<--" in l and "67275" in l for l in out.splitlines()), out
 assert any(l.startswith("67275") and "= our 2025-313 AD" in l for l in out.splitlines()), out
-assert any(l.startswith("64882") and "no channel of ours" in l for l in out.splitlines()), out                      # 999 MHz: nothing of ours
+assert any(l.startswith("64882") and "no channel of ours" in l for l in out.splitlines()), out
+assert out.count("67275 OBJECT AD") == 2 and sum(1 for l in out.splitlines() if l.startswith("64895")) == 1, out    # no repeated lines
+assert any(l.startswith("67277") and "0 kHz away" in l for l in out.splitlines()), out                          # the distance is shown                      # 999 MHz: nothing of ours
 assert "reverse:" in out.splitlines()[-1] and "MISMATCH" in out.splitlines()[-1], out
 # a launch filter leaves the others out
 buf = io.StringIO()

@@ -7,8 +7,9 @@ Two checks, for the 2024-199, 2025-155 and 2025-313 launches (2026-257 with --la
 
   1. Forward: for every object in our table (OURS below: launch, object, NORAD, first byte, name, our channel), what the SatNOGS DB
      holds under that NORAD: name, status, and whether a LoRa transmitter is listed within 60 kHz of the channel we hear it on.
-  2. Reverse: every LoRa transmitter the DB lists for a NORAD number of those launches, and which of our channels it sits on. A
-     transmitter that sits on the channel of a different object of ours is a cross-assignment: the DB, or we, have two objects swapped.
+  2. Reverse: every LoRa transmitter the DB lists for a NORAD number of those launches, and which of our channels it is near (--tol-rev,
+     15 kHz). A transmitter near the channel of a different object of ours is a candidate cross-assignment, the DB or we have two
+     objects swapped; the distance is printed, because a unit that hops channels can be on a neighbour's channel and still be itself.
 
 Needs the network once a day (two bulk downloads, cached as satnogs-db-*.json in --cache-dir).  Run it at a station:
 
@@ -100,17 +101,22 @@ def reverse(db, launches, tol_hz):
         lo, hi = RANGES[launch]
         for norad in sorted(k for k in set(db.tx) | set(db.sats) if lo <= k <= hi):
             sn = db.name(norad)[0]
+            seen = set()
             for t in lora_txs(db, norad):
                 f = float(t["downlink_low"]) / 1e6
+                if (round(f, 4), _state(t)) in seen:                  # the DB often lists the same transmitter several times
+                    continue
+                seen.add((round(f, 4), _state(t)))
                 near = sorted((abs(f - c[0]), c) for c in chans if abs(f - c[0]) * 1e6 <= tol_hz)
                 if not near:
                     verdict, text = "ours-none", "no channel of ours here"
                 else:
                     c = near[0][1]
+                    dk = abs(f - c[0]) * 1e3
                     if c[1] == norad:
-                        verdict, text = "ok", "= our %s %s `%s` (%.3f MHz)" % (c[2], c[3], c[4], c[0])
+                        verdict, text = "ok", "= our %s %s `%s` (%.3f MHz, %.0f kHz)" % (c[2], c[3], c[4], c[0], dk)
                     else:
-                        verdict, text = "MISMATCH", "sits on our %s %s `%s` (NORAD %d, %.3f MHz)" % (c[2], c[3], c[4], c[1], c[0])
+                        verdict, text = "MISMATCH", "near our %s %s `%s` (NORAD %d, %.3f MHz, %.0f kHz away)" % (c[2], c[3], c[4], c[1], c[0], dk)
                 out.append(("%d %-20s LoRa %.3f MHz%s" % (norad, (sn or "-")[:20], f, "" if _state(t) == "active" else " (inactive)"), text, verdict))
     return out
 
@@ -119,6 +125,7 @@ def main(argv=None, db=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--launches", nargs="+", default=["2024-199", "2025-155", "2025-313"], choices=sorted(RANGES))
     ap.add_argument("--tol", type=float, default=60.0, help="kHz: how close a DB transmitter must be to our channel (default 60)")
+    ap.add_argument("--tol-rev", type=float, default=15.0, help="kHz: reverse check, how close counts as the same channel (default 15; a Doppler shift alone is up to 10)")
     ap.add_argument("--cache-dir", default=".", help="where satnogs-db-*.json is kept (default: here)")
     a = ap.parse_args(argv)
     if db is None:
@@ -135,7 +142,7 @@ def main(argv=None, db=None):
         print(head + ("" if v == "agrees" else "   <--") + "\n      " + text)
     print("\n=== reverse: every LoRa transmitter the DB lists for these launches' NORAD numbers")
     rc = {}
-    for head, text, v in reverse(db, a.launches, tol):
+    for head, text, v in reverse(db, a.launches, a.tol_rev * 1e3):
         rc[v] = rc.get(v, 0) + 1
         print("%-52s %s%s" % (head, text, "   <--" if v == "MISMATCH" else ""))
     print("\nforward: %s;  reverse: %s" % (", ".join("%d %s" % (n, k) for k, n in sorted(counts.items())) or "nothing",
