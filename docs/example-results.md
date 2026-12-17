@@ -23,37 +23,52 @@ Step 5 of the [worked example](example.md): what is confirmed, likely, weak or o
 
 Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator, TinyGS or KeepTrack lists one; a dash means nobody has given us one.
 
-| launch | object | NORAD | first byte | name | status | SatNOGS DB (16 Dec) |
-|---|---|---|---|---|---|---|
-| 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | confirmed | not checked |
-| 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | confirmed | not checked |
-| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | confirmed (beacon); `48` likely | not checked |
-| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | likely | not checked |
-| 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | confirmed | not checked |
-| 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | confirmed, two stations | not checked |
-| 2025-313 | AA | 67272 | `46` | Grifon-2 | confirmed | not in DB |
-| 2025-313 | AF | 67277 | `42` | - | confirmed | agrees (436.075; also lists 435.840, 435.050) |
-| 2025-313 | AG | 67278 | `41`, beacon | - | confirmed, two stations | beacon agrees (435.416); `41` not listed |
-| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | confirmed, two stations (Texas recheck 15 Dec: first on 5 of 7 passes, margins to 3.4x; Bristol's two frames inconclusive) | agrees (435.735; DB name OBJECT Q) |
-| 2025-313 | V | 67267 | `47` | - | confirmed (PE2BZ) | not in DB |
-| 2025-313 | AD | 67275 | `40` | SM-3.1 | likely (Texas: first on 10 Dec, 3.5x; second on 13 Dec behind FLOCK 4H-15, which fits both passes) | agrees (435.840; also 436.176); DB name Object AD |
-| 2025-313 | AE | 67276 | `43` | VM-3.1 | confirmed (Texas: first on 4 of 5 passes, margins to 40x; second on the fifth) | not in DB |
-| 2025-313 | AE | 67276 | beacon, 435.141 MHz | VM-3.1 | confirmed (PE2BZ) | not in DB |
-| 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | - | confirmed (PE2BZ) | agrees (Grifon-1) |
-| 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | - | confirmed (PE2BZ) | agrees (Grifon-3) |
-| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | confirmed, two stations | other channel (DB lists 436.725, the beacon) |
-| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | likely | other channel (DB lists 437.162) |
-| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | confirmed | agrees (435.575) |
-| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | likely | other channel (DB lists 436.723, the beacon) |
-| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | confirmed | agrees (435.950) |
-| 2024-199 | N | 61747 | `38` | Polytech Universe-4 | confirmed | agrees (435.250) |
-| 2024-199 | AU | 61777 | `36` | CSTP-2.1 | likely (first on both passes with `36` and `38`, 3.1x on the best) | other channel (DB lists 437.485, outside our scans) |
+| launch | object | NORAD | first byte | name | operator | status | SatNOGS DB (16 Dec) |
+|---|---|---|---|---|---|---|---|
+| 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | - | confirmed | not checked |
+| 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | - | confirmed | not checked |
+| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | - | confirmed (beacon); `48` likely | not checked |
+| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | - | likely | not checked |
+| 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | - | confirmed | not checked |
+| 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | - | confirmed, two stations | not checked |
+| 2025-313 | AA | 67272 | `46` | Grifon-2 | NOVSU? (Grifon series) [2] | confirmed | not in DB |
+| 2025-313 | AF | 67277 | `42` | - | - | confirmed | agrees (436.075; also lists 435.840, 435.050) |
+| 2025-313 | AG | 67278 | `41`, beacon | - | - | confirmed, two stations | beacon agrees (435.416); `41` not listed |
+| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | - | confirmed, two stations (Texas recheck 15 Dec: first on 5 of 7 passes, margins to 3.4x; Bristol's two frames inconclusive) | agrees (435.735; DB name OBJECT Q) |
+| 2025-313 | V | 67267 | `47` | - | - | confirmed (PE2BZ) | not in DB |
+| 2025-313 | AD | 67275 | `40` | SM-3.1 | - | likely (Texas: first on 10 Dec, 3.5x; second on 13 Dec behind FLOCK 4H-15, which fits both passes) | agrees (435.840; also 436.176); DB name Object AD |
+| 2025-313 | AE | 67276 | `43` | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (Texas: first on 4 of 5 passes, margins to 40x; second on the fifth) | not in DB |
+| 2025-313 | AE | 67276 | beacon, 435.141 MHz | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (PE2BZ) | not in DB |
+| 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-1) |
+| 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-3) |
+| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | STC [1] | confirmed, two stations | other channel (DB lists 436.725, the beacon) |
+| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | STC [1] | likely | other channel (DB lists 437.162) |
+| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | STC [1] | confirmed | agrees (435.575) |
+| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | STC [1] | likely | other channel (DB lists 436.723, the beacon) |
+| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | STTS [2] | confirmed | agrees (435.950) |
+| 2024-199 | N | 61747 | `38` | Polytech Universe-4 | SPbPU [3] | confirmed | agrees (435.250) |
+| 2024-199 | AU | 61777 | `36` | CSTP-2.1 | STTS? (CSTP series) [2] | likely (first on both passes with `36` and `38`, 3.1x on the best) | other channel (DB lists 437.485, outside our scans) |
 
 The NORAD numbers were checked against the elements file (CelesTrak, fetched 14 Dec) on 16 Dec: all 23 rows match.
 
 The SatNOGS DB column compares the frequency we hear each object on with the LoRa frequencies the [SatNOGS DB](https://db.satnogs.org) lists for the same NORAD number (`tools/satnogs_check.py`, 16 Dec). **Agrees**: the DB lists a LoRa transmitter within 60 kHz of our frequency. **Other channel**: the DB lists the object, but only on frequencies far from ours (the frequency is given); this says the DB has a different frequency on file, not that the identification is wrong. **Not in DB**: the DB has no LoRa entry under that NORAD number. **Not checked**: the check covered 2024 and 2025 only.
 
 Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry, and (b), which PE2BZ found in KeepTrack: D is "Germes 4" (KAIS); E to K are "CSTP x.01" to "x.06" (STTS), apparently placeholders, here in letter order (K is not in the table) with the number x unknown. We have not checked them, and the 2025-155 launch shows that the numbering need not follow the letters. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees. "Confirmed (PE2BZ)" means his fits are the evidence and we have not heard or fitted it ourselves (the two 400 MHz senders are outside our scans). "Likely" means the best fit leads (and the best joint assignment agrees, where we ran one), but the margins are too small or the passes too few to call it confirmed. "First byte only" means we have heard frames that start with that byte, but no Doppler fit has identified who sends them (each pass has 1 to 3 frames, too few to fit); the name comes from the unit-number run and the TinyGS list, and the row moves up once a pass with enough frames puts that object first.
+
+## Launches and operators
+
+All four launches are rideshares on a Roscosmos Soyuz-2.1b with a Fregat upper stage from Vostochny (site 1S), organised by Glavkosmos. Looked up on 17 Dec; a question mark marks an operator that is inferred from a series name, and a dash means none was found.
+
+| launch | date (UTC) | main payload | rideshare | source |
+|---|---|---|---|---|
+| 2024-199 | 4 Nov 2024, 23:18 | Ionosfera-M 1 and 2 | about 50 small satellites (51 Russian, with the pair) | [2] [4] |
+| 2025-155 | 25 Jul 2025, 05:54 | Ionosfera-M 3 and 4 | 18 small satellites, under Glavkosmos contracts | [3] [5] |
+| 2025-313 | 28 Dec 2025, 13:18 | Aist-2T 1 and 2 (RKTs Progress/Roscosmos) | 50 small satellites, 48 under Glavkosmos contracts, including Iranian, Belarusian, Montenegrin and Kuwaiti ones | [3] [6] |
+| 2026-257 | 14 Nov 2026 | "Soyuz Rideshare 17" (13 payloads; operator GKLS/FKA) | no payload list found | [7] |
+
+Operator sources: [1] nanosats.eu, CSTP 4 (3U CubeSat built and operated by STC, Spetsialny Tekhnologichesky Center); [2] KeepTrack launch pages (CSTP-2.11 under STTS; Grifon-3 as 2025-313AL, NOVSU); [3] Glavkosmos news and launch pages (Polytech Universe-4 and -5 by Peter the Great St. Petersburg Polytechnic University, SPbPU; VM-3.1 named for Voyenmekh); [4] russianspaceweb.com/ionosfera-1-2.html; [5] russianspaceweb.com/ionosfera-3-4.html; [6] russianspaceweb.com/aist2t.html; [7] orbitalradar.com, Soyuz Rideshare 17.
+
+Open: KeepTrack lists Grifon-3 as 2025-313AL, but the SatNOGS DB names 67280 (2025-313AJ) Grifon-3. One of the two is wrong, and our table leaves AK and AJ unnamed until it is settled.
 
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
 
