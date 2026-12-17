@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `docs/example-results.md`: the names table has a TinyGS column and the 2026-257 rows are checked against the SatNOGS DB (only D is listed); a paragraph on what the reverse check shows.
 - `tools/satnogs_check.py`: covers the 2026-257 launch as well (D, E, F, G, H, J) and prints, on each forward line, whether TinyGS lists the NORAD number and under what name (the TinyGS list holds names and catalogue numbers only).
 - Docs: an operator column in the names table and a launches table (date, rocket, provider, main payload, sources, 17 Dec); Grifon-3 conflict between KeepTrack (AL) and the SatNOGS DB (AJ) marked open.
 - Docs: the names table notes that its NORAD numbers were checked against the elements file on 16 Dec.

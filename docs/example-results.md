@@ -23,35 +23,35 @@ Step 5 of the [worked example](example.md): what is confirmed, likely, weak or o
 
 Each object has a catalogue designation (launch plus letter) and NORAD number. A name appears only where an operator, TinyGS or KeepTrack lists one; a dash means nobody has given us one.
 
-| launch | object | NORAD | first byte | name | operator | status | SatNOGS DB (16 Dec) |
-|---|---|---|---|---|---|---|---|
-| 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | - | confirmed | not checked |
-| 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | - | confirmed | not checked |
-| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | - | confirmed (beacon); `48` likely | not checked |
-| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | - | likely | not checked |
-| 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | - | confirmed | not checked |
-| 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | - | confirmed, two stations | not checked |
-| 2025-313 | AA | 67272 | `46` | Grifon-2 | NOVSU? (Grifon series) [2] | confirmed | not in DB |
-| 2025-313 | AF | 67277 | `42` | - | - | confirmed | agrees (436.075; also lists 435.840, 435.050) |
-| 2025-313 | AG | 67278 | `41`, beacon | - | - | confirmed, two stations | beacon agrees (435.416); `41` not listed |
-| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | - | confirmed, two stations (Texas recheck 15 Dec: first on 5 of 7 passes, margins to 3.4x; Bristol's two frames inconclusive) | agrees (435.735; DB name OBJECT Q) |
-| 2025-313 | V | 67267 | `47` | - | - | confirmed (PE2BZ) | not in DB |
-| 2025-313 | AD | 67275 | `40` | SM-3.1 | - | likely (Texas: first on 10 Dec, 3.5x; second on 13 Dec behind FLOCK 4H-15, which fits both passes) | agrees (435.840; also 436.176); DB name Object AD |
-| 2025-313 | AE | 67276 | `43` | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (Texas: first on 4 of 5 passes, margins to 40x; second on the fifth) | not in DB |
-| 2025-313 | AE | 67276 | beacon, 435.141 MHz | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (PE2BZ) | not in DB |
-| 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-1) |
-| 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-3) |
-| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | STC [1] | confirmed, two stations | other channel (DB lists 436.725, the beacon) |
-| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | STC [1] | likely | other channel (DB lists 437.162) |
-| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | STC [1] | confirmed | agrees (435.575) |
-| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | STC [1] | likely | other channel (DB lists 436.723, the beacon) |
-| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | STTS [2] | confirmed | agrees (435.950) |
-| 2024-199 | N | 61747 | `38` | Polytech Universe-4 | SPbPU [3] | confirmed | agrees (435.250) |
-| 2024-199 | AU | 61777 | `36` | CSTP-2.1 | STTS? (CSTP series) [2] | likely (first on both passes with `36` and `38`, 3.1x on the best) | other channel (DB lists 437.485, outside our scans) |
+| launch | object | NORAD | first byte | name | operator | status | SatNOGS DB (16-17 Dec) | TinyGS list (17 Dec) |
+|---|---|---|---|---|---|---|---|---|
+| 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | - | confirmed | agrees (436.350; DB name Object D) | not listed |
+| 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | - | confirmed | not in DB | not listed |
+| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | - | confirmed (beacon); `48` likely | not in DB | not listed |
+| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | - | likely | not in DB | not listed |
+| 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | - | confirmed | not in DB | not listed |
+| 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | - | confirmed, two stations | not in DB | not listed |
+| 2025-313 | AA | 67272 | `46` | Grifon-2 | NOVSU? (Grifon series) [2] | confirmed | not in DB | Grifon-2 |
+| 2025-313 | AF | 67277 | `42` | - | - | confirmed | agrees (436.075; also lists 435.840, 435.050) | Vladivostok-2 |
+| 2025-313 | AG | 67278 | `41`, beacon | - | - | confirmed, two stations | beacon agrees (435.416); `41` not listed | not listed |
+| 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | - | confirmed, two stations (Texas recheck 15 Dec: first on 5 of 7 passes, margins to 3.4x; Bristol's two frames inconclusive) | agrees (435.735; DB name OBJECT Q) | ANSAT-1 |
+| 2025-313 | V | 67267 | `47` | - | - | confirmed (PE2BZ) | not in DB | not listed |
+| 2025-313 | AD | 67275 | `40` | SM-3.1 | - | likely (Texas: first on 10 Dec, 3.5x; second on 13 Dec behind FLOCK 4H-15, which fits both passes) | agrees (435.840; also 436.176); DB name Object AD | SM-3.1 (2 transmitters) |
+| 2025-313 | AE | 67276 | `43` | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (Texas: first on 4 of 5 passes, margins to 40x; second on the fifth) | not in DB | VM-3.1 |
+| 2025-313 | AE | 67276 | beacon, 435.141 MHz | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (PE2BZ) | not in DB | VM-3.1 |
+| 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-1) | Grifon-1 |
+| 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-3) | Grifon-3 |
+| 2025-155 | V | 64895 | `3c` | CSTP-4.1 | STC [1] | confirmed, two stations | other channel (DB lists 436.725, the beacon) | CSTP-4.1 |
+| 2025-155 | H | 64883 | `3d` | CSTP-4.2 | STC [1] | likely | other channel (DB lists 437.162) | CSTP-4.2 |
+| 2025-155 | G | 64882 | `3e` | CSTP-4.3 | STC [1] | confirmed | agrees (435.575) | CSTP-4.3 |
+| 2025-155 | J | 64884 | `3f` | CSTP-4.4 | STC [1] | likely | other channel (DB lists 436.723, the beacon) | CSTP-4.4 |
+| 2024-199 | K | 61744 | `3b` | CSTP-2.11 | STTS [2] | confirmed | agrees (435.950) | CSTP-2.11 |
+| 2024-199 | N | 61747 | `38` | Polytech Universe-4 | SPbPU [3] | confirmed | agrees (435.250) | Surve-260827-K4KDR |
+| 2024-199 | AU | 61777 | `36` | CSTP-2.1 | STTS? (CSTP series) [2] | likely (first on both passes with `36` and `38`, 3.1x on the best) | other channel (DB lists 437.485, outside our scans) | CSTP-2.1 |
 
 The NORAD numbers were checked against the elements file (CelesTrak, fetched 14 Dec) on 16 Dec: all 23 rows match.
 
-The SatNOGS DB column compares the frequency we hear each object on with the LoRa frequencies the [SatNOGS DB](https://db.satnogs.org) lists for the same NORAD number (`tools/satnogs_check.py`, 16 Dec). **Agrees**: the DB lists a LoRa transmitter within 60 kHz of our frequency. **Other channel**: the DB lists the object, but only on frequencies far from ours (the frequency is given); this says the DB has a different frequency on file, not that the identification is wrong. **Not in DB**: the DB has no LoRa entry under that NORAD number. **Not checked**: the check covered 2024 and 2025 only.
+The SatNOGS DB column compares the frequency we hear each object on with the LoRa frequencies the [SatNOGS DB](https://db.satnogs.org) lists for the same NORAD number (`tools/satnogs_check.py`, 16 Dec). **Agrees**: the DB lists a LoRa transmitter within 60 kHz of our frequency. **Other channel**: the DB lists the object, but only on frequencies far from ours (the frequency is given); this says the DB has a different frequency on file, not that the identification is wrong. **Not in DB**: the DB has no LoRa entry under that NORAD number. The **TinyGS list** column says whether TinyGS tracks the NORAD number and under what name; the list holds names and catalogue numbers only, so no frequency can be compared. The 2026-257 rows were checked on 17 Dec.
 
 Names come from TinyGS, apart from (a), which TA8WTF gave and the catalogue does not carry, and (b), which PE2BZ found in KeepTrack: D is "Germes 4" (KAIS); E to K are "CSTP x.01" to "x.06" (STTS), apparently placeholders, here in letter order (K is not in the table) with the number x unknown. We have not checked them, and the 2025-155 launch shows that the numbering need not follow the letters. Names for CSTP-4.1 and 4.2 are also used by PE2BZ. "Confirmed" means first on repeated separate passes; "two stations" means a second, independent station agrees. "Confirmed (PE2BZ)" means his fits are the evidence and we have not heard or fitted it ourselves (the two 400 MHz senders are outside our scans). "Likely" means the best fit leads (and the best joint assignment agrees, where we ran one), but the margins are too small or the passes too few to call it confirmed. "First byte only" means we have heard frames that start with that byte, but no Doppler fit has identified who sends them (each pass has 1 to 3 frames, too few to fit); the name comes from the unit-number run and the TinyGS list, and the row moves up once a pass with enough frames puts that object first.
 
@@ -81,6 +81,8 @@ Open: KeepTrack lists Grifon-3 as 2025-313AL, but the SatNOGS DB names 67280 (20
 One 2025-155 beacon is a lead of the same kind. On 16 Dec 09:52 to 10:01 UTC, station B heard 11 frames of the 68-byte beacon at 436.73 MHz (power-on 09:44, rebooted on 15 Dec at about 21:22 UTC) in the same pass as all four CSTP-4 first bytes. 2025-155G fits at 64 Hz, J 186 Hz, V 228 Hz, H 405 Hz, and the best Starlink 162 Hz: G is first by 2.9x in the family and 2.5x overall. All four were low (1 to 29 degrees) and close together, so this is one pass and a lean, not an identification. It does not support station A's lead that this beacon is CSTP-4.1 (V), which comes third; TinyGS's "CSTP-4.1" label at 436.734 MHz may name another satellite, or the channels rotate between satellites. On 16 Dec 21:55 to 22:04 UTC the same beacon (12 frames, carrier 436.726 MHz) fitted J 71 Hz, V 110 Hz, G 132 Hz and H 177 Hz, the best other object 3,538 Hz: a 2025-155 spacecraft again, but the four are within 2.5x of each other and the two passes disagree (G first on 16 Dec 09:52, J first on 16 Dec 21:55), so it stays a lead. H was last on both.
 
 **Against the SatNOGS DB (16 Dec, `tools/satnogs_check.py`).** Nine of our 18 rows have a LoRa transmitter within 60 kHz of the channel we hear, under the same NORAD number: 2025-155G (`3e`, 435.575 MHz), 2025-313AF (`42`, 436.075), AG's beacon (435.416), Q (`45`, 435.735), AD (`40`, 435.840), AK and AJ (401.315 and 401.440 MHz, listed as Grifon-1 and Grifon-3), and 2024-199K (`3b`, 435.950) and N (`38`, 435.250). Not in the DB under that NORAD at all: 2025-313AA (our `46`, Grifon-2), V (`47`) and AE (`43` and its 435.141 MHz beacon). In the DB but on other frequencies: 2025-155V (CSTP-4.1) and J (CSTP-4.4) are listed at 436.725 and 436.723 MHz, the beacon channel (we hear 436.726 MHz), not at the 130-byte channels `3c` (435.330) and `3f` (435.655); H (CSTP-4.2) is listed at 437.162 MHz and 2024-199AU (CSTP-2.1) at 437.485 MHz, both outside our scans; AG's `41` (436.552 MHz) is not listed. 435.840 MHz is listed under both AD and AF; our fits put `40` there on AD (Likely) and AF's `42` at 436.075 MHz, which the DB also lists. The DB's names are placeholders (Object AD, AF, AG, "OBJECT Q") where we use SM-3.1, VM-3.1 and ANSAT-1, names that come from TinyGS and TA8WTF. Units hop between channels, so a shared or neighbouring channel is a pointer, not an identification: the first byte and the Doppler fit decide.
+
+**2026-257 against the DB and TinyGS (17 Dec).** Only D is in the DB: it lists "Object D" at 436.350 MHz, 10 kHz from our `4d` channel. E, F, G, H and J are absent from both the DB and the TinyGS list under those NORAD numbers. The reverse check shows two things worth a look: the DB lists Polytech Universe-5 (61745, inactive) at 436.350 MHz, the same channel as D, and lists 2025-313AF (67277) at 435.050 MHz, 10 kHz from our J `4b` channel (it also lists AF at 435.840, our AD channel). TinyGS names AF "Vladivostok-2" and lists N (Polytech Universe-4) under a survey name, "Surve-260827-K4KDR". Two more DB entries sit near our channels under other NORAD numbers: Vladivostok-1 (61751) at 436.805 MHz beside AA (`46`, 436.815) and HOD-HOD (61768) at 436.250 beside AE (`43`, 436.235).
 
 **A 26-byte frame at 436.55 MHz.** On 16 Dec 16:40 to 16:50 UTC station B decoded 177 CRC-ok frames of 26 bytes in a single pass: one about every 3.1 seconds, drifting from 436.562 to 436.541 MHz through a closest approach near 16:45:40 UTC (21 kHz in all). They start with the header of the CSTP beacons (`00 02 7e`), and a counter byte rose from `b9` to `ba` in four minutes. Fitted without the 68-byte beacons that share the channel, the 174 frames of the main track fit 2026-257H at 84 Hz, G at 144 Hz and J at 581 Hz (elements 27 h old); no other object comes close. A 2026-257 unit, H or G by 1.7x: a lean. A few frames sit 25 kHz off the track and carry other counter values (`30`, `33`), so more than one unit may send this frame. A first fit of this pass, which used every frame inside the window, put O3b satellites first at 8,400 Hz because the 68-byte beacons were mixed in: `--byte` and `--len` on `fit_group.py` keep other transmitters out.
 
