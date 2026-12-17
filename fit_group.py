@@ -27,6 +27,8 @@ def main(argv=None):
     ap.add_argument("--mhz", type=float, nargs=2, required=True, metavar=("LO", "HI"))
     ap.add_argument("--utc", nargs=2, action="append", required=True, metavar=("START", "END"),
                     help="HH:MM:SS, UTC; repeat for more windows (several passes share one carrier constant)")
+    ap.add_argument("--byte", help="only frames that start with this first byte (two hex digits): other transmitters inside the same frequency window are left out")
+    ap.add_argument("--len", dest="length", type=int, help="only frames of this length in bytes (130 = the 130-byte family, 68 = CSTP beacon)")
     ap.add_argument("--include-bad", action="store_true", help="also use detections whose CRC failed (frequency is less sure)")
     ap.add_argument("--min-frames", type=int, default=3, help="2 allows a two-frame fit (weak: one frequency constant is free)")
     ap.add_argument("--family", default="2026-257", help="OBJECT_ID prefix to rank separately")
@@ -45,6 +47,11 @@ def main(argv=None):
                 continue
             d = json.loads(line)
             d["_t"] = identify.parse_time(d["t"])
+            hx = d.get("payload_hex") or ""
+            if a.byte and hx[:2].lower() != a.byte.lower():
+                continue
+            if a.length is not None and len(hx) != 2 * a.length:
+                continue
             if (a.mhz[0] * 1e6 <= d["f_hz"] <= a.mhz[1] * 1e6 and any(w[0] <= d["t"][11:19] <= w[1] for w in a.utc)
                     and (d.get("crc_ok") or (a.include_bad and d.get("f_hz")))):
                 g.append(d)

@@ -113,6 +113,10 @@ def main(argv=None):
                "--utc", s.strftime("%H:%M:%S"), e.strftime("%H:%M:%S"), "--top", str(a.top)]
         if a.min_el is not None:
             cmd += ["--min-el", str(a.min_el)]
+        if a.byte:                                                   # keep other transmitters inside the frequency window out of the fit
+            cmd += ["--byte", a.byte]
+        if a.length or (a.byte and not a.mhz):
+            cmd += ["--len", str(a.length or 130)]
         out = subprocess.run(cmd, capture_output=True, text=True).stdout
         print("\n".join(x for x in out.splitlines() if "rms" in x or "best" in x)[:700])
     return 0
