@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: a key under the names table says what agrees, other channel, not in DB and not checked mean.
 - Docs: the names table in `example-results.md` has a SatNOGS DB column (agrees / other channel / not in DB, 16 Dec); `files.md` lists `tools/separate.py` and `tools/satnogs_check.py` and the `--byte`/`--len` options of `fit_group.py`; `satnogs.md` points to the check.
 - `tools/satnogs_check.py`: the reverse check takes its own tolerance (`--tol-rev`, default 15 kHz, was 60), prints the distance in kHz, and lists a transmitter once however often the DB repeats it. Docs: the 16 Dec cross-check of our table against the SatNOGS DB (9 of 18 rows agree; AA, V and AE are absent; V, J, H and AU are listed on other frequencies; 435.840 MHz is under both AD and AF).
 - New `tools/satnogs_check.py`: cross-checks our table of identifications for the 2024-199, 2025-155 and 2025-313 launches (2026-257 with `--launches`) against the SatNOGS DB, by NORAD number. Forward: what the DB holds for each of our objects (name, status, whether a LoRa transmitter is listed within 60 kHz of the channel we hear it on). Reverse: every LoRa transmitter the DB lists for the launches' NORAD numbers and which of our channels it sits on, so two objects swapped between the DB and us show as a mismatch (the case of a post that puts 2025-313AF at 435.840 MHz, which we fit as AD). Uses the same cached bulk download as the SatNOGS upload. `test/test_satnogs_check.py`.
