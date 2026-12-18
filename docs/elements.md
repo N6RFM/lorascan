@@ -2,7 +2,7 @@
 
 [← lorascan README](../README.md) · [all pages](../README.md#documentation)
 
-Nothing in lorascan downloads elements for you. The scanner reads the `--elements` file once at startup, and
+Nothing in lorascan downloads elements by itself: the Update elements button does it when pressed, and the cron line below can press it for you. The scanner reads the `--elements` file once at startup, and
 `identify.py` reads whatever file you point it at. An old file does two kinds of damage:
 
 - **Pass predictions and Doppler hints drift.** Expect minutes of timing error after a week or two, faster for a freshly
@@ -16,6 +16,27 @@ lorascan warns you when the elements are old (median epoch 3 days or more is a w
   log gets `elements_age=4.2d WARN` (or `STALE`) on each line.
 - `identify.py` and the Report + identify button measure the age against the *detections*, not today, so a file from the
   day of the pass is fine for that pass. `python3 elemage.py active.json` checks a file by hand.
+
+## Every few hours, with the Update elements button's own rules
+
+The button (`POST /api/elements/refresh`) downloads what is due, merges it, installs it as the elements file, and keeps a dated
+gzipped copy in `elements-archive/` (60 kept). It enforces CelesTrak's limits itself: a file is never fetched again before
+2 h 5 min, one request per 10 minutes, and at most 60 MB a day; after a refusal it leaves the site alone for 6 hours. So a cron
+line that presses it cannot go over the limits, however often it runs. Fitting a pass with `--elements-dir elements-archive`
+then picks the set nearest in time (`tools/passfit.py`, `tools/assign.py`), which separates close satellites of one launch far
+better than a daily file: at about 500 km, a set 12 to 20 hours from the pass can swap two of them.
+
+Every 4 hours, with a log (`crontab -e`, one line; the scanner must be running, as it answers the call):
+
+```
+17 */4 * * * echo "$(date -u +\%FT\%TZ) $(curl -s -m 300 -X POST http://localhost:8080/api/elements/refresh)" >> $HOME/lorascan/elements-cron.log 2>&1
+```
+
+At 60 MB a day about five downloads fit, so a 4-hour rhythm sometimes answers "skipped" in the log; that is the limit working.
+Sixty copies at 4 hours cover about ten days. The live scan itself reads `--elements` only at start; the Passes page,
+Identify and the tools read the new file at once.
+
+## By hand
 
 Refresh with a download that cannot replace a good file with a bad one, and keep a dated copy:
 
