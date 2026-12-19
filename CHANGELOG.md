@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `shared_elements.py`: one CelesTrak Active download shared with groundtrack through `~/satelements/` (a file, a state file and a lock). Whichever program runs first downloads; the other reads the file. A refusal (24 h after a 403) holds both. Update elements and the 4-hourly cron go through it. `docs/elements.md` describes it, with links to groundtrack's matching guide; the README, `investigation.md` and `troubleshooting.md` point to it.
+- `shared_elements.py`: one CelesTrak Active download shared with groundtrack through `~/satelements/` (a file, a state file and a lock). Whichever program runs first downloads; the other reads the file. A refusal (24 h after a 403) holds both. Update elements and the 4-hourly cron go through it. `docs/elements.md` describes it, with links to groundtrack's matching guide; the README, `investigation.md` and `troubleshooting.md` point to it. The Element sources panel on the Passes page shows how old the shared file is and who fetched it.
 
 ## 0.8.6 (2026-12-19)
 

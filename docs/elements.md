@@ -56,7 +56,8 @@ either order, and a station never asks twice. Each station still downloads for i
 
 `python3 -c "import shared_elements as s; print(s.describe())"` (run in `~/lorascan`) says how old the shared file is and who
 fetched it. That is the fetch age; how old each satellite's own orbit is is a different number, shown by `elemage.py` and next to
-every fit. `shared_elements.py` is the same standard-library file in both repositories (neither imports the other), and
+every fit. The same line is on the Passes page (the Element sources panel), in groundtrack's `doctor.py`, status report and dashboard.
+`shared_elements.py` is the same standard-library file in both repositories (neither imports the other), and
 groundtrack describes the same rules in [its stations guide](https://github.com/N6RFM/groundtrack/blob/master/docs/stations.md#sharing-orbital-elements-with-lorascan).
 
 Other details:
