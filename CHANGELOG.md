@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `docs/example-results.md`: 2025-313AD (first byte `40`) moves from Likely to Confirmed on three Texas passes with elements under 6 h old (5.6x, 2.3x and 67x; a fourth pass 2.0x). Bristol's three frames of 18 Dec do not fit AD and are noted as unexplained.
 - `docs/elements.md`: a cron line that presses the Update elements button every 4 hours (it keeps CelesTrak's limits and a dated copy of each set), so fits use elements close to every pass.
 - `docs/example-results.md`: the names table has a TinyGS column and the 2026-257 rows are checked against the SatNOGS DB (only D is listed); a paragraph on what the reverse check shows.
 - `tools/satnogs_check.py`: covers the 2026-257 launch as well (D, E, F, G, H, J) and prints, on each forward line, whether TinyGS lists the NORAD number and under what name (the TinyGS list holds names and catalogue numbers only).
