@@ -38,7 +38,7 @@ Identify and the tools read the new file at once.
 
 ## One CelesTrak download for every program on the computer
 
-lorascan and groundtrack (github.com/N6RFM/groundtrack) both need orbital elements, and CelesTrak firewalls an address that asks
+lorascan and [groundtrack](https://github.com/N6RFM/groundtrack) both need orbital elements, and CelesTrak firewalls an address that asks
 too often. Both therefore go through one folder, `~/satelements/` (or the folder named in `$SATELEMENTS_DIR`), through the same
 small module (`shared_elements.py`, standard library only, a copy in each program):
 
@@ -54,8 +54,27 @@ still holding (24 h after an HTTP 403, 6 h after 301, 404 or 429; whoever was re
 the file and the state are written for the other program. The program that runs first pays the request and the second reads, in
 either order, and a station never asks twice. Each station still downloads for itself (two stations have two addresses).
 
-`python3 -c "import shared_elements as s; print(s.describe())"` says how old the shared file is and who fetched it. Its age is
-the fetch age; how old each satellite's own orbit is is a different number, shown by `elemage.py` and next to every fit.
+`python3 -c "import shared_elements as s; print(s.describe())"` (run in `~/lorascan`) says how old the shared file is and who
+fetched it. That is the fetch age; how old each satellite's own orbit is is a different number, shown by `elemage.py` and next to
+every fit. `shared_elements.py` is the same standard-library file in both repositories (neither imports the other), and
+groundtrack describes the same rules in [its stations guide](https://github.com/N6RFM/groundtrack/blob/master/docs/stations.md#sharing-orbital-elements-with-lorascan).
+
+Other details:
+
+- **Cron.** The 4-hourly line above keeps working unchanged, but it works through the running scanner. groundtrack refreshes its own
+  TLE file with `python3 update_tle.py` (it reads the same shared file); a second cron line, `47 */6 * * * cd $HOME/groundtrack &&
+  python3 update_tle.py >> $HOME/groundtrack/update_tle.cron.log 2>&1`, keeps it fresh. Both lines may fire close together: the rules
+  allow one CelesTrak request per 2 h 5 min between the two programs.
+- **After an update.** A running scanner keeps the old code until it is restarted; restart it once after pulling this change.
+- **Seeding.** An existing download can be placed in the folder by hand (no request to CelesTrak):
+  `python3 -c "import shared_elements as s,os; p=os.path.expanduser('~/lorascan/elements-cache/celestrak-active.dat'); print(s.put_file(open(p,'rb').read(),'lorascan',os.path.getmtime(p)))"`.
+- **A refusal.** After a 403 the state file holds both programs back for 24 hours (6 hours after a 301, 404 or 429 on the list).
+  Wait it out; deleting `state.json` to try again is what gets an address firewalled. A 404 for one single satellite in groundtrack
+  blocks nobody.
+- **Temporary sets.** SatNOGS issues temporary (98xxx) element sets for new satellites. They are estimates: groundtrack labels them
+  TEMPORARY with their age, and uses the official set from this shared list as soon as it holds the object. lorascan's own merge
+  still takes the newer epoch per object; check an identification that depends on a satellite whose only source is a temporary
+  set before calling it Confirmed.
 
 ## By hand
 

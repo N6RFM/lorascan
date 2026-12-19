@@ -23,6 +23,8 @@ The page prints cleanly (Ctrl+P).
 
 ## Sharing with groundtrack
 
+Besides the radio, the two programs share one CelesTrak download of orbital elements: [Keeping elements fresh](elements.md#one-celestrak-download-for-every-program-on-the-computer).
+
 The radio and rotor controller starts with the scanner (not when you first open this page), so the handover and rotor steering work whether or not the page is open, and the scanner page's **BEAM control** pill shows its state.
 
 Start the scanner with groundtrack's folder:
