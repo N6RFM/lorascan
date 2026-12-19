@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.6 (2026-12-19)
 
 - `docs/example-results.md`: 2025-313AD (first byte `40`) moves from Likely to Confirmed on three Texas passes with elements under 6 h old (5.6x, 2.3x and 67x; a fourth pass 2.0x). Bristol's three frames of 18 Dec do not fit AD and are noted as unexplained.
 - `docs/elements.md`: a cron line that presses the Update elements button every 4 hours (it keeps CelesTrak's limits and a dated copy of each set), so fits use elements close to every pass.
