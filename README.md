@@ -23,7 +23,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Using the scanner](docs/usage.md) | everyday commands, sweeping versus sitting on one channel, the web UI |
 | [Investigations](docs/investigation.md) | pick satellites to investigate, see their passes, share the radio and the rotor with groundtrack |
 | [Worked example](docs/example.md) | a real case: mapping the unknown LoRa satellites of one launch to NORAD ids, with the evidence, the confidence, and a closer look at one object (predict its passes, point the rotor, fit each pass) |
-| [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, and the stale-elements warning |
+| [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, the stale-elements warning, and the one CelesTrak download shared with [groundtrack](https://github.com/N6RFM/groundtrack) |
 | [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, spacecraft IDs in frames |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
 | [How it works](docs/how-it-works.md) | sweep, detector, decoder, log format, frame decoders |

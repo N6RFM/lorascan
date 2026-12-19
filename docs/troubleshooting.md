@@ -27,6 +27,10 @@ Tuning checks on a new setup:
 4. **Retune settle.** The first 1.0 s after each retune is discarded (`retune_discard_s`).
 5. **Clock.** Packet times come from the host clock; keep it NTP-synced. Doppler fits care: 0.5 s of error is about 100 Hz near closest approach.
 
+## Update elements says "not asking again before ..."
+
+CelesTrak refused a request from this computer (403) and the folder `~/satelements/` shared with groundtrack holds both programs back for 24 hours, whichever of them was refused. Wait; see [Keeping elements fresh](elements.md#one-celestrak-download-for-every-program-on-the-computer).
+
 ## CRC-bad frames: really bad, or a setting?
 
 A frame whose header decodes but whose CRC fails is either noise or a transmitter setting the decoder does not follow (low data rate optimisation forced on, a clock a little off, another SF/BW with the same chirp slope). With the scanner started with `--save-iq iq` each decode leaves its channel snippet in `iq/`; then:
