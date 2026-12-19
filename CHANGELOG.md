@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `shared_elements.py`: one CelesTrak Active download shared with groundtrack through `~/satelements/` (a file, a state file and a lock). Whichever program runs first downloads; the other reads the file. A refusal (24 h after a 403) holds both. Update elements and the 4-hourly cron go through it. `docs/elements.md` describes it.
+
 ## 0.8.6 (2026-12-19)
 
 - `docs/example-results.md`: 2025-313AD (first byte `40`) moves from Likely to Confirmed on three Texas passes with elements under 6 h old (5.6x, 2.3x and 67x; a fourth pass 2.0x). Bristol's three frames of 18 Dec do not fit AD and are noted as unexplained.

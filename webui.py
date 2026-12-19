@@ -93,7 +93,7 @@ def update_elements(engine, ident):
         r = elements_src.refresh(folder, existing_file=path)
     if not r["ok"]:
         return dict(ok=False, text="No elements: " + r["text"] + ". Upload a file, or check the sources.", sources=r["rows"])
-    if not any("downloaded" in x["msg"] and "ago" not in x["msg"] for x in r["rows"]):
+    if not any(x.get("new") for x in r["rows"]):
         # nothing new came in: do not rewrite the file (and its .bak) with the same data
         return dict(ok=True, text="Nothing to download yet. " + r["text"] + ".", sources=r["rows"])
     res = install_elements(engine, ident, json.dumps(r["objects"]).encode())

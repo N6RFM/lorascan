@@ -8,6 +8,7 @@ enabled flag.  Every source is read as CelesTrak JSON or CSV (OMM), TLE text (tw
 TLE list (JSON with tle1/tle2).  All of them are turned into OMM so objects numbered above 99999 survive, then merged by NORAD
 number; where two sources have the same object the one with the newer epoch wins.
 
+CelesTrak's Active list is fetched through shared_elements.py (a folder shared with groundtrack), so two programs never double the requests.
 A download that is too soon, or fails, falls back to the last copy of that source kept in elements-cache/, so one source being
 refused never loses the others.  State (when each source was fetched) is in elements-sources-state.json.
 
@@ -29,6 +30,8 @@ import re
 import time
 import urllib.error
 import urllib.request
+
+import shared_elements
 
 SOURCES_FILE = "elements-sources.json"
 STATE_FILE = "elements-sources-state.json"
@@ -212,6 +215,22 @@ def fetch(url, timeout=60):
     return data
 
 
+def _is_active(url):
+    return _host(url) == "celestrak.org" and "GROUP=active" in url
+
+
+def _shared_fetcher(now, notes):
+    """The default downloader: CelesTrak's Active list goes through the folder shared with groundtrack (shared_elements.py), so
+    two programs never double the requests; every other source is fetched directly.  notes[url] keeps what the shared step did."""
+    def get(url):
+        if _is_active(url):
+            r = shared_elements.get_active(url, fetch, "lorascan", HOST_RULES["celestrak.org"]["min_h"], now=now)
+            notes[url] = r
+            return r["data"]
+        return fetch(url)
+    return get
+
+
 def _why(e):
     if isinstance(e, urllib.error.HTTPError):
         if e.code in STOP_CODES:
@@ -253,8 +272,9 @@ def refresh(folder, existing_file=None, fetcher=None, now=None, pause=2.0):
     than its minimum wait it is taken as that source's copy (so a download made by hand a few minutes ago is not repeated).
     Returns dict(ok, objects (merged OMM list), rows=[per-source dict(name, ok, msg, n)], text).
     """
-    fetcher = fetcher or fetch
     now = time.time() if now is None else now
+    notes = {}
+    fetcher = fetcher or _shared_fetcher(now, notes)
     srcs, st = load_sources(folder), load_state(folder)
     hosts = st.setdefault("_hosts", {})
     cdir = os.path.join(folder, CACHE_DIR)
@@ -275,12 +295,13 @@ def refresh(folder, existing_file=None, fetcher=None, now=None, pause=2.0):
                 g.write(f.read())
             e.update(t=os.path.getmtime(existing_file), n=None, failed=False)
         due, why = _due(s, e, hs, now, rule)
-        msg, used = why, None
+        msg, used, new_data = why, None, False
         if due:
             if requested and pause and rule:
                 time.sleep(pause)
             requested = True
             e["try"] = now
+            prev_last = h["last"]
             if rule:
                 h["last"] = now
             try:
@@ -290,9 +311,16 @@ def refresh(folder, existing_file=None, fetcher=None, now=None, pause=2.0):
                     f.write(data)
                 e.update(t=now, n=len(objs), failed=False)
                 e.pop("blocked_until", None)
-                if rule:
-                    h["bytes_log"].append([now, len(data)])
-                used, msg = objs, f"downloaded {len(objs)} objects"
+                nt = notes.get(s["url"])
+                if nt and nt["how"] == "shared":                   # another program fetched it: no request of ours
+                    h["last"] = prev_last
+                    msg = f"{len(objs)} objects from the {nt['msg']}"
+                else:
+                    if rule:
+                        h["bytes_log"].append([now, len(data)])
+                    msg = f"downloaded {len(objs)} objects" + (" (also kept in the shared folder)" if nt else "")
+                used = objs
+                new_data = True
             except Exception as ex:                                # noqa: BLE001
                 e["failed"] = True
                 msg = "download failed, " + _why(ex)
@@ -311,7 +339,7 @@ def refresh(folder, existing_file=None, fetcher=None, now=None, pause=2.0):
             rows.append(dict(name=s["name"], ok=False, msg=msg + "; nothing kept for it", n=0))
             continue
         lists.append(used)
-        rows.append(dict(name=s["name"], ok=True, msg=msg, n=len(used)))
+        rows.append(dict(name=s["name"], ok=True, msg=msg, n=len(used), new=new_data))
     for h in hosts.values():
         h.pop("stopped_run", None)
     _write_json(os.path.join(folder, STATE_FILE), st)

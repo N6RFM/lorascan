@@ -36,6 +36,27 @@ At 60 MB a day about five downloads fit, so a 4-hour rhythm sometimes answers "s
 Sixty copies at 4 hours cover about ten days. The live scan itself reads `--elements` only at start; the Passes page,
 Identify and the tools read the new file at once.
 
+## One CelesTrak download for every program on the computer
+
+lorascan and groundtrack (github.com/N6RFM/groundtrack) both need orbital elements, and CelesTrak firewalls an address that asks
+too often. Both therefore go through one folder, `~/satelements/` (or the folder named in `$SATELEMENTS_DIR`), through the same
+small module (`shared_elements.py`, standard library only, a copy in each program):
+
+```
+celestrak-active.json   the last download
+state.json              who fetched it and when, the last request time, a refusal back-off, bytes taken in 24 h
+lock                    held while one program decides and downloads; the second waits, then reads the file
+```
+
+Before any download a program asks the folder. It reads the file when the file is younger than it needs (lorascan 2 h 5 min,
+groundtrack 12 h), when CelesTrak was asked less than 2 h 5 min ago, when 60 MB were taken in 24 h, or when a refusal is
+still holding (24 h after an HTTP 403, 6 h after 301, 404 or 429; whoever was refused, both wait). Otherwise it downloads, and
+the file and the state are written for the other program. The program that runs first pays the request and the second reads, in
+either order, and a station never asks twice. Each station still downloads for itself (two stations have two addresses).
+
+`python3 -c "import shared_elements as s; print(s.describe())"` says how old the shared file is and who fetched it. Its age is
+the fetch age; how old each satellite's own orbit is is a different number, shown by `elemage.py` and next to every fit.
+
 ## By hand
 
 Refresh with a download that cannot replace a good file with a bad one, and keep a dated copy:
