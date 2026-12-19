@@ -15,6 +15,7 @@ import threading
 import time
 import classify
 import elements_src
+import shared_elements
 import identhint
 import known
 import satnogs
@@ -168,7 +169,7 @@ def make_handler(engine, ident):
                 folder = os.path.dirname(os.path.abspath(engine.cfg.log_path))
                 f = ident.get("elements") or default_elements_path(engine)
                 return self._send(200, json.dumps(dict(sources=elements_src.status(folder), presets=elements_src.PRESETS, file=f,
-                                                       json_file=elements_kind(f) == "json",
+                                                       json_file=elements_kind(f) == "json", shared=shared_elements.describe(),
                                                        file_age_h=round((time.time() - os.path.getmtime(f)) / 3600.0, 2) if os.path.exists(f) else None)))
             if path == "/api/log/range":
                 return self._logrange()

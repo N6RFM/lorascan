@@ -193,6 +193,7 @@ function srcDraw(info) {
   document.querySelectorAll('#srctbl [data-f]').forEach(el => el.onchange = () => {
     const x = srcs[+el.dataset.i], f = el.dataset.f; x[f] = el.type === 'checkbox' ? el.checked : f === 'min_hours' ? +el.value : el.value; });
   document.querySelectorAll('#srctbl [data-del]').forEach(b => b.onclick = () => { srcs.splice(+b.dataset.del, 1); srcDraw(); });
+  if (info && info.shared) $('#src-msg').textContent = 'CelesTrak file shared with groundtrack: ' + info.shared + '.';
   if (info && !info.json_file) $('#src-msg').textContent = 'The elements file is not JSON, so these sources are not used. Start the scanner with --elements active.json, or upload a file.';
 }
 async function srcLoad() {
