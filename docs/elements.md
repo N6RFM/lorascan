@@ -66,6 +66,9 @@ Other details:
   TLE file with `python3 update_tle.py` (it reads the same shared file); a second cron line, `47 */6 * * * cd $HOME/groundtrack &&
   python3 update_tle.py >> $HOME/groundtrack/update_tle.cron.log 2>&1`, keeps it fresh. Both lines may fire close together: the rules
   allow one CelesTrak request per 2 h 5 min between the two programs.
+  A third line, `27 */4 * * * python3 $HOME/lorascan/tools/export_tle.py >> $HOME/lorascan/export-tle.log 2>&1`, converts the fresh
+  list into the TLE file Gpredict reads ([A TLE file for Gpredict](#a-tle-file-for-gpredict)); it needs no scanner.
+  Together: `17` refreshes the list, `27` writes `gpredict.tle`, `47 */6` refreshes groundtrack's `tle/amateur.txt`.
 - **After an update.** A running scanner keeps the old code until it is restarted; restart it once after pulling this change.
 - **Seeding.** An existing download can be placed in the folder by hand (no request to CelesTrak):
   `python3 -c "import shared_elements as s,os; p=os.path.expanduser('~/lorascan/elements-cache/celestrak-active.dat'); print(s.put_file(open(p,'rb').read(),'lorascan',os.path.getmtime(p)))"`.
