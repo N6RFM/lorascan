@@ -27,8 +27,8 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 |---|---|---|---|---|---|---|---|---|
 | 2026-257 | D | 101391 | `4d` | Germes 4 (KAIS) (b) | - | confirmed | agrees (436.350; DB name Object D) | not listed |
 | 2026-257 | E | 101392 | `4c` | CSTP x.01 (b) | - | confirmed | not in DB | not listed |
-| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | - | confirmed (beacon); `48` likely | not in DB | not listed |
-| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | - | likely | not in DB | not listed |
+| 2026-257 | F | 101393 | beacon, `48` | CSTP x.02 (b) | - | confirmed (beacon); `48` strong lead (Texas, 14, 15 and 18 Dec) | not in DB | not listed |
+| 2026-257 | G | 101394 | `49` | CSTP x.03 (b) | - | likely; strong lead at Texas (14, 15 and 18 Dec) | not in DB | not listed |
 | 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | - | confirmed | not in DB | not listed |
 | 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | - | confirmed, two stations | not in DB | not listed |
 | 2025-313 | AA | 67272 | `46` | Grifon-2 | NOVSU? (Grifon series) [2] | confirmed | not in DB | Grifon-2 |
@@ -86,7 +86,33 @@ One 2025-155 beacon is a lead of the same kind. On 16 Dec 09:52 to 10:01 UTC, st
 
 **A 26-byte frame at 436.55 MHz.** On 16 Dec 16:40 to 16:50 UTC station B decoded 177 CRC-ok frames of 26 bytes in a single pass: one about every 3.1 seconds, drifting from 436.562 to 436.541 MHz through a closest approach near 16:45:40 UTC (21 kHz in all). They start with the header of the CSTP beacons (`00 02 7e`), and a counter byte rose from `b9` to `ba` in four minutes. Fitted without the 68-byte beacons that share the channel, the 174 frames of the main track fit 2026-257H at 84 Hz, G at 144 Hz and J at 581 Hz (elements 27 h old); no other object comes close. A 2026-257 unit, H or G by 1.7x: a lean. A few frames sit 25 kHz off the track and carry other counter values (`30`, `33`), so more than one unit may send this frame. A first fit of this pass, which used every frame inside the window, put O3b satellites first at 8,400 Hz because the 68-byte beacons were mixed in: `--byte` and `--len` on `fit_group.py` keep other transmitters out.
 
-Both are on channels that went quiet after 5 Dec, so there is no second pass to repeat the fit on yet. G's own channel went quiet the same way at our two stations. PE2BZ heard `49` on every day from 26 Nov to 2 Dec, including high midweek passes, and again on 9, 10, 11 and 14 Dec, so G does not transmit only after a reboot; why our two tracked passes heard nothing is open. Several other 2026-257 signals have not been heard by us since 5 Dec; whether they only transmit for a while after a reboot, or have stopped, is a guess that the log cannot settle.
+Both are on channels that went quiet after 5 Dec, so there is no second pass to repeat the fit on yet. G's first channel (436.987 MHz) went quiet at our two stations after 5 Dec, but `49` came back after the 12 Dec reboot on 436.17 and 435.42 MHz (next paragraphs). PE2BZ heard `49` on every day from 26 Nov to 2 Dec, including high midweek passes, and again on 9, 10, 11 and 14 Dec, so G does not transmit only after a reboot; why our two tracked passes heard nothing is open. Several other 2026-257 signals have not been heard by us since 5 Dec; whether they only transmit for a while after a reboot, or have stopped, is a guess that the log cannot settle.
+
+**`48` (F) and `49` (G) after the 12 Dec reboot (Texas, 14 to 18 Dec).** Both came back on new channels and were heard on the same three passes, so each fit can be set against the other. `tools/passfit.py --byte`, elements nearest in time (3.7 to 21.6 h from the pass), rms in Hz:
+
+```
+pass (UTC)         byte  frames  MHz      first        next best                other candidates
+14 Dec 15:46-15:51  49     6    436.17   G 45         H 107 (2.4x)             D, E, F, J beyond 300th
+15 Dec 17:00-17:07  49     8    435.42   G 149        Starlink 193 (1.3x)      H 224
+18 Dec 05:31-05:39  49     8    435.42   G 91         H 159 (1.7x)             D, E, F, J beyond 300th
+14 Dec 15:47-15:53  48     8    436.64   F 173        Starlink 261 (1.5x)      G 39th at 859
+15 Dec 17:00-17:07  48     8    435.90   F 89         LEGION 1 145 (1.6x)      G 118th at 1,874
+18 Dec 05:31-05:38  48     7    435.90   F 110        Starlink 234 (2.1x)      G 50th at 2,062
+```
+
+F is first on all three `48` passes and G is first on all three `49` passes, and neither fits the other: that is a good sign, because F and G are in view together. But the margins are 1.3x to 2.4x, the fits are 45 to 173 Hz where confirmed ones are 1 to 7 Hz, and the 15 Dec `49` pass beats a Starlink by only 1.3x. Both stay strong leads. What would confirm them: a pass with elements under 6 h old and a margin of several times. The 4 and 5 Dec frames (436.987 MHz, 4 frames) are 10 to 11 days from the nearest elements and give nothing. Bristol has not heard `48` or `49` at all; it hears these satellites about ten times less often than Texas (a different receive chain: filter and cable), so a silent Bristol pass says nothing. On 20 Dec at 04:53 to 05:04 UTC F and G were both over Texas at 45 degrees; the 2026-257 beacons and a frame on J's channel were heard but no `48` or `49` frame, so the transmissions are intermittent.
+
+**2025-155 on 20 Dec (Texas).** All four first bytes `3c`, `3d`, `3e` and `3f` were heard on two good passes (09:29 to 09:35 UTC, peak 13 degrees, and 11:01 to 11:09 UTC, peak 24 degrees; 5 to 7 frames per byte per pass; elements 0.7 to 0.8 h from the pass). rms in Hz, best candidates:
+
+```
+byte  provisional  09:29 pass                  11:01 pass
+3c    V            G 32, V 76, J 81            V 32, H 59, G 157, J 213
+3d    H            COSMOS 81, J 112, G 119     H 112, V 138, J 216, G 266
+3e    G            J 63, G 81                  G 27, J 73, V 207, H 228
+3f    J            J 115, G 152                J 93, G 102, V 211
+```
+
+The fits separate the two pairs but not the members of each pair. On the better pass `3c` and `3d` fit the pair H and V and `3e` and `3f` the pair G and J, each 2 to 5 times better than the other pair. Inside a pair the provisional names fit best on the 11:01 pass (by 1.8x, 1.2x, 2.7x and 1.1x), but the 09:29 pass puts G ahead of V on `3c` and J ahead of G on `3e`. That is the geometry: H and V fly 8 km apart, and so do G and J, so their Doppler curves differ by under 100 Hz. Nothing here is upgraded; the G, J and H assignments stay as they were. `tools/separate.py` finds the passes that can tell a pair apart: the difference grows as the pair drifts, from under 60 Hz on 20 Dec to 236, 265 and 297 Hz (G against J) and 205, 243 and 288 Hz (H against V) on 23 Dec 21:34 to 21:46 UTC (62 degrees), 24 Dec 10:36 to 10:47 UTC (56 degrees) and 25 Dec 10:07 to 10:18 UTC (48 degrees). Those passes, with elements under 6 h old, are the ones to keep.
 
 What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches ([reading the frames](example-collect.md)) (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
 when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it is now 2025-313AG, see section 3).

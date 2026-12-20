@@ -55,6 +55,7 @@ of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to se
 - **Many detections in one high pass** (a fit of a few Hz separates objects minutes apart; `fit_group.py` ranks any chosen window of frames).
 - **Rule-outs.** `tools/single.py` shows which objects a lone frame cannot be.
 - **Independent confirmation.** A second station's fits agreeing with ours counts for more than a third pass of the same station: our two stations 2,470 km apart, or an outside operator's (here, a TinyGS operator's).
+- **Two objects 8 km apart cannot be told apart by a short pass.** Two pairs of the 2025-155 objects fly that close: a fit separates the pair from the rest but not the members (rms 27 to 110 Hz on both). `tools/separate.py --norad TARGET RIVAL --mhz CHANNEL --need HZ` lists the passes where the pair's Doppler curves differ by at least that much; the difference grows as the pair drifts apart, so the useful passes are days later, with fresh elements.
 - **Honesty about failures.** Combining three days of passes with one shared carrier constant did not fit anything: the transmitter's
   carrier moves by kHz from day to day. That is a reason not to pool, not evidence against an identification.
 

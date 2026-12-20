@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `docs/example-results.md`: Texas fits of `48` (F first on three passes, 1.5x to 2.1x) and `49` (G first on three passes, 1.3x to 2.4x) after the 12 Dec reboot, kept as strong leads; the 20 Dec pass with F and G over Texas gave no `48` or `49` frame. The 2025-155 pairs (H and V, G and J) separate from each other on 20 Dec but not within a pair; the passes that can tell a pair apart are listed (23 to 25 Dec). Bristol's low frame count is explained by its receive chain, so a silent Bristol pass counts for nothing.
+- `docs/example-fit.md`: a note on pairs of objects 8 km apart and `tools/separate.py --need`.
+
+## 0.9.0 (2026-12-19)
+
 - `shared_elements.py`: one CelesTrak Active download shared with groundtrack through `~/satelements/` (a file, a state file and a lock). Whichever program runs first downloads; the other reads the file. A refusal (24 h after a 403) holds both. Update elements and the 4-hourly cron go through it. `docs/elements.md` describes it, with links to groundtrack's matching guide; the README, `investigation.md` and `troubleshooting.md` point to it. The Element sources panel on the Passes page shows how old the shared file is and who fetched it.
 
 ## 0.8.6 (2026-12-19)
