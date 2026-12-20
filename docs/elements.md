@@ -77,6 +77,23 @@ Other details:
   still takes the newer epoch per object; check an identification that depends on a satellite whose only source is a temporary
   set before calling it Confirmed.
 
+## A TLE file for Gpredict
+
+Gpredict reads TLE text, not the JSON list. `tools/export_tle.py` writes a three-line TLE file for the satellites you name, from the shared file, without downloading anything:
+
+```
+python3 tools/export_tle.py                                  # 2026-257 and 2025-155 into ~/satelements/gpredict.tle
+python3 tools/export_tle.py --launch 2025-313 --norad 61747  # other launches or single objects
+```
+
+In Gpredict: **Edit, Update TLE data from local files**, and choose the folder that holds the file (`~/satelements/`). Tick **Add new satellites** under **Preferences, TLE Update** to bring in objects Gpredict does not know yet. To keep the file fresh, one cron line after the refresh:
+
+```
+27 */4 * * * python3 $HOME/lorascan/tools/export_tle.py >> $HOME/lorascan/export-tle.log 2>&1
+```
+
+A catalogue number above 99999 does not fit the TLE format, so it is written in the Alpha-5 form that CelesTrak and Space-Track use (101394 becomes `A1394`). A program that reads the field as a plain number sees 0 for those objects; Gpredict needs a build with Alpha-5 support (csete/gpredict pull request 412). The file is replaced only when at least one object was found. groundtrack's own `tle/amateur.txt` is also TLE text and can be read the same way, but it holds only the satellites groundtrack tracks.
+
 ## By hand
 
 Refresh with a download that cannot replace a good file with a bad one, and keep a dated copy:
