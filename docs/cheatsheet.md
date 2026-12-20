@@ -81,6 +81,12 @@ A snippet is named for the SF/BW it was detected as (`SF10_BW125000` can be an S
 ```
 LAT=40.0 LON=-90.0 ALT=200 tools/ident.sh active.json detections.jsonl 2>&1 | tail -60
 ```
+A TLE file for Gpredict from the shared list (`~/satelements/gpredict.tle`; 2026-257 and 2025-155 by default, `--launch` and `--norad` add more):
+
+```
+python3 tools/export_tle.py
+```
+
 Fresh elements without touching the running scanner's file:
 ```
 curl -s -o /tmp/active-new.json "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json"
