@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `docs/example-results.md`: the beacon channel of 2026-257 F and H and of the four 2025-155 satellites, from `tools/beaconfit.py` (Texas, 21 Dec).
 - `tools/beaconfit.py`: matches each CSTP beacon spacecraft (one boot-time group) to an object of its launch by a Doppler fit of only that spacecraft's frames, pass by pass; prints each spacecraft's boot time, channel, winning objects with rms and margin, and a MATCHES list. `test/test_beaconfit.py`.
 - `tools/export_tle.py`: writes a three-line TLE file from the shared CelesTrak list for Gpredict (the 2026-257 and 2025-155 launches by default, or `--launch` and `--norad`), with Alpha-5 catalogue numbers above 99999 and a cron line; the old file stays when nothing is found. `test/test_export_tle.py`; `docs/elements.md` has the Gpredict steps. The README, cheatsheet and the cron bullet in `docs/elements.md` mention it; groundtrack's `docs/stations.md` links to it.
 - `docs/example-results.md`: Texas fits of `48` (F first on three passes, 1.5x to 2.1x) and `49` (G first on three passes, 1.3x to 2.4x) after the 12 Dec reboot, kept as strong leads; the 20 Dec pass with F and G over Texas gave no `48` or `49` frame. The 2025-155 pairs (H and V, G and J) separate from each other on 20 Dec but not within a pair; the passes that can tell a pair apart are listed (23 to 25 Dec). Bristol's low frame count is explained by its receive chain, so a silent Bristol pass counts for nothing.
