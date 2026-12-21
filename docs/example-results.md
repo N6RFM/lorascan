@@ -114,6 +114,23 @@ byte  provisional  09:29 pass                  11:01 pass
 
 The fits separate the two pairs but not the members of each pair. On the better pass `3c` and `3d` fit the pair H and V and `3e` and `3f` the pair G and J, each 2 to 5 times better than the other pair. Inside a pair the provisional names fit best on the 11:01 pass (by 1.8x, 1.2x, 2.7x and 1.1x), but the 09:29 pass puts G ahead of V on `3c` and J ahead of G on `3e`. That is the geometry: H and V fly 8 km apart, and so do G and J, so their Doppler curves differ by under 100 Hz. Nothing here is upgraded; the G, J and H assignments stay as they were. `tools/separate.py` finds the passes that can tell a pair apart: the difference grows as the pair drifts, from under 60 Hz on 20 Dec to 236, 265 and 297 Hz (G against J) and 205, 243 and 288 Hz (H against V) on 23 Dec 21:34 to 21:46 UTC (62 degrees), 24 Dec 10:36 to 10:47 UTC (56 degrees) and 25 Dec 10:07 to 10:18 UTC (48 degrees). Those passes, with elements under 6 h old, are the ones to keep.
 
+**Which beacon belongs to which satellite (Texas, 21 Dec).** `tools/beaconfit.py` fits each beacon spacecraft (one boot-time group) against the orbits of its own launch, pass by pass, using only that spacecraft's frames. The result is a name for each beacon channel. Unlike the first-byte frames, beacons separate the members of a pair, because each beacon is fitted alone and fits its own satellite at 2 to 5 Hz.
+
+```
+2026-257 (launch 14 Nov)
+beacon channel     reboots (UTC)     clock           satellite  wins    rms Hz (best)  margin
+436.55 MHz         Fri 23:38-23:40   3 h behind UTC  H 101395   19/21   1-120          2x-33x
+436.89-436.90      Sat 02:15-02:17   right (+-3 s)   F 101393   18/19   4-186          up to 87x
+
+2025-155 (CSTP-4.x)
+436.49-436.51      Sun ~20:46        3 h behind UTC  V 64895    4/5     4-27           24x
+436.31-436.35      Sun 20:43-20:44   right           G 64882    4/6     2-36           47x, 2.6x
+436.41-436.43      Tue 21:21         right           H 64883    3/4     2-36           27x, 2.2x
+435.89-435.91      Tue 21:22-21:23   right           J 64884    4/6     3-25           2x-21x
+```
+
+Weaker, one pass each: 437.88 MHz went to D (130 Hz, 1.6x), and 437.57, 436.74 and 435.72 MHz went to H (1.4x to 1.8x). The channel 436.72 to 436.76 MHz carries at least two spacecraft and went to G, J and V on different passes with margins of 1.0x to 1.3x: it is not settled. A margin of `0.0x` means no second object of the launch was in the fit, so there was nothing to compare with. This names the beacons, not the first bytes: a first byte is tied to its beacon only when both are heard on one pass.
+
 What would settle the rest: new first bytes or beacon channels, more strong passes, and the reboot batches ([reading the frames](example-collect.md)) (a beacon that reboots with a batch and has the batch's power-on time is a 2026-257 object, even
 when its Doppler is too thin to name which). One more lesson: first byte `41` was first guessed as a 2026-257 object, then as another launch's, and each guess was **withdrawn** when the evidence changed (it is now 2025-313AG, see section 3).
 Guesses are labelled `(guess)` in `known-sats.json` and are removed when contradicted.
