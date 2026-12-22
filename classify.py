@@ -73,6 +73,11 @@ KNOWN_CHANNELS = [
 
 CSTP_HEADER = bytes.fromhex("00027ec03e")
 KOSAR_MAGIC = b"TINYGS"          # KOSAR 1.5 (NORAD 67264) frames start with this text, then F2 and a window of records
+KOSAR_MAGIC2 = b"S01G01"         # seen from 22 Dec 2026 on 436.10 MHz: same record stream, this text and then FB
+
+
+def is_kosar(p):
+    return bool(p) and (p[:6] == KOSAR_MAGIC or p[:6] == KOSAR_MAGIC2)
 
 # PROVES frames start 00 00 00 00 00 <id>2 ; the high nibble of byte 5 is the spacecraft ID (from the
 # PROVES team: 12 Alcyone, 22 Atlas, 32 Electra, 42 Taygeta, 52 Maia).  Frames are 252 bytes.
@@ -191,7 +196,7 @@ def family(payload):
         return "PROVES-" + pn
     if payload[:5] == CSTP_HEADER:
         return "cstp-tlm"
-    if payload[:6] == KOSAR_MAGIC:
+    if is_kosar(payload):
         return "kosar"
     if payload[:5] == bytes.fromhex("8effffffff"):
         v = re.search(rb"BRK MW VER:([0-9A-Za-z_]+)", payload)      # firmware string; differs between transmitters
@@ -234,7 +239,7 @@ def kosar_cells(p):
     """Battery cell voltages in a KOSAR 1.5 frame: records `01 03 <id> <3 x uint16 LE mV>`.  [(id, (mV, mV, mV)), ...]
     Read from frames and matched with what TinyGS shows for the satellite (pack 2: 4038, 4035, 4033 mV)."""
     out = []
-    if not p or p[:6] != KOSAR_MAGIC:
+    if not is_kosar(p):
         return out
     for i in range(6, len(p) - 8):
         if p[i] == 1 and p[i + 1] == 3 and 2 <= p[i + 2] <= 9:
@@ -408,7 +413,7 @@ def build_report(rows, status=None, identify_text=None, max_frames=80):
         p = _pb(r)
         snr = "" if r.get("snr") is None else "%.1fdB" % r["snr"]
         L.append(f"[{idx.get(id(r), '?')}] {summary.ts(r['t'], multi, 23)} {r['f_hz'] / 1e6:.4f} {snr} {r.get('payload_hex')}")
-        if p and p[:6] == KOSAR_MAGIC:
+        if is_kosar(p):
             L.append("      " + kosar_line(p))
         d = decode_cstp(p) if p else None
         if d:
