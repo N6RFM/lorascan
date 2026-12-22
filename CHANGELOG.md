@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `tools/sunlit.py`: for an intermittent sender (2026-257G, first byte `49`), the share of each pass the satellite was in sunlight against whether the first byte was heard in it, from the `separate.py --all` pass list and the log.
+- `tools/ibus.py`: lists the runs of CSTP telemetry frames with a high bus current (Ibus), with time, Vbus, reboot slot, runs by UTC hour and per-day counts, to see whether a high draw such as 2026-257 H's 1.5 to 1.9 A repeats at one hour.
 - `tools/byteframes.py`: lists every CRC-ok 130-byte frame with one first byte (time, pass, hours after the Friday 23:40 UTC reboot window) and the per-day counts of first bytes 48 to 4d, to see when an intermittent sender such as `49` is heard.
 - `docs/example-results.md`: 2026-257 `48` (F) moves to Confirmed (F about 20x ahead on three passes) and `49` (G) to Highly likely by elimination (`4a` to `4d` are H, J, E and D); a paragraph on when `49` is heard (6 passes, about 1 in 8, not sunlight, not the reboot window). 2025-155: `3d` is H by a clear margin on the 22 Dec pass; `3e` (G) drops from Confirmed to Likely because both `3e` and `3f` fit J and G/J are not separated.
 - The detections timeline has a 48 h button. The 24 h and 48 h windows read the older detections back from the log (the live table keeps only the newest few hundred), refreshed every 5 minutes.
