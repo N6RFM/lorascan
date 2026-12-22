@@ -470,7 +470,7 @@ function tlDraw() {
     tctx.strokeStyle = SFCOL[d.sf] || '#fff'; tctx.fillStyle = SFCOL[d.sf] || '#fff'; tctx.lineWidth = 1.5;
     tctx.beginPath(); tctx.arc(x, y, bad ? 2.5 : 3.2, 0, 7);
     if (bad) tctx.stroke(); else tctx.fill();
-    tl._pts.push([x, y, dets.has(d.id) ? d.id : null]);          // a dot read from the log has no table row to open
+    tl._pts.push([x, y, d.id, d]);                                // [x, y, id, the row]: log-read dots have a row but no table entry
   });
   if (tl._sel) {                                           // the box being dragged
     const a = tl._sel; tctx.strokeStyle = '#3fd8c6'; tctx.lineWidth = 1; tctx.setLineDash([4, 3]);
@@ -491,14 +491,14 @@ document.body.appendChild(tlTip);
 const escH = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function tlXY(e) { const r = tl.getBoundingClientRect(); return [(e.clientX - r.left) * tl.width / r.width, (e.clientY - r.top) * tl.height / r.height]; }
 function tlNear(x, y, rad) {                               // dots within rad canvas pixels, nearest first
-  return (tl._pts || []).map(p => [(p[0] - x) ** 2 + (p[1] - y) ** 2, p[2]]).filter(q => q[0] <= rad * rad).sort((a, b) => a[0] - b[0]);
+  return (tl._pts || []).map(p => [(p[0] - x) ** 2 + (p[1] - y) ** 2, p[3]]).filter(q => q[0] <= rad * rad).sort((a, b) => a[0] - b[0]);
 }
 function tlTipShow(e, x, y) {
   const near = tlNear(x, y, 9);
   if (!near.length) { tlTip.style.display = 'none'; return; }
   const line = d => escH(d.iso.slice(11, 19)) + ' ' + escH(fmtF(d.f_hz)) + ' MHz  SF' + d.sf + '/' + d.bw / 1000 + 'k  ' + escH(STATE[d.state] || d.state);
   const nm = d => (d.who ? escH(d.who) : '<span style="color:#8593a6">no name yet</span>') + (d.norad && d.norad.length ? '  <b style="color:#3fd8c6">NORAD ' + d.norad.map(escH).join(' / ') + '</b>' : '');
-  const rows = near.slice(0, 4).map(q => dets.get(q[1])).filter(Boolean);
+  const rows = near.slice(0, 4).map(q => q[1]).filter(Boolean);
   tlTip.innerHTML = rows.map(d => line(d) + '<br>' + nm(d)).join('<hr style="border:0;border-top:1px solid #2a3547;margin:4px 0">') +
     (near.length > 4 ? '<br><span style="color:#8593a6">+' + (near.length - 4) + ' more here: zoom in</span>' : '');
   tlTip.style.display = 'block';
@@ -534,7 +534,7 @@ window.addEventListener('mouseup', e => {
     tlDraw();
   } else {                                                 // a plain click opens that detection
     let best = null, bd = 100;
-    (tl._pts || []).forEach(p => { const d = (p[0] - a.x0) ** 2 + (p[1] - a.y0) ** 2; if (p[2] !== null && d < bd) { bd = d; best = p[2]; } });
+    (tl._pts || []).forEach(p => { const d = (p[0] - a.x0) ** 2 + (p[1] - a.y0) ** 2; if (dets.has(p[2]) && d < bd) { bd = d; best = p[2]; } });
     if (best !== null) select(best);
   }
 });
