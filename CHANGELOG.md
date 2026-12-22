@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/sunlit.py`: for an intermittent sender (2026-257G, first byte `49`), the share of each pass the satellite was in sunlight against whether the first byte was heard in it, from the `separate.py --all` pass list and the log.
 - `tools/byteframes.py`: lists every CRC-ok 130-byte frame with one first byte (time, pass, hours after the Friday 23:40 UTC reboot window) and the per-day counts of first bytes 48 to 4d, to see when an intermittent sender such as `49` is heard.
 - `docs/example-results.md`: 2026-257 `48` (F) and `49` (G) move to Confirmed (F about 20x ahead on three passes; G by elimination, since `4a` to `4d` are H, J, E and D). 2025-155: `3d` is H by a clear margin on the 22 Dec pass; `3e` (G) drops from Confirmed to Likely because both `3e` and `3f` fit J and G/J are not separated.
 - The detections timeline has a 48 h button. The 24 h and 48 h windows read the older detections back from the log (the live table keeps only the newest few hundred), refreshed every 5 minutes.
