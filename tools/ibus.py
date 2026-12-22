@@ -61,6 +61,7 @@ def main(argv=None):
     ap.add_argument('--limit', type=int, default=500, help='Ibus in mA that counts as high (default 500)')
     ap.add_argument('--mhz', nargs=2, type=float, metavar=('LO', 'HI'))
     ap.add_argument('--tz', default='America/Chicago')
+    ap.add_argument('--hours', nargs=2, type=int, metavar=('FROM', 'TO'), help='also list, per day, every frame heard between these UTC hours (e.g. 15 18)')
     a = ap.parse_args(argv)
     tz = ZoneInfo(a.tz)
     lo, hi = a.mhz if a.mhz else (None, None)
@@ -84,6 +85,21 @@ def main(argv=None):
     for day in sorted(per):
         f, h, m = per[day]
         print(f'          {day}  {f:>6}  {h:>4}  {m:>6}')
+
+    if a.hours:
+        h0, h1 = a.hours
+        print(f'\nframes heard {h0:02d}:00-{h1:02d}:00 UTC, per day  (day, frames, first..last UTC, Ibus mA min-max, high?)')
+        days = defaultdict(list)
+        for t, _, c in rows:
+            if h0 <= t.hour < h1:
+                days[t.date()].append((t, c['ibus_ma']))
+        for day in sorted(per):
+            fr = days.get(day)
+            if not fr:
+                print(f'  {day}  none heard in this window')
+                continue
+            ib = [x[1] for x in fr]
+            print(f"  {day}  {len(fr):>3}  {fr[0][0]:%H:%M}..{fr[-1][0]:%H:%M}  {min(ib):>5}-{max(ib):<5}  {'HIGH' if max(ib) >= a.limit else 'normal'}")
 
 
 if __name__ == '__main__':
