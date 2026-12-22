@@ -137,7 +137,7 @@
     <section>
       <h2><span>Detections over time <span class="dim" id="tl-n"></span></span>
         <span class="tools">
-          <button class="tl-w" data-m="15">15 min</button><button class="tl-w" data-m="60">1 h</button><button class="tl-w" data-m="360">6 h</button><button class="tl-w" data-m="1440">24 h</button>
+          <button class="tl-w" data-m="15">15 min</button><button class="tl-w" data-m="60">1 h</button><button class="tl-w" data-m="360">6 h</button><button class="tl-w" data-m="1440">24 h</button><button class="tl-w" data-m="2880">48 h</button>
           <button id="tl-fit" title="Zoom the frequency axis to where detections are, instead of the whole band">Fit frequency</button>
           <button id="tl-zoom-reset" style="display:none" title="Back to the time window above (also: double-click the plot)">Reset zoom</button>
           <button class="fold" data-t="tl">Hide</button>
@@ -413,6 +413,18 @@ function upsert(d) {
 // A pass shows as a short curved streak, a beacon as a row of dots; it tells at a glance that the radio is hearing things.
 const tl = $('#tl'), tctx = tl.getContext('2d');
 let tlMin = +(localStorage.getItem('tlmin') || 60), tlFit = false, tlTimer = null, tlZoom = null;   // tlZoom: {t0, t1, lo, hi} from a dragged box
+let tlHist = [], tlHistKey = '', tlHistBusy = false;   // detections read back from the log for the long windows (the live table keeps only the newest few hundred)
+async function tlLoadHist() {
+  if (tlZoom || tlMin < 720 || tlHistBusy) return;
+  const key = tlMin + ':' + Math.floor(Date.now() / 300000);                 // read again every 5 minutes
+  if (key === tlHistKey) return;
+  tlHistBusy = true;
+  try {
+    const n = Date.now(), f = new Date(n - tlMin * 60000).toISOString().slice(0, 19), t = new Date(n + 60000).toISOString().slice(0, 19);
+    const r = await (await fetch(`/api/log/range?from=${f}&to=${t}&crc=0&max=5000`)).json();
+    if (r.rows) { tlHist = r.rows; tlHistKey = key; tlSoon(); }
+  } catch (e) {} finally { tlHistBusy = false; }
+}
 function tlDraw() {
   tlTimer = null;
   if (!cfg) return;
@@ -420,10 +432,16 @@ function tlDraw() {
   tctx.fillStyle = '#07090d'; tctx.fillRect(0, 0, w, h);
   const now = tlZoom ? tlZoom.t1 : Date.now(), t0 = tlZoom ? tlZoom.t0 : now - tlMin * 60000, spanMin = (now - t0) / 60000;
   const pts = [];
+  let liveMin = Infinity;
   dets.forEach(d => {
     const t = Date.parse(d.iso);
+    if (t < liveMin) liveMin = t;
     if (t >= t0 && t <= now + (tlZoom ? 0 : 60000) && (!tlZoom || (d.f_hz >= tlZoom.lo && d.f_hz <= tlZoom.hi))) pts.push([t, d]);
   });
+  if (!tlZoom && tlMin >= 720) {                                   // older than the live table: from the log
+    tlHist.forEach(d => { const t = Date.parse(d.iso); if (t >= t0 && t < liveMin) pts.push([t, d]); });
+    tlLoadHist();
+  }
   let lo = cfg.band_lo, hi = cfg.band_hi;
   if (tlZoom) { lo = tlZoom.lo; hi = tlZoom.hi; }
   else if (tlFit && pts.length) {
