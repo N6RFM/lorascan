@@ -4,6 +4,7 @@
 
 - `tools/sunlit.py`: for an intermittent sender (2026-257G, first byte `49`), the share of each pass the satellite was in sunlight against whether the first byte was heard in it, from the `separate.py --all` pass list and the log.
 - `docs/example-results.md`: new open item, 2026-257 H draws 1.5 to 2 A (normal 0.2 A) in runs of several minutes on 8 of 11 days from 11 Dec, mostly near 16:30 UTC, not tied to the Friday reboot; the 26-byte frame stream is not the cause.
+- `docs/example-results.md`: 2025-155 `3c` V, `3d` H, `3e` G and `3f` J all separated on the 22 Dec 22:05 UTC Texas pass (elements 0.1 h old; margins 4.2x to 5.8x); `3d`, `3e` and `3f` move to Confirmed.
 - `classify.py`: KOSAR 1.5 frames that start with the text `S01G01` (first seen 22 Dec 2026 on 436.10 MHz, same record stream as the `TINYGS` frames) are now counted as KOSAR 1.5 instead of an unnamed `hdr-5330` family.
 - `tools/ibus.py`: lists the runs of CSTP telemetry frames with a high bus current (Ibus), with time, Vbus, reboot slot, runs by UTC hour and per-day counts, to see whether a high draw such as 2026-257 H's 1.5 to 1.9 A repeats at one hour.
 - `tools/byteframes.py`: lists every CRC-ok 130-byte frame with one first byte (time, pass, hours after the Friday 23:40 UTC reboot window) and the per-day counts of first bytes 48 to 4d, to see when an intermittent sender such as `49` is heard.
