@@ -16,5 +16,15 @@ def test_ibus():
     assert '3 CRC-ok telemetry frames; 2 with Ibus >= 500 mA in 1 run(s)' in out, r.stdout + r.stderr
     assert '16:25..16:26' in out and '1493' in out
     assert '1 CRC-ok telemetry frames; 0 with' in out2
+def test_hours():
+    rows = [dict(t='2026-12-22T16:25:34.268Z', f_hz=436.5618e6, crc_ok=True, payload_hex=HIGH),
+            dict(t='2026-12-21T16:30:00.000Z', f_hz=436.5617e6, crc_ok=True, payload_hex=LOW),
+            dict(t='2026-12-20T05:30:00.000Z', f_hz=436.5617e6, crc_ok=True, payload_hex=LOW)]
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'd.jsonl')
+        open(p, 'w').write('\n'.join(json.dumps(r) for r in rows) + '\n')
+        out = subprocess.run([sys.executable, os.path.join(HERE, '..', 'tools', 'ibus.py'), p, '--hours', '15', '18'], capture_output=True, text=True).stdout
+    assert '2026-12-22    1  16:25..16:25   1493-1493   HIGH' in out and '2026-12-21    1  16:30..16:30' in out and 'normal' in out
+    assert '2026-12-20  none heard in this window' in out
 if __name__ == '__main__':
-    test_ibus(); print('ok')
+    test_ibus(); test_hours(); print('ok')
