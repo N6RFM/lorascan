@@ -131,6 +131,8 @@ assert classify.kosar_cells(b"") == [] and classify.kosar_cells(b"\x01\x03\x05" 
 assert "cells #" in classify.kosar_line(k)
 assert any("KOSAR 1.5" in h[0] for h in classify.channel_hints(436.1075e6, 125000))
 assert not any("KOSAR" in h[0] for h in classify.channel_hints(436.1075e6, 62500))
+k2 = bytes.fromhex("533031473031fb0606602e4302000000000606602e4303000000000606602e4304000000000606601543013bb4e53e")
+assert classify.family(k2) == "kosar" and classify.is_kosar(k2) and not classify.is_kosar(b"") and not classify.is_kosar(None)
 print("kosar OK")
 
 # live label: the first byte of a 130-byte frame names the satellite (known-sats.json), a guess carries a "?"
