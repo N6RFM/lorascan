@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The detections timeline has a 48 h button. The 24 h and 48 h windows read the older detections back from the log (the live table keeps only the newest few hundred), refreshed every 5 minutes.
 - `docs/example-results.md`: the beacon channel of 2026-257 F and H and of the four 2025-155 satellites, from `tools/beaconfit.py` (Texas, 21 Dec).
 - `tools/beaconfit.py`: matches each CSTP beacon spacecraft (one boot-time group) to an object of its launch by a Doppler fit of only that spacecraft's frames, pass by pass; prints each spacecraft's boot time, channel, winning objects with rms and margin, and a MATCHES list. `test/test_beaconfit.py`.
 - `tools/export_tle.py`: writes a three-line TLE file from the shared CelesTrak list for Gpredict (the 2026-257 and 2025-155 launches by default, or `--launch` and `--norad`), with Alpha-5 catalogue numbers above 99999 and a cron line; the old file stays when nothing is found. `test/test_export_tle.py`; `docs/elements.md` has the Gpredict steps. The README, cheatsheet and the cron bullet in `docs/elements.md` mention it; groundtrack's `docs/stations.md` links to it.
