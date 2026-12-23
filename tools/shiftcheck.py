@@ -2,7 +2,7 @@
 # lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Find stretches where the radio's real center was not where the scanner thought.
-    python3 shiftcheck.py [--log ~/lorascan/detections.jsonl] [--since 2026-12-04]
+    python3 shiftcheck.py [--log ~/lorascan/detections.jsonl] [--since 2026-12-04] [--show 2026-12-23]
 Each satellite's 130-byte frames start with a byte that names it.  A byte's usual channel is its most common one (a few
 bytes are fixed by hand below, because they were heard mostly while shifted).  Frames far from their usual channel, all by
 the same amount at the same time, mean the radio itself had moved.  Skips damaged lines."""
@@ -14,7 +14,8 @@ HOME = {"49": 436.987, "48": 437.48, "44": 437.485, "47": 436.995}      # MHz, f
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--log", default="~/lorascan/detections.jsonl")
-ap.add_argument("--since", default="2026-12-04")
+ap.add_argument("--since", default="2026-12-04", help="frames from this date set each byte's usual channel")
+ap.add_argument("--show", default="", help="list only stretches from this date on (default: all since --since)")
 a = ap.parse_args()
 rows = []
 with open(os.path.expanduser(a.log), errors="ignore") as f:
@@ -51,6 +52,8 @@ for t, b, f in rows:
         r["end"] = t; r["n"] += 1; r["bytes"].add(b)
     else:
         runs.append(dict(start=t, end=t, off=off, n=1, bytes={b}))
+show = d.datetime.fromisoformat(a.show) if a.show else since
+runs = [r for r in runs if r["end"] >= show]
 print("\nstretches with every satellite off its usual channel by the same amount (UTC):")
 for r in runs:
     print("%s - %s   %+.2f MHz   %3d frames   bytes %s" % (r["start"].strftime("%d %b %H:%M"), r["end"].strftime("%H:%M"),

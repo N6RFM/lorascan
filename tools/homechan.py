@@ -2,7 +2,7 @@
 # lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
 # Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """Home channels per satellite, with the frames heard while the radio was shifted left out.
-    python3 homechan.py [--log ~/lorascan/detections.jsonl] [--since 2026-12-04] [--min 2]
+    python3 homechan.py [--log ~/lorascan/detections.jsonl] [--since 2026-12-04] [--show 2026-12-23] [--min 2]
 CRC-ok 130-byte frames are grouped by first byte, 68-byte beacons by channel.  A frame heard during a stretch where
 every satellite was off its usual channel by the same amount (see shiftcheck.py) is not counted; those are listed apart.
 Channels closer than 0.03 MHz are one channel.  Skips damaged lines."""
@@ -14,7 +14,8 @@ HOME = {"49": 436.987, "48": 437.48, "44": 437.485, "47": 436.995}      # MHz, a
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--log", default="~/lorascan/detections.jsonl")
-ap.add_argument("--since", default="2026-12-04")
+ap.add_argument("--since", default="2026-12-04", help="frames from this date set which stretches count as shifted")
+ap.add_argument("--show", default="", help="list only frames from this date on (default: all since --since)")
 ap.add_argument("--min", type=int, default=2, help="least frames for a channel to be listed")
 a = ap.parse_args()
 rows = []
@@ -55,9 +56,10 @@ pad = d.timedelta(minutes=2)
 def shifted(t):
     return any(a0 - pad <= t <= a1 + pad for a0, a1, _, _ in runs)
 
-good = [x for x in rows if not shifted(x[0])]
+show = d.datetime.fromisoformat(a.show) if a.show else since
+good = [x for x in rows if not shifted(x[0]) and x[0] >= show]
 print("%d CRC-ok frames since %s; %d heard while the radio was shifted are left out (%d stretches)\n"
-      % (len(rows), a.since, len(rows) - len(good), len(runs)))
+      % (len(rows), a.since, sum(1 for x in rows if shifted(x[0])), len(runs)))
 
 def channels(fs):
     fs = sorted(fs)
