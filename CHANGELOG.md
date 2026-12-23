@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `docs/example-results.md`: 2026-257 G (`49`) confirmed by the 23 Dec 05:37 UTC pass (G 6 Hz vs H 239 Hz, 40x, elements 0.6 h old); 2025-155 second look on 23 Dec 21:36 UTC: V, H and J each 19x to 46x, `3e` by elimination.
 - `tools/shiftcheck.py` and `tools/homechan.py`: new `--show DATE` lists only the stretches or frames from that date on while each byte's usual channel still comes from the whole `--since` window (a short `--since` made the usual channel come from shifted frames and flagged normal ones).
 - `docs/example-results.md`: table of channels per satellite from `tools/homechan.py`, shifted stretches left out.
 - `tools/homechan.py`: lists each satellite's channels from the detection log (130-byte frames by first byte, beacons by channel), leaving out the stretches where every satellite was off its channel by the same amount; a byte with two channels outside those stretches is a real second channel.
