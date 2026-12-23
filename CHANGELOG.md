@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/shiftcheck.py` and `tools/homechan.py`: new `--show DATE` lists only the stretches or frames from that date on while each byte's usual channel still comes from the whole `--since` window (a short `--since` made the usual channel come from shifted frames and flagged normal ones).
 - `docs/example-results.md`: table of channels per satellite from `tools/homechan.py`, shifted stretches left out.
 - `tools/homechan.py`: lists each satellite's channels from the detection log (130-byte frames by first byte, beacons by channel), leaving out the stretches where every satellite was off its channel by the same amount; a byte with two channels outside those stretches is a real second channel.
 - Two-slice setup for 435 to 437.7 MHz: use `--usable 1.7` (centres 435.85 and 436.85) so both ends of the band sit in the flat middle of each slice and not on the faded edge of the radio's filter (435.0 to 435.15 and 437.55 to 437.7 showed black with the default 2.0 MHz slices).
