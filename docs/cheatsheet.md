@@ -24,11 +24,11 @@ An antenna rotor keeps its last position when the scanner stops; park it from th
 The `for` loop waits for port 8080 to free up, so the new scanner never fails with "Address already in use".
 Radio on this computer through SoapySDR (Airspy shown; add `--groundtrack DIR --groundtrack-stations NAME --rotor --park AZ EL` if you share the radio with groundtrack):
 ```
-pkill -f "scan.py"; for i in 1 2 3 4 5 6 7 8 9 10; do ss -ltn | grep -q ":8080 " || break; sleep 1; done; cd ~/lorascan && nohup .venv/bin/python -u scan.py --radio soapy --soapy-args "driver=airspy,serial=SERIAL,soapy=0" --fs 2.5 --gain 21 --band 435 437 --elements active.json --lat LAT --lon LON --alt ALT --callsign CALL --save-iq iq >> scan.out 2>> scan.err < /dev/null &
+pkill -f "scan.py"; for i in 1 2 3 4 5 6 7 8 9 10; do ss -ltn | grep -q ":8080 " || break; sleep 1; done; cd ~/lorascan && nohup .venv/bin/python -u scan.py --radio soapy --soapy-args "driver=airspy,serial=SERIAL,soapy=0" --fs 2.5 --gain 21 --band 435 437.7 --usable 1.7 --elements active.json --lat LAT --lon LON --alt ALT --callsign CALL --save-iq iq >> scan.out 2>> scan.err < /dev/null &
 ```
 Radio behind a spyserver:
 ```
-pkill -f "scan.py"; for i in 1 2 3 4 5 6 7 8 9 10; do ss -ltn | grep -q ":8080 " || break; sleep 1; done; cd ~/lorascan && nohup .venv/bin/python -u scan.py --spy HOST:5555 --gain 21 --band 435 437 --elements active.json --lat LAT --lon LON --alt ALT --callsign CALL --save-iq iq >> scan.out 2>> scan.err < /dev/null &
+pkill -f "scan.py"; for i in 1 2 3 4 5 6 7 8 9 10; do ss -ltn | grep -q ":8080 " || break; sleep 1; done; cd ~/lorascan && nohup .venv/bin/python -u scan.py --spy HOST:5555 --gain 21 --band 435 437.7 --usable 1.7 --elements active.json --lat LAT --lon LON --alt ALT --callsign CALL --save-iq iq >> scan.out 2>> scan.err < /dev/null &
 ```
 
 ## Is it healthy?
