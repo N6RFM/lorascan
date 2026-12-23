@@ -19,6 +19,8 @@ python3 scan.py --spy HOST:5555 --gain 21 --centers 437.438 \
 
 A few slices only: `--centers 435.79 437.438 --dwell 15`.
 
+Two slices for 435 to 437.7 MHz (the CSTP and 2026-257 channels): `--band 435 437.7 --usable 1.7`. The radio's filter fades toward the ends of each 2.5 MHz slice, so `--usable 1.7` puts the slice centres at 435.850 and 436.850 MHz and keeps both ends of the band in the flat middle of a slice. Each slice is watched for 20 s in turn, and every switch tells the radio its centre again, which also corrects a radio that another program (a groundtrack flowgraph) left tuned elsewhere. The band map paints only the slice being watched; the rest of the row stays blank until that slice comes round again.
+
 A wider band: `--band 400 440` plans 21 slices instead of 5, so a full sweep takes about 7 minutes at the default 20 s dwell (about 100 s for 430-440 MHz) and each channel is heard less often. Short passes and 16-51 s beacons are easier to miss, and 400-430 MHz carries non-LoRa services. Other useful flags:
 
 | Flag | Meaning |
