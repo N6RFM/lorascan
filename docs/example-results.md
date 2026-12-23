@@ -140,6 +140,36 @@ Each byte has a different best satellite, so the four assignments are consistent
 
 On 2026-257, `4a`, `4b`, `4c` and `4d` are H, J, E and D, which leaves `48` and `49` for F and G. The 22 Dec re-fit of `48` puts F at 89 to 110 Hz and the next 2026-257 object at 1,874 Hz or more (about 20x), so `48` is F, marked confirmed, and `49` is G, marked highly likely by elimination until a fresh-elements pass adds a second fit. The criterion of elements under 6 h old was too strict for `48`'s 20x margin, but it stays right for 2025-155, where the margins are 1.1x to 2.7x.
 
+**Channels per satellite (Texas, 4 to 23 Dec, `tools/homechan.py`).** The middle of each cluster of CRC-ok frames, with the stretches where the radio was shifted left out (170 of 4,092 frames). Each 130-byte first byte has one channel; the satellites with two channels are the ones with a frame channel and a beacon channel. "(DB)" means the channel comes from the SatNOGS DB, not from our fit.
+
+```
+Sat          Byte  Frames (MHz)  Beacon (MHz)             Frames  Days
+2026-257 D   4d    436.351       not matched              125     18
+2026-257 E   4c    435.143       not matched              109     17
+2026-257 F   48    437.483       436.898                  4       2
+2026-257 G   49    436.987       -                        8       3
+2026-257 H   4a    435.416       436.551                  185     19
+2026-257 J   4b    435.055       not matched              87      17
+2025-155 V   3c    435.332       436.727 (DB)             160     17
+2025-155 H   3d    435.497       436.418                  162     17
+2025-155 G   3e    435.577       436.278                  160     17
+2025-155 J   3f    435.658       435.906                  176     18
+2025-313 AD  40    435.838       436.175 (DB)             144     18
+2025-313 AG  41    436.549       -                        112     18
+2025-313 AF  42    436.074       436.073 / 435.050 (DB)   110     18
+2025-313 AE  43    436.235       435.141                  144     18
+2025-313 Q   45    435.733       -                        65      14
+2025-313 AA  46    436.813       -                        66      17
+2024-199 K   3b    435.949       -                        68      15
+2024-199 N   38    435.252       -                        99      16
+2024-199 AU  36    436.904       -                        50      14
+2025-313?    44    437.482       -                        7       2
+2025-313?    47    436.989       -                        3       2
+2025-313?    35    435.046       -                        10      8
+```
+
+`36` (AU) also has 13 frames at 436.085 MHz on 16 and 18 Dec: that is 436.904 minus 0.82 MHz, the receiver shift of those days, kept in the list only because no other first byte was off at the same time. `44` and `48` share 437.48 MHz, and `47` and `49` share 436.99 MHz. Three beacon channels do not match the earlier beacon fits (2025-155 V at 436.49 to 436.51, G at 436.31 to 436.35, and the unplaced 435.414 beacon with 141 frames); the DB's beacon channels for 2025-155 V and J (436.725 and 436.723) are one cluster here, 436.727.
+
 **Why satellites seemed to change channel (Texas, 14 to 23 Dec).** What we believe now, and how sure we are:
 
 - *Found.* The groundtrack flowgraphs (HADES-SA at 436.875 MHz, UMKA at 437.625, MONITOR-3 at 435.290, and others) tune the shared radio to their own centre when a pass starts. The old single-slice scanner told the radio its centre once, at start-up, so after a pass the radio could stay where the flowgraph left it while the scanner kept labelling frames as if it were at 436.000 MHz. Every frame then came out shifted by the same amount: about -0.82 MHz after HADES-SA, -1.58 MHz after UMKA, +0.77 MHz after MONITOR-3. `tools/shiftcheck.py` finds nine such stretches (14 Dec 15:22, 15 Dec 16:59, 16 Dec 15:25, 18 Dec 03:30, 04:20 and 05:31, 23 Dec 03:49 UTC, and others), each starting after a named groundtrack pass; the last one ended when the scanner was restarted. The pairs seen earlier (`48` at 436.65 and 435.90 MHz, `49` at 436.987, 436.17 and 435.42 MHz) are one channel each, 437.48 and 436.987 MHz, shifted by those amounts.
