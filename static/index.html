@@ -327,12 +327,15 @@ function onSpec(ev) {
   const raw = atob(ev.row), n = raw.length, now = performance.now();
   const dt = lastSpec ? Math.min(5, (now - lastSpec) / 1000) : 0.5; lastSpec = now;
   for (let x = 0; x < W; x++) age[x] += dt;
-  const lo = ev.c - ev.usable / 2, hi = ev.c + ev.usable / 2;
+  const lo = ev.c - ev.usable / 2, hi = ev.c + ev.usable / 2, good = ev.fs * 0.34;   // flat middle of the radio's passband
+  const fresh = new Uint8Array(W);
   for (let x = 0; x < W; x++) {
     const f = xToF(x + .5);
     if (f !== null && f >= lo && f <= hi) {
+      // the faded ends of a slice must not overwrite better data the other slice saw there
+      if (Math.abs(f - ev.c) > good && age[x] < 1e8) continue;
       const b = Math.min(n - 1, Math.max(0, Math.floor((f - (ev.c - ev.fs / 2)) / ev.fs * n)));
-      mem[x] = raw.charCodeAt(b); age[x] = 0;
+      mem[x] = raw.charCodeAt(b); age[x] = 0; fresh[x] = 1;
     }
   }
   const seen = []; for (let x = 0; x < W; x++) if (age[x] < 1e8) seen.push(mem[x]);
@@ -345,7 +348,13 @@ function onSpec(ev) {
   for (let x = 0; x < W; x++) {
     let r = 16, g = 20, b = 30;
     if (age[x] < 1e8) {
-      const u = Math.max(0, Math.min(1, (mem[x] - floor + wfs.bright * 3) / (wfs.contrast * 3)));   // 3 units = 1 dB
+      let v = mem[x];
+      if (!fresh[x]) {      // part the other slice saw: the same old row repeats, so smooth it (no vertical streaks)
+        let sum = 0, cnt = 0;
+        for (let j = Math.max(0, x - 6); j <= Math.min(W - 1, x + 6); j++) if (age[j] < 1e8 && !fresh[j]) { sum += mem[j]; cnt++; }
+        if (cnt) v = sum / cnt;
+      }
+      const u = Math.max(0, Math.min(1, (v - floor + wfs.bright * 3) / (wfs.contrast * 3)));   // 3 units = 1 dB
       const c = LUT[Math.round(u * 255)], fade = Math.max(0.3, 1 - age[x] / 120);
       r = c[0] * fade; g = c[1] * fade; b = c[2] * fade;
     }
