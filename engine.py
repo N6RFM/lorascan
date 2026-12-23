@@ -349,9 +349,9 @@ class Engine:
         s = get() if get else None
         if not s:
             return
-        self.radio_seen = s
         if self._tune_n is None or s.get("n") is None or s["n"] <= self._tune_n:
-            return                                  # the server has not answered our last tune yet: nothing to compare
+            return                                  # the server has not answered our last tune: its old report says nothing
+        self.radio_seen = s
         want = self.centers[self.idx]
         off_iq = abs(s["iq_center"] - want) > 10e3
         off_dev = s.get("stage") == 0 and abs(s["device_center"] - s["iq_center"]) > 10e3
