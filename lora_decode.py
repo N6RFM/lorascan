@@ -41,6 +41,15 @@ def window_symbols(sf, bw, max_len, implicit=False, preamble=8):
 def extract_channel(iq, fs, slice_center, f_hz, out_fs):
     """Spectral slice of `iq` (rate fs, centred slice_center) -> baseband at out_fs centred f_hz."""
     q = int(round(fs / out_fs))
+    if q == 1:
+        # no decimation (an RTL-SDR at 250 kS/s for a 125 kHz channel): the spectral window is the whole spectrum, so any
+        # offset from the slice centre looked "outside the slice".  Mix the channel to baseband instead.  The channel itself
+        # is out_fs / 2 wide, so it fits as long as its edges stay inside +-fs / 2.
+        off = f_hz - slice_center
+        if abs(off) + out_fs / 4.0 > fs / 2.0:
+            raise ValueError("channel outside the slice")
+        n = np.arange(len(iq), dtype=np.float64)
+        return (iq * np.exp(-2j * np.pi * (off / fs) * n)).astype(np.complex64)
     L = len(iq) // q * q
     X = np.fft.fftshift(fft(iq[:L]))
     m = L // q
