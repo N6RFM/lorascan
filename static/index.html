@@ -129,7 +129,7 @@
         <span><i style="background:#5aa9ff"></i>SF7–8</span><span><i style="background:#3fd8c6"></i>SF9</span>
         <span><i style="background:#5fd68b"></i>SF10</span><span><i style="background:#f2a93b"></i>SF11</span>
         <span><i style="background:#ee5d5d"></i>SF12</span>
-        <span>Each sweep slice paints its own stretch of the band; dimmed columns are stale (not watched right now).
+        <span>Each sweep slice paints its own stretch of the band; blank columns are not being watched right now.
           Hatched = skip list.</span>
       </div>
     </section>
@@ -333,7 +333,7 @@ function onSpec(ev) {
     const f = xToF(x + .5);
     if (f !== null && f >= lo && f <= hi) {
       // the faded ends of a slice must not overwrite better data the other slice saw there
-      if (Math.abs(f - ev.c) > good && age[x] < 1e8) continue;
+      if (Math.abs(f - ev.c) > good) continue;     // faded edge of the slice: not painted
       const b = Math.min(n - 1, Math.max(0, Math.floor((f - (ev.c - ev.fs / 2)) / ev.fs * n)));
       mem[x] = raw.charCodeAt(b); age[x] = 0; fresh[x] = 1;
     }
@@ -347,13 +347,8 @@ function onSpec(ev) {
   const img = ctx.createImageData(W, 1);
   for (let x = 0; x < W; x++) {
     let r = 16, g = 20, b = 30;
-    if (age[x] < 1e8) {
+    if (fresh[x]) {          // paint only what the radio is watching right now; the rest of the row stays blank
       let v = mem[x];
-      if (!fresh[x]) {      // part the other slice saw: the same old row repeats, so smooth it (no vertical streaks)
-        let sum = 0, cnt = 0;
-        for (let j = Math.max(0, x - 6); j <= Math.min(W - 1, x + 6); j++) if (age[j] < 1e8 && !fresh[j]) { sum += mem[j]; cnt++; }
-        if (cnt) v = sum / cnt;
-      }
       const u = Math.max(0, Math.min(1, (v - floor + wfs.bright * 3) / (wfs.contrast * 3)));   // 3 units = 1 dB
       const c = LUT[Math.round(u * 255)], fade = Math.max(0.3, 1 - age[x] / 120);
       r = c[0] * fade; g = c[1] * fade; b = c[2] * fade;
