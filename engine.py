@@ -143,6 +143,8 @@ class Engine:
         self.hold_until = 0.0
         self.hold_by = ""
         self.held = False
+        self.radio_seen = None                      # what the server says its center is (spyserver only)
+        self._moved_key, self._fix_tries, self._fix_t, self._tune_n = None, 0, 0.0, None
         self.slice_hits = [collections.deque(maxlen=50) for _ in self.centers]
         self.slice_obs_s = [0.0] * len(self.centers)
         self.slice_started = time.time()
@@ -198,6 +200,7 @@ class Engine:
         self.slice_id += 1
         c = self.centers[idx]
         self.src.retune(c)
+        self._tune_n = getattr(self.src, "sync_n", None)
         self.discard_until = now + self.cfg.retune_discard_s
         self.slice_started = now
         self.deadline = now + self._dwell(idx, now) if self.mode == "sweep" else float("inf")
@@ -331,9 +334,42 @@ class Engine:
                     self._switch((self.idx + 1) % len(self.centers), now)
             if now < self.discard_until:
                 continue
+            self._check_radio(now)
+            if now < self.discard_until:                # a fresh tune was just sent: skip the samples until it settles
+                continue
             if self.cfg.invert_iq:
                 chunk = np.conj(chunk)
             self._put(("data", self.slice_id, chunk, now), len(chunk))
+
+    def _check_radio(self, now):
+        """Does the server say the radio is where we asked?  Another program (a groundtrack flowgraph) can leave the hardware
+        tuned elsewhere while the data keeps our label; say so, and ask again (three tries, 5 s apart) instead of labelling
+        wrong data.  Only a SpyServer source reports this."""
+        get = getattr(self.src, "sync", None)
+        s = get() if get else None
+        if not s:
+            return
+        self.radio_seen = s
+        if self._tune_n is None or s.get("n") is None or s["n"] <= self._tune_n:
+            return                                  # the server has not answered our last tune yet: nothing to compare
+        want = self.centers[self.idx]
+        off_iq = abs(s["iq_center"] - want) > 10e3
+        off_dev = s.get("stage") == 0 and abs(s["device_center"] - s["iq_center"]) > 10e3
+        if not (off_iq or off_dev):
+            self._moved_key, self._fix_tries = None, 0
+            return
+        key = (s["device_center"], s["iq_center"], s["can_control"])
+        if self._moved_key != key:
+            self._moved_key = key
+            self._radio_log("server says device center %.3f MHz, IQ center %.3f MHz, control %d; we asked %.3f MHz"
+                            % (s["device_center"] / 1e6, s["iq_center"] / 1e6, s["can_control"], want / 1e6))
+        if self._fix_tries < 3 and now - self._fix_t >= 5.0:
+            self._fix_tries += 1
+            self._fix_t = now
+            self._radio_log("asking for %.3f MHz again (try %d of 3)" % (want / 1e6, self._fix_tries))
+            self.src.retune(want)
+            self._tune_n = getattr(self.src, "sync_n", None)
+            self.discard_until = now + self.cfg.retune_discard_s
 
     # ------------------------------------------------------------------- worker
     def _reset_segment(self, flush=True):
@@ -604,7 +640,7 @@ class Engine:
             load=self.stats["proc_ms"] / 1000 / hop_s, pending=self.pending_n,
             n_det=self.stats["n_det"], n_dec=self.stats["n_dec"], n_crc=self.stats["n_crc"],
             retunes=self.stats["retunes"], uptime=now - self.stats["started"],
-            error=self.stats["last_error"], elements=self.elements_state(), held=self.held,
+            error=self.stats["last_error"], elements=self.elements_state(), held=self.held, radio=self.radio_seen,
             slices=[dict(center=c, obs_s=round(self.slice_obs_s[i], 1), hits=len(self.slice_hits[i]))
                     for i, c in enumerate(self.centers)])
 
@@ -620,9 +656,12 @@ class Engine:
     def _heartbeat(self, st):
         """One line a minute: proves the scanner was running and keeping up at that moment."""
         base, _ = os.path.splitext(self.cfg.log_path)
-        line = "%s center=%.3f load=%.2f rx_msps=%.2f dropped_s=%.1f det=%d crc=%d%s\n" % (
+        rs = st.get("radio")
+        line = "%s center=%.3f load=%.2f rx_msps=%.2f dropped_s=%.1f det=%d crc=%d%s%s\n" % (
             iso(time.time())[:19] + "Z", st["center"] / 1e6, st["load"], st["rx_sps"] / 1e6,
-            st["dropped_s"], st["n_det"], st["n_crc"], " HELD" if st.get("held") else "")
+            st["dropped_s"], st["n_det"], st["n_crc"],
+            " devc=%.3f ctl=%d" % (rs["device_center"] / 1e6, rs["can_control"]) if rs else "",
+            " HELD" if st.get("held") else "")
         el = st.get("elements")
         if el and el.get("days") is not None:
             line = line.rstrip("\n") + " elements_age=%.1fd%s\n" % (

@@ -36,7 +36,7 @@ A wider band: `--band 400 440` plans 21 slices instead of 5, so a full sweep tak
 | `--port N` / `--host ADDR` | web UI address (default `0.0.0.0:8080`) |
 
 **Leaving it running overnight.** Stop the computer suspending, and use the heartbeat to prove it stayed up. Once a
-minute the scanner appends a line to `<log>-heartbeat.log` (`time center load rx_msps dropped_s det crc`):
+minute the scanner appends a line to `<log>-heartbeat.log` (`time center load rx_msps dropped_s det crc`, then `devc=` and `ctl=` when the source is a SpyServer, the hardware's centre in MHz as the server reports it and whether this client controls it, then ` HELD` while the radio is lent to another program):
 
 ```bash
 tail -1 detections-heartbeat.log          # timestamp should be less than a minute old

@@ -48,6 +48,7 @@ class SpyServerSource:
         self.info = {}
         self.fs = None
         self.last_sync = None
+        self.sync_n = 0                             # ClientSync messages seen so far
         self.seq_gaps = 0
         self._last_seq = None
         self.measured_sps = None
@@ -89,6 +90,7 @@ class SpyServerSource:
                 self.info = dict(zip(DEVICE_INFO_FIELDS, vals))
             elif mtype == MSG_CLIENT_SYNC:
                 self.last_sync = struct.unpack("<%dI" % (len(body) // 4), body)
+                self.sync_n += 1
         if not self.info:
             raise SpyServerError("no device info from server (wrong port / not a spyserver?)")
         return self.info
@@ -122,6 +124,14 @@ class SpyServerSource:
 
     def retune(self, center_hz):
         self._set(SET_IQ_FREQUENCY, int(center_hz))
+
+    def sync(self):
+        """What the server last said about the radio (the ClientSync message), in Hz: can_control (0/1), device_center (the
+        hardware), iq_center (this client's stream) and the stage the stream runs at. None before the first message."""
+        v = self.last_sync
+        if not v or len(v) < 5:
+            return None
+        return dict(can_control=int(v[0]), device_center=float(v[2]), iq_center=float(v[3]), stage=getattr(self, "stage", None), n=self.sync_n)
 
     def describe(self):
         i = self.info
@@ -162,6 +172,7 @@ class SpyServerSource:
             mtype, seq, body = self._read_msg()
             if mtype == MSG_CLIENT_SYNC:
                 self.last_sync = struct.unpack("<%dI" % (len(body) // 4), body)
+                self.sync_n += 1
                 continue
             if mtype in (MSG_UINT8_IQ, MSG_INT16_IQ, MSG_FLOAT_IQ):
                 if self._last_seq is not None and seq != (self._last_seq + 1) & 0xFFFFFFFF:

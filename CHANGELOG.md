@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Radio centre check (SpyServer source): the scanner reads the server's own ClientSync report (hardware centre, this client's centre, whether it controls the radio) after every tune. If the server says the stream is not at the centre we asked for (the hardware left tuned elsewhere by another program, e.g. a groundtrack flowgraph), `scan.err` says so and the scanner asks again, three tries 5 s apart. The heartbeat line gains `devc=` and `ctl=`. Nothing is relabelled: the report is for finding out what the server really does. New `test/test_radiocheck.py`; the test server now sends ClientSync after each tune.
+- `tools/shiftcheck.py`: lists the stretches where every satellite is heard off its usual channel by the same amount (the radio itself had moved), from the detection log, with a hand-set home channel for the first bytes mostly heard while shifted. Skips damaged lines.
+- `tools/passhold.py`: for each groundtrack beam pass, when its flowgraph ran (from `pass_log.jsonl`) against when the scanner held the radio (the heartbeat log). Skips damaged lines.
 - `tools/sunlit.py`: for an intermittent sender (2026-257G, first byte `49`), the share of each pass the satellite was in sunlight against whether the first byte was heard in it, from the `separate.py --all` pass list and the log.
 - `docs/example-results.md`: new open item, 2026-257 H draws 1.5 to 2 A (normal 0.2 A) in runs of several minutes on 8 of 11 days from 11 Dec, mostly near 16:30 UTC, not tied to the Friday reboot; the 26-byte frame stream is not the cause.
 - `docs/example-results.md`: 2025-155 `3c` V, `3d` H, `3e` G and `3f` J all separated on the 22 Dec 22:05 UTC Texas pass (elements 0.1 h old; margins 4.2x to 5.8x); `3d`, `3e` and `3f` move to Confirmed.

@@ -144,6 +144,8 @@ class FakeSpyServer(threading.Thread):
         self.srv.listen(1)
         self.settings = {}
         self.retunes = []
+        self.min_decim = 2                          # MinimumIQDecimation the server reports (0 = a full-rate stream is allowed)
+        self.stuck_device = None                    # test: the hardware stays here whatever the client asks (another program's tune)
 
     def _send(self, conn, mtype, body, seq):
         conn.sendall(struct.pack("<IIIII", ss.PROTOCOL_VERSION, mtype, 0, seq, len(body)) + body)
@@ -171,7 +173,7 @@ class FakeSpyServer(threading.Thread):
                 body, rx = rx[8:8 + ln], rx[8 + ln:]
                 if cmd == ss.CMD_HELLO:
                     info = (2, 1234, self.max_rate, 9_000_000, 6, 1, 21, 24_000_000, 1_750_000_000,
-                            12, 2, 0)
+                            12, self.min_decim, 0)
                     self._send(conn, ss.MSG_DEVICE_INFO, struct.pack("<12I", *info), seq)
                     self._send(conn, ss.MSG_CLIENT_SYNC, struct.pack("<9I", 1, 0, 435_000_000,
                                435_000_000, 435_000_000, 0, 0, 0, 0), seq)
@@ -182,6 +184,9 @@ class FakeSpyServer(threading.Thread):
                         self.retunes.append(value)
                         if sim:
                             sim.retune(value)
+                        dev = self.stuck_device or value
+                        self._send(conn, ss.MSG_CLIENT_SYNC, struct.pack("<9I", 1, 0, int(dev), int(value), int(value),
+                                   0, 0, 0, 0), seq)
                     if setting == ss.SET_STREAMING_ENABLED:
                         stream = bool(value)
                         if stream and sim is None:
