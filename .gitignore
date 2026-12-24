@@ -22,3 +22,4 @@ scan.out
 alias-*.txt
 satnogs-sent.jsonl
 satnogs-ids.json
+!test/data/tianqi_rtlsdr/*.npy

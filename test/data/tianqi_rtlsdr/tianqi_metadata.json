@@ -1,0 +1,1 @@
+{"f_est_hz": 400260418.21236444, "sf": 10, "bw": 125000, "fs": 250000, "slice_center_hz": 400285000.0, "dtype": "complex64", "note": "baseband centred on f_est, fs = 2*bw"}
