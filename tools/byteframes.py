@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """List every CRC-ok 130-byte frame with one first byte: when it was heard, on which pass, how long after the Friday 23:40 UTC reboot window, and per-day counts of 48 to 4d.
 
     python3 tools/byteframes.py detections.jsonl 49
