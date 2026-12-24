@@ -17,3 +17,4 @@ iq/
 scan.err
 satnogs-sent.jsonl
 satnogs-ids.json
+!test/data/tianqi_rtlsdr/*.npy
