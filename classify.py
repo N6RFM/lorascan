@@ -138,6 +138,23 @@ def proves_header(payload, max_bits=8):
     return ("damaged", names, best) if best <= max_bits else None
 
 
+_SCID_BYTE = {n: (k << 4) | 2 for k, n in PROVES_SCID.items()}
+
+
+def near_valid_id(name, valid_names, max_bits=2):
+    """The valid ID this ID is a probable bit error of (a CRC-bad frame whose ID byte is within max_bits bits of an ID
+    read from a valid frame in the same pass), else None. Alcyone 0x12 and Electra 0x32 differ by one bit, so a flipped
+    bit makes Electra look like Alcyone; IDs further apart can be a second satellite in the same pass."""
+    a = _SCID_BYTE.get(name)
+    if a is None:
+        return None
+    for v in sorted(valid_names):
+        b = _SCID_BYTE.get(v)
+        if b is not None and v != name and bin(a ^ b).count("1") <= max_bits:
+            return v
+    return None
+
+
 def proves_passes(rows, gap_s=PROVES_PASS_GAP_S):
     """Group the SF8/125k detections near 437.4 MHz into passes and give every detection the best ID we have.
 
@@ -166,11 +183,19 @@ def proves_passes(rows, gap_s=PROVES_PASS_GAP_S):
     out = []
     for p in passes:
         res = []
+        ok_names = set()
+        for r in p:
+            h0 = proves_header(_pb(r))
+            if r.get("crc_ok") and h0 and h0[0] == "exact":
+                ok_names.add(h0[1])
         for r in p:
             pb = _pb(r)
             h = proves_header(pb)
             if r.get("crc_ok") and h and h[0] == "exact":
                 res.append(("frame", h[1], "ID in a frame with valid CRC"))
+            elif h and h[0] == "exact" and near_valid_id(h[1], ok_names):
+                res.append(("none", None, "ID reads %s, one or two bits from %s in valid frames of this pass: probably a bit "
+                            "error, not trusted" % (h[1], near_valid_id(h[1], ok_names))))
             elif h and h[0] == "exact":
                 res.append(("header", h[1], "CRC failed, ID bytes intact"))
             elif h:
@@ -282,6 +307,9 @@ def quick_label(d):
         if d.get("crc_ok") and h and h[0] == "exact":
             _last_proves[:] = [t, h[1]]
             return "PROVES-" + h[1]
+        in_pass = bool(_last_proves[1]) and 0 <= t - _last_proves[0] <= PROVES_PASS_GAP_S
+        if h and h[0] == "exact" and in_pass and near_valid_id(h[1], {_last_proves[1]}):
+            return "PROVES-%s? (ID bit error)" % _last_proves[1]
         if h and h[0] == "exact":
             return "PROVES-%s (CRC bad)" % h[1]
         if _last_proves[1] and 0 <= t - _last_proves[0] <= PROVES_PASS_GAP_S:
