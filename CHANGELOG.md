@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `docs/example-results.md`: Texas fits of 23 to 24 Dec. First byte `47` is now confirmed as 2025-313V from our own data (V 10 Hz vs 230 Hz, 23x); first byte `44` fits 2025-313AL (7 Hz vs 121 Hz, 3 frames, one pass: Likely); the four 2025-155 bytes agree again (`3e` G is by elimination, today's pass could not split G and J). No shifted stretch since the restart.
+
 ## 0.9.1 (2026-12-24)
 
 - Fix (issue #1, reported and diagnosed by nazarisb): the decoder no longer rejects every detection with "channel outside the slice" when the input rate equals the decoder rate (an RTL-SDR at 250 kS/s with a 125 kHz channel). With no decimation the spectral window was the whole spectrum, so any offset from the slice centre failed; `extract_channel` now mixes the channel to baseband, and refuses only a channel whose edges pass the edge of the sampled band. New `test/test_extract_channel.py`. nazarisb also contributed a real Tianqi IQ snippet (RTL-SDR, 250 kS/s, SNR -10 dB, 7 MB) and a test that decodes it to the expected payload with a valid CRC: `test/test_tianqi_rtlsdr.py`, data in `test/data/tianqi_rtlsdr/`.

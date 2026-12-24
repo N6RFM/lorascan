@@ -27,7 +27,7 @@ Two frame families turned up, and each says something different:
 | launch | first bytes and objects |
 |---|---|
 | 2026-257 | `49` G, `4a` H, `4b` J, `4c` E, `4d` D |
-| 2025-313 | `40` AD, `41` AG, `43` AE, `42` AF, `45` Q, `46` AA, `47` V (`44` unnamed) |
+| 2025-313 | `40` AD, `41` AG, `43` AE, `42` AF, `45` Q, `46` AA, `47` V, `44` AL (likely) |
 | 2025-155 | `3c` to `3f`, CSTP-4.1 to 4.4 |
 | 2024-199 | `36` CSTP-2.1, `38` Polytech Universe-4 (2024-199N), `3b` K (CSTP-2.11); `35` unnamed |
 
