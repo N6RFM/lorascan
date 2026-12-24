@@ -119,6 +119,16 @@ assert lab(dict(base, t=1001.0, crc_ok=True, payload_hex=EL)) == "PROVES-Electra
 assert lab(dict(base, t=1030.0)) == "PROVES-Electra? (this pass)"
 assert lab(dict(base, t=1031.0, crc_ok=False, payload_hex=TAY)) == "PROVES-Taygeta (CRC bad)"
 assert lab(dict(base, t=9000.0)) == "PROVES? (no ID yet)"
+# a CRC-bad frame whose ID is one bit from the pass's valid ID is a bit error, not a second satellite (24 Dec Alcyone case)
+ALC = "000000000012" + "79" * 3 + "44" * 240
+rows2 = [_row("2026-12-24T07:29:00.000Z", 437.3900e6, "decoded", EL, True),
+         _row("2026-12-24T07:30:30.000Z", 437.3887e6, "crc_bad", ALC, False)]
+q = classify.proves_passes(rows2)[0]
+assert q["verdict"] == "Electra" and q["ids"] == ["Electra"], q["verdict"]
+assert q["res"][1][0] == "pass", q["res"]
+classify._last_proves[:] = [0.0, None]
+assert lab(dict(base, t=2000.0, crc_ok=True, payload_hex=EL)) == "PROVES-Electra"
+assert lab(dict(base, t=2030.0, crc_ok=False, payload_hex=ALC)) == "PROVES-Electra? (ID bit error)"
 print("PROVES pass assignment ok")
 print("OK")
 

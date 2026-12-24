@@ -41,7 +41,7 @@ and says how it got it (report section "PROVES PASSES", and the live "Who" colum
 | Label | Meaning | How far to trust it |
 |---|---|---|
 | `[frame]` | CRC-valid frame, ID read from its first six bytes | certain |
-| `[header]` | CRC failed but the ID bytes are intact | very likely right (random errors almost never leave that pattern) |
+| `[header]` | CRC failed but the ID bytes are intact | very likely right (random errors almost never leave that pattern); but if the ID is one or two bits from an ID read from a valid frame in the same pass (Alcyone `12` and Electra `32` differ by one bit), it is treated as a bit error and the frame takes the pass's ID |
 | `[pass]` | no usable header; the same pass has exactly one ID | probably, but wrong if two satellites of the family are in view together; the report says "several IDs" in that case |
 | none | nothing to go on, or a damaged header | not assigned |
 
