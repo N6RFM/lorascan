@@ -82,6 +82,29 @@ assert iv.find_conflicts(a1 - timedelta(minutes=3), a1 - timedelta(minutes=1), p
 assert not iv.find_conflicts(a1 + timedelta(hours=2), a1 + timedelta(hours=2, minutes=8), ps)
 assert iv.find_conflicts(a1 - timedelta(minutes=20), a1 - timedelta(seconds=30), ps), "inside the margin before AOS"
 
+# ---- groundtrack's early start: the radio is handed over that much earlier
+gt3 = os.path.join(d, "gt3"); os.makedirs(os.path.join(gt3, "beam"))
+open(os.path.join(gt3, "radios.yaml"), "w").write("stations:\n  BEAM: {dir: beam}\n")
+open(os.path.join(gt3, "beam", "satellites.yaml"), "w").write(
+    "satellites:\n- {name: LEAD3, norad: 801, script: a.py, min_elev_deg: 15, record_lead_min: 3}\n"
+    "- {name: FROMEL, norad: 802, script: a.py, min_elev_deg: 15, record_from_elev_deg: 0}\n"
+    "- {name: BOTH, norad: 803, script: a.py, min_elev_deg: 15, record_lead_min: 20, record_from_elev_deg: 5}\n"
+    "- {name: BAD, norad: 804, script: a.py, min_elev_deg: 15, record_lead_min: 99, record_from_elev_deg: 20}\n"
+    "- {name: PLAIN, norad: 805, script: a.py, min_elev_deg: 15}\n")
+b1 = now + timedelta(minutes=60)
+open(os.path.join(gt3, "beam", "schedule.yaml"), "w").write("passes:\n" + "".join(
+    "- {norad: %d, aos: '%s', los: '%s', approved: true}\n" % (n, iso(b1), iso(b1 + timedelta(minutes=8))) for n in (801, 802, 803, 804, 805)))
+open(os.path.join(gt3, "beam", "run_passes.lock"), "w").write(str(os.getpid()))
+got = {p["name"]: p for p in iv.Groundtrack(gt3, None).passes(now, 24)}
+early = {n: (b1 - p["aos"]).total_seconds() for n, p in got.items()}
+assert early == {"LEAD3": 180.0, "FROMEL": 600.0, "BOTH": 1200.0, "BAD": 0.0, "PLAIN": 0.0}, early
+assert got["LEAD3"]["scheduled_aos"] == b1 and got["LEAD3"]["early_s"] == 180.0 and got["PLAIN"]["early_s"] == 0.0
+assert iv.find_conflicts(b1 - timedelta(minutes=10), b1 - timedelta(minutes=4), [got["LEAD3"]]) , "the 3 min lead keeps the scanner off from 4 min before"
+assert not iv.find_conflicts(b1 - timedelta(minutes=10), b1 - timedelta(minutes=5), [got["LEAD3"]]) , "...but not earlier"
+assert not iv.find_conflicts(b1 - timedelta(minutes=10), b1 - timedelta(minutes=3), [got["PLAIN"]]) , "a satellite with no lead is unchanged (60 s margin)"
+# a lead that is not a number is ignored
+assert iv.early_start_s({"record_lead_min": "x"}) == 0.0 and iv.early_start_s({}) == 0.0 and iv.early_start_s(None) == 0.0
+
 # ---- executor with a fake engine
 class E:
     centers = [435.0e6, 437.0e6]

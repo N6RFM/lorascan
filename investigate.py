@@ -243,6 +243,24 @@ def lookup(token, cache_dir, db=None):
 
 
 # ------------------------------------------------------------------- groundtrack
+FROM_ELEV_EARLY_S = 600.0    # groundtrack's record_from_elev_deg starts a flowgraph when the satellite rises through that elevation:
+                             # up to about this long before the scheduled AOS (keep off the radio for that long)
+
+
+def early_start_s(sat):
+    """Seconds before its scheduled AOS that groundtrack starts this satellite's flowgraph, from its satellites.yaml entry:
+    record_lead_min (0 to 30 minutes) or, when record_from_elev_deg is set (a number from 0 up to min_elev_deg), up to
+    FROM_ELEV_EARLY_S; the larger of the two. 0 when neither is set or the values make no sense (groundtrack ignores those too)."""
+    def num(v):
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    early = 0.0
+    lead = num(sat.get("record_lead_min")) if sat else None
+    if lead is not None and 0 < lead <= 30:
+        early = lead * 60.0
+    frm, top = (num(sat.get("record_from_elev_deg")), num(sat.get("min_elev_deg"))) if sat else (None, None)
+    if frm is not None and frm >= 0 and (top is None or frm < top):
+        early = max(early, FROM_ELEV_EARLY_S)
+    return early
 def _pid_alive(pid):
     try:
         os.kill(pid, 0)
@@ -371,14 +389,16 @@ class Groundtrack:
                     aos, los, norad = _utc(p["aos"]), _utc(p["los"]), int(p["norad"])
                 except (KeyError, ValueError, TypeError):
                     continue
+                sat = sats.get(norad, {})
+                early = early_start_s(sat)
+                scheduled_aos, aos = aos, aos - timedelta(seconds=early)     # the radio is needed from when the flowgraph starts
                 if los < now or aos > now + timedelta(hours=hours):
                     continue
-                sat = sats.get(norad, {})
                 other = not self._uses_radio(folder, sat.get("script"))     # another radio on the same antenna
                 if other and not include_other:
                     continue
                 out.append(dict(station=name, running=running[name], name=sat.get("name") or p.get("name") or str(norad),
-                                norad=norad, aos=aos, los=los, other=other))
+                                norad=norad, aos=aos, los=los, other=other, scheduled_aos=scheduled_aos, early_s=early))
         out.sort(key=lambda r: r["aos"])
         return out
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Groundtrack's early start: a satellite whose `satellites.yaml` entry has `record_lead_min` (start recording that many minutes before the scheduled AOS) or `record_from_elev_deg` (start when it rises through that elevation) has its flowgraph launched before AOS, so the scanner now lets go of the radio that much earlier (the lead in minutes; 10 minutes for `record_from_elev_deg`) instead of 60 s before AOS. Without this an early flowgraph found the radio still held and gave up after three tries. Rotor pointing and the conflict list use the same earlier time. `Groundtrack.passes()` keeps the scheduled time as `scheduled_aos` and the lead as `early_s`. Test added in `test/test_investigations.py`.
+
 - Fix: the PROVES report called a corrupted Electra frame "Alcyone" (24 Dec 07:30 UTC: five bit errors in the first 13 bytes, the ID byte `32` read `12`, one bit off). A CRC-bad frame whose ID is one or two bits from an ID read from a valid frame in the same pass is now treated as a bit error (the frame takes the pass's ID, the live table says "ID bit error"); IDs further apart can still be a second satellite. Test added in `test/test_classify.py`. Alcyone has not been heard.
 
 - `docs/example-results.md`: Texas fits of 23 to 24 Dec. First byte `47` is now confirmed as 2025-313V from our own data (V 10 Hz vs 230 Hz, 23x); first byte `44` fits 2025-313AL (7 Hz vs 121 Hz, 3 frames, one pass: Likely); the four 2025-155 bytes agree again (`3e` G is by elimination, today's pass could not split G and J). No shifted stretch since the restart.
