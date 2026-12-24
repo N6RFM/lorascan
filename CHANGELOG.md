@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.1 (2026-12-24)
+
 - Fix (issue #1, reported and diagnosed by nazarisb): the decoder no longer rejects every detection with "channel outside the slice" when the input rate equals the decoder rate (an RTL-SDR at 250 kS/s with a 125 kHz channel). With no decimation the spectral window was the whole spectrum, so any offset from the slice centre failed; `extract_channel` now mixes the channel to baseband, and refuses only a channel whose edges pass the edge of the sampled band. New `test/test_extract_channel.py`. nazarisb also contributed a real Tianqi IQ snippet (RTL-SDR, 250 kS/s, SNR -10 dB, 7 MB) and a test that decodes it to the expected payload with a valid CRC: `test/test_tianqi_rtlsdr.py`, data in `test/data/tianqi_rtlsdr/`.
 - `docs/example-results.md`: first check of the receiver-shift explanation (23 Dec: no shifted stretch in six held passes after the restart; `44`, `47`, `48`, `49` heard at their own channels), AU's 437.485 MHz channel now covered (beacon #123 heard there), and the `49` paragraph points to the confirmation.
 - `docs/example-results.md`: 2026-257 G (`49`) confirmed by the 23 Dec 05:37 UTC pass (G 6 Hz vs H 239 Hz, 40x, elements 0.6 h old); 2025-155 second look on 23 Dec 21:36 UTC: V, H and J each 19x to 46x, `3e` by elimination.

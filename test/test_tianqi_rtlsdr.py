@@ -1,4 +1,6 @@
-# lorascan: MIT licence (see LICENSE). Test and IQ recording by Vasilis Nazaris (nazarisb), issue #1; recorded with an RTL-SDR V3 at 250 kS/s.
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+# Test and IQ recording by Vasilis Nazaris (nazarisb), issue #1; recorded with an RTL-SDR V3 at 250 kS/s.
 """Regression test for N6RFM/lorascan issue #1."""
 
 import json

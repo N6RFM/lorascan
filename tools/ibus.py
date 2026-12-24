@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """When does a CSTP spacecraft draw a high current?  Lists every run of CRC-ok 68-byte telemetry frames whose Ibus is above a limit.
 
     python3 tools/ibus.py detections.jsonl                      # limit 500 mA, all channels

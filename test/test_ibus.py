@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 import json, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 HIGH = '00027ec03eb98d7a2a6bc2040200dbad00a9fffac6e0320021e004009c1fd505025077022901100014010016090a1905050014122f00000000a8463046a91f45fecd0f5f'
