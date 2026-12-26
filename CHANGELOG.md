@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: 2026-257J (`4b`) has two more clean Texas passes (25 Dec: 8 Hz vs 188 Hz, 23x; 26 Dec, 62 degree pass with the scanner holding the radio: 6 Hz vs 280 Hz, 47x). `docs/example-results.md`, `example-fit.md` and `example-chase.md` updated.
 - Fix: the PROVES report called a corrupted Electra frame "Alcyone" (24 Dec 07:30 UTC: five bit errors in the first 13 bytes, the ID byte `32` read `12`, one bit off). A CRC-bad frame whose ID is one or two bits from an ID read from a valid frame in the same pass is now treated as a bit error (the frame takes the pass's ID, the live table says "ID bit error"); IDs further apart can still be a second satellite. Test added in `test/test_classify.py`. Alcyone has not been heard.
 
 - `docs/example-results.md`: Texas fits of 23 to 24 Dec. First byte `47` is now confirmed as 2025-313V from our own data (V 10 Hz vs 230 Hz, 23x); first byte `44` fits 2025-313AL (7 Hz vs 121 Hz, 3 frames, one pass: Likely); the four 2025-155 bytes agree again (`3e` G is by elimination, today's pass could not split G and J). No shifted stretch since the restart.
