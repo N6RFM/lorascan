@@ -22,7 +22,7 @@ A second burst, of four frames earlier the same day, was "won" by an object that
 | 12 Dec 05:46 to 05:51 | 6 | **first, 95 Hz** | Starlink-35558, 186 Hz | 2.0x | 6 to 30 degrees |
 | 13 Dec 05:30 to 05:35 | 6 | **first, 122 Hz** | Flock 4G-6, 169 Hz | 1.4x | 13 to 55 degrees |
 
-The object behind J changed (a Starlink, then a Flock) while J stayed first, the other 2026-257 objects fit far worse (805 to 4,073 Hz), and the fitted pass peaks at the elevation the prediction gave. It is confirmed by repetition at two stations, not by a single fit.
+The object behind J changed (a Starlink, then a Flock) while J stayed first, the other 2026-257 objects fit far worse (805 to 4,073 Hz), and the fitted pass peaks at the elevation the prediction gave. It is confirmed by repetition at two stations, not by a single fit. Texas added two clean passes later: 25 Dec 17:04 UTC (6 frames, J 8 Hz vs 188 Hz, 23x) and 26 Dec 16:46 UTC (9 frames, 62 degrees at the top, J 6 Hz vs 280 Hz, 47x), with the other 2026-257 objects 4,245 Hz or worse.
 `tools/passfit.py` does that check: it splits the frames of one first byte into passes and fits each pass alone.
 
 ```

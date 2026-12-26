@@ -44,7 +44,7 @@ Every letter from A to N is simply one more than the one before; P is 101414, no
 | 2026-257E | 101392 | first byte `4c` | 435.143 | 3 Hz vs 123 Hz |
 | 2026-257F | 101393 | beacon (68 bytes) | 436.89 | 40 vs 1877, 1.4 vs 40, 24 vs 172 Hz on three days |
 | 2026-257H | 101395 | first byte `4a` | 435.417 | 1.3 Hz vs 253 Hz (G) |
-| 2026-257J | 101396 | first byte `4b` | 435.053 | first of about 16,960 on two bursts on two days (95 Hz vs 186 Hz, then 122 Hz vs 169 Hz): **confirmed at two stations** (PE2BZ's fit: J 20 Hz, next 123 Hz), see [chasing J](example-chase.md) |
+| 2026-257J | 101396 | first byte `4b` | 435.053 | first of about 16,960 on two bursts on two days (95 Hz vs 186 Hz, then 122 Hz vs 169 Hz): **confirmed at two stations** (PE2BZ's fit: J 20 Hz, next 123 Hz; Texas 25 Dec 8 Hz vs 188 Hz, 26 Dec 6 Hz vs 280 Hz on a 62 degree pass), see [chasing J](example-chase.md) |
 
 ## What the fits showed, and what helped
 
