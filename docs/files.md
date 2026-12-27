@@ -59,6 +59,8 @@
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
 | `tools/firstbyte.py` | first byte of the 130-byte frames per named satellite (is it a transmitter ID?) |
 | `known.py` | reads known-sats.json and matches passes against it |
+| `station.example.json` | copy to `station.json`: your radio, band, position and groundtrack settings, read by scan.py (command line overrides). Your file is not tracked by git |
+| `lorascan.sh` | `start`, `stop`, `restart`, `status` for the scanner using station.json |
 | `known-sats.example.json` | the format of your own `known-sats.json` (satellites known for a channel / frame layout, used by Identify; see identification.md). Your list is not tracked by git |
 | `launches.example.json` | the format of your own `launches.json` (power-on times of launches, used to label beacons in the Identify summary) |
 | `retune_scheduler.py` | watchlist-driven retune; only if you later follow known objects |

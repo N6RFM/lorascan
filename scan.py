@@ -13,6 +13,7 @@
 then open http://<this host>:8080/
 """
 import argparse
+import json
 import os
 import sys
 import time
@@ -32,9 +33,51 @@ def parse_sf(s):
     return [int(x) for x in s.split(",")]
 
 
+SOURCES = ("--spy", "--radio", "--sim")
+
+
+def apply_config(ap, path, argv):
+    """Read a settings file (JSON object whose keys are the option names without the dashes, for
+    example "spy", "band", "lat") and make its values the defaults.  Anything given on the command
+    line still wins.  Returns the names of the settings it applied."""
+    try:
+        with open(path) as f:
+            cfg = json.load(f)
+    except OSError as e:
+        ap.error("settings file %s: %s" % (path, e.strerror or e))
+    except ValueError as e:
+        ap.error("settings file %s is not valid JSON: %s" % (path, e))
+    if not isinstance(cfg, dict):
+        ap.error("settings file %s must be a JSON object, for example {\"spy\": \"10.0.0.2:5555\"}" % path)
+    given = [t.split("=")[0] for t in argv if t.startswith("--")]
+    out = {}
+    for k, v in cfg.items():
+        if k.startswith("_"):                       # "_note": a comment
+            continue
+        opt = "--" + k.lstrip("-").replace("_", "-")
+        act = ap._option_string_actions.get(opt)
+        if act is None or opt in ("--config", "--version", "--help"):
+            ap.error("settings file %s: unknown setting %r (use an option name without the dashes, for example \"band\")" % (path, k))
+        if opt in SOURCES and any(x in given for x in SOURCES):
+            continue                                # the command line chose the radio
+        if opt == "--band":
+            if "--band" in given:
+                continue
+            if isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v):
+                v = [v]                             # "band": [435, 437.7]
+        out[act.dest] = v
+    ap.set_defaults(**out)
+    return sorted(out)
+
+
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    src = ap.add_mutually_exclusive_group(required=True)
+    ap.add_argument("--config", metavar="FILE",
+                    help="settings file (JSON): every option below can be set in it, without the dashes. "
+                         "Default: station.json next to scan.py, if it exists. The command line overrides it")
+    src = ap.add_mutually_exclusive_group()
     src.add_argument("--spy", metavar="HOST[:PORT]", help="spyserver address (default port 5555)")
     src.add_argument("--radio", choices=["airspy", "r2", "mini", "soapy"],
                      help="radio plugged into this computer: r2 / mini / airspy (either, auto-detected) "
@@ -87,8 +130,16 @@ def main(argv=None):
                          "(it uses groundtrack's own rotor code and settings). Without it the box starts unticked; tick it on the page")
     ap.add_argument("--callsign", help="your callsign, pre-fills the SatNOGS DB upload (e.g. N0CALL/5)")
     ap.add_argument("--version", action="version", version="lorascan " + __version__)
+    here = os.path.dirname(os.path.abspath(__file__))
+    cfg_path = ap.parse_known_args(argv)[0].config or (os.path.join(here, "station.json")
+                                                        if os.path.exists(os.path.join(here, "station.json")) else None)
+    applied = apply_config(ap, cfg_path, argv) if cfg_path else []
     a = ap.parse_args(argv)
+    if sum(bool(x) for x in (a.spy, a.radio, a.sim)) != 1:
+        ap.error("choose one radio source: --spy HOST, --radio KIND or --sim (or set \"spy\" / \"radio\" in the settings file)")
     print("lorascan", __version__)
+    if cfg_path:
+        print("settings from %s: %s" % (os.path.basename(cfg_path), ", ".join(applied) or "none"))
 
     cfg = eng.Config()
     cfg.usable_hz = (a.usable or 2.0) * 1e6
