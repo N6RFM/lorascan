@@ -4,6 +4,7 @@
 
 - Groundtrack's early start: a satellite whose `satellites.yaml` entry has `record_lead_min` (start recording that many minutes before the scheduled AOS) or `record_from_elev_deg` (start when it rises through that elevation) has its flowgraph launched before AOS, so the scanner now lets go of the radio that much earlier (the lead in minutes; 10 minutes for `record_from_elev_deg`) instead of 60 s before AOS. Without this an early flowgraph found the radio still held and gave up after three tries. Rotor pointing and the conflict list use the same earlier time. `Groundtrack.passes()` keeps the scheduled time as `scheduled_aos` and the lead as `early_s`. Test added in `test/test_investigations.py`.
 
+- Docs: first byte `44` is now confirmed as 2025-313AL: first of 17,001 objects on four Texas passes (23 Dec 7 Hz, 26 Dec 91 Hz, 27 Dec 2 Hz and 9 Hz), all on 437.485 MHz.
 - Fix: when a groundtrack flowgraph left the spyserver radio on its own frequency and three retunes did not bring it back, the scanner gave up silently and recorded nothing until restarted (26 Dec: 3.5 hours). It now drops the connection and opens it again.
 - `./lorascan.sh restart` now says what it is doing: what it stops, each start-up line as it appears, and a final check of the sample rate.
 - New: `./lorascan.sh watch` restarts the scanner if it is gone or has received no samples for 5 minutes, and logs each restart in `watch.log`.
