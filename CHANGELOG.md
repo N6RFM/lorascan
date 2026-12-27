@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix: when a groundtrack flowgraph left the spyserver radio on its own frequency and three retunes did not bring it back, the scanner gave up silently and recorded nothing until restarted (26 Dec: 3.5 hours). It now drops the connection and opens it again.
+- `./lorascan.sh restart` now says what it is doing: what it stops, each start-up line as it appears, and a final check of the sample rate.
 - New: `./lorascan.sh watch` restarts the scanner if it is gone or has received no samples for 5 minutes, and logs each restart in `watch.log`.
 - New: a settings file. Put your station once in `station.json` (copy `station.example.json`); scan.py reads it by itself (or `--config FILE`), and anything on the command line overrides it. `./lorascan.sh start | stop | restart | status` replaces the long pkill/nohup commands.
 - Docs: 2026-257J (`4b`) has two more clean Texas passes (25 Dec: 8 Hz vs 188 Hz, 23x; 26 Dec, 62 degree pass with the scanner holding the radio: 6 Hz vs 280 Hz, 47x). `docs/example-results.md`, `example-fit.md` and `example-chase.md` updated.
