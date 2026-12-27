@@ -52,6 +52,8 @@ python3 scan.py --radio mini --gain 15                                  # Airspy
 python3 scan.py --radio soapy --soapy-args driver=airspy --gain 15      # any SoapySDR radio (see docs/radios.md)
 ```
 
+Your station settings can live in a file: copy `station.example.json` to `station.json` (option names without the dashes) and start with `./lorascan.sh restart`; see docs/cheatsheet.md.
+
 Add `--elements active.json --lat 40.0 --lon -90.0 --alt 200` (your own position, metres) to enable the
 Identify button and the "who" hints. Get elements from CelesTrak and keep them fresh (see [Keeping elements fresh](docs/elements.md#keeping-elements-fresh)).
 
