@@ -55,9 +55,35 @@ case "$1" in
   status) status ;;
   start|restart)
     [ -f station.json ] || { echo "no station.json: copy station.example.json to station.json and edit it"; exit 1; }
-    cmd=$1; shift
-    stop; sleep 3
+    shift
+    old=$(pgrep -f "scan.py" | tr '\n' ' ')
+    [ -n "$old" ] && echo "stopping the running scanner (PID $old) ..." || echo "no scanner running"
+    stop
+    pgrep -f "scan.py" >/dev/null && { echo "the old scanner will not stop; try: pkill -9 -f scan.py"; exit 1; }
+    echo "stopped; waiting 3 s for the radio to be released ..."; sleep 3
+    if [ -f scan.out ]; then skip=$(wc -c < scan.out); else skip=0; fi
+    echo "starting: $PY -u scan.py $* (settings from station.json)"
     nohup $PY -u scan.py "$@" >> scan.out 2>> scan.err < /dev/null &
-    sleep 25; status; echo "UI: http://localhost:$PORT/" ;;
+    pid=$!
+    echo "started as PID $pid; waiting for it to come up (up to 60 s) ..."
+    shown=0
+    for i in $(seq 1 60); do
+      sleep 1
+      kill -0 "$pid" 2>/dev/null || { echo "THE SCANNER STOPPED. Last lines:"; tail -n +$((skip+1)) scan.out | tail -8; tail -5 scan.err | cut -c1-140; exit 1; }
+      n=$(tail -c +$((skip+1)) scan.out | wc -l)
+      [ "$n" -gt "$shown" ] && { tail -c +$((skip+1)) scan.out | tail -n +$((shown+1)) | cut -c1-140; shown=$n; }
+      tail -c +$((skip+1)) scan.out | grep -q "^UI:" && break
+    done
+    echo "--- checking ---"
+    pgrep -af "scan.py" | cut -c1-70
+    sleep 5
+    curl -s -m 10 "http://localhost:$PORT/api/state" | $PY -c '
+import json, sys
+try:
+    s = json.load(sys.stdin)["status"]
+    print("receiving %.2f M samples/s, held %s, slice %.3f MHz" % ((s["rx_sps"] or 0) / 1e6, s["held"], s["center"] / 1e6))
+except Exception:
+    print("UI is not answering yet")'
+    echo "UI: http://localhost:$PORT/   (log: tail -f scan.err)" ;;
   *) echo "usage: ./lorascan.sh start | stop | restart | status | watch"; exit 1 ;;
 esac
