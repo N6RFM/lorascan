@@ -10,6 +10,8 @@ Sweep the default plan (about five slices, 20 s each) and watch the UI:
 python3 scan.py --spy HOST:5555 --gain 21 --elements active.json --lat 40.0 --lon -90.0 --alt 200
 ```
 
+Tired of typing it? Copy `station.example.json` to `station.json` with the same settings (option names without the dashes) and `./lorascan.sh restart` does the rest; flags on the command line still override the file.
+
 Sit on one slice so it gets all the airtime during a pass (a beacon every minute is easy to miss when sweeping):
 
 ```bash

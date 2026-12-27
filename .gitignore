@@ -7,6 +7,7 @@ detections*.jsonl
 /*.tle
 /*.json
 !/known-sats.example.json
+!/station.example.json
 /launches.json
 !/launches.example.json
 /*.csv

@@ -1,0 +1,17 @@
+{
+  "_note": "Copy to station.json and edit. Keys are scan.py option names without the dashes. The command line overrides this file.",
+  "spy": "192.168.1.50:5555",
+  "gain": 21,
+  "band": [435, 437.7],
+  "usable": 1.7,
+  "elements": "active.json",
+  "lat": 40.0,
+  "lon": -90.0,
+  "alt": 200,
+  "callsign": "N0CALL",
+  "save_iq": "iq",
+  "groundtrack": "~/groundtrack",
+  "groundtrack_stations": ["beam"],
+  "rotor": true,
+  "park": [5, 15]
+}
