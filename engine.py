@@ -143,6 +143,7 @@ class Engine:
         self.hold_until = 0.0
         self.hold_by = ""
         self.held = False
+        self._reconnect = False                     # set when retuning did not bring the radio back: drop and reopen the connection
         self.radio_seen = None                      # what the server says its center is (spyserver only)
         self._moved_key, self._fix_tries, self._fix_t, self._tune_n = None, 0, 0.0, None
         self.slice_hits = [collections.deque(maxlen=50) for _ in self.centers]
@@ -285,12 +286,13 @@ class Engine:
             self._switch(0, time.time())
             while not self.stop.is_set():
                 self._stream()
-                if self.stop.is_set() or not self.hold_wanted():
+                if self.stop.is_set() or not (self.hold_wanted() or self._reconnect):
                     break
                 # someone asked for the radio: let go of it, wait, take it back
                 self.src.release()
                 self.held = True
-                self._radio_log(f"released for {self.hold_by or 'another program'}")
+                self._radio_log("reconnecting: the radio did not come back to our frequency" if self._reconnect
+                                else f"released for {self.hold_by or 'another program'}")
                 self._put(("gap",))
                 self.bus.publish(dict(type="hold", held=True, by=self.hold_by))
                 self._wait_released()
@@ -302,6 +304,7 @@ class Engine:
                     if self.hold_wanted():              # re-asked: back to waiting
                         self._wait_released()
                 self.held = False
+                self._reconnect, self._moved_key, self._fix_tries, self._tune_n = False, None, 0, None
                 self._radio_log("radio reopened")
                 self.stats["last_error"] = ""
                 self.stats["rx_samples"] = 0
@@ -319,7 +322,7 @@ class Engine:
     def _stream(self):
         """Pull blocks from the radio until it stops or someone asks for it."""
         for chunk in self.src.blocks():
-            if self.stop.is_set() or self.hold_wanted():
+            if self.stop.is_set() or self.hold_wanted() or self._reconnect:
                 break
             now = time.time()
             self.stats["rx_samples"] += len(chunk)
@@ -370,6 +373,9 @@ class Engine:
             self.src.retune(want)
             self._tune_n = getattr(self.src, "sync_n", None)
             self.discard_until = now + self.cfg.retune_discard_s
+        elif self._fix_tries >= 3 and now - self._fix_t >= 30.0:
+            self._radio_log("still not on %.3f MHz after 3 tries: dropping the connection and opening it again" % (want / 1e6))
+            self._reconnect = True                  # the reader lets go of the radio and reopens it
 
     # ------------------------------------------------------------------- worker
     def _reset_segment(self, flush=True):
