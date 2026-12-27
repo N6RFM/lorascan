@@ -27,6 +27,11 @@ cd ~/lorascan && ./lorascan.sh restart      # stop, start, and show that it is h
 ./lorascan.sh stop
 ./lorascan.sh status
 ```
+Keep it running by itself: `./lorascan.sh watch` checks every minute and restarts the scanner if it is gone or has received no samples for 5 minutes (a pass handed to groundtrack does not count). Each restart is written to `watch.log`. To start it at every boot, add this line with `crontab -e` (use your own folder):
+```
+@reboot cd /home/USER/lorascan && ./lorascan.sh restart && ./lorascan.sh watch
+```
+
 Anything you add after `start` or `restart` overrides the file for that run, for example `./lorascan.sh restart --gain 18`. scan.py reads `station.json` by itself too, so `python3 scan.py` alone starts your station; `--config FILE` picks another file (one per radio or station).
 
 ## Is it healthy?
