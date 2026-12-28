@@ -13,6 +13,8 @@ Each folder is named for the satellite (its NORAD number where it has no name) a
   NORAD-iq-N.npy/.json   the best-SNR channel snippets saved by --save-iq (complex64, fs = 2 x bandwidth, centred on the channel)
 With --joplin-token the notes go straight into the notebook Satellite Decodes (a file import cannot choose a notebook);
 a note whose title is already in that notebook is skipped.
+With --append NOTE the section goes to the end of an existing note instead (python3 tools/satnotes.py --bytes 48 --joplin-token T --append "CSTP x.02");
+first byte 48 (2026-257F) is in the table but marked not confirmed in the note until a clean pass fits it.
 The note links the files with relative paths, so the import keeps them as attachments.
 """
 import argparse

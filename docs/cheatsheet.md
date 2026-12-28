@@ -155,4 +155,4 @@ Joplin open, Web Clipper enabled (Tools > Options > Web Clipper, copy the token)
 python3 tools/satnotes.py --log detections.jsonl --iq iq --out ~/satnotes --bytes 4c,49,4a,4b,47,44,3f --joplin-token TOKEN
 ```
 
-One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. Add new satellites to the `SATS` table in `tools/satnotes.py`.
+One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. To add a section to an existing note instead, add `--append "NOTE TITLE"` (for example `--bytes 48 --append "CSTP x.02"`; `48` is marked not confirmed in its note). Add new satellites to the `SATS` table in `tools/satnotes.py`.
