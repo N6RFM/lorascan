@@ -11,9 +11,15 @@ Each folder is named for the satellite (its NORAD number where it has no name) a
   NORAD.kiss         every CRC-ok frame of that first byte, KISS-framed (open in gr-satellites or any KISS reader)
   NORAD-frames.csv   the same frames as one hex line each, with time, MHz and SNR
   NORAD-iq-N.npy/.json   the best-SNR channel snippets saved by --save-iq (complex64, fs = 2 x bandwidth, centred on the channel)
+With --joplin-token the notes go straight into the notebook Satellite Decodes (a file import cannot choose a notebook);
+a note whose title is already in that notebook is skipped.
 The note links the files with relative paths, so the import keeps them as attachments.
 """
 import argparse
+import mimetypes
+import urllib.parse
+import urllib.request
+import uuid
 import datetime as dt
 import glob
 import json
@@ -97,6 +103,66 @@ def iq_files(iqdir, d):
     return sorted(glob.glob(os.path.join(iqdir, "det_%04d_%s_*.npy" % (d["id"], stamp))))
 
 
+class Joplin:
+    """Joplin's local Web Clipper service (Tools > Options > Web Clipper > enable; the token is on that page)."""
+
+    def __init__(self, token, port=None):
+        self.token = token
+        for p in ([port] if port else range(41184, 41195)):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:%d/ping" % p, timeout=2).read()
+                self.base = "http://127.0.0.1:%d" % p
+                return
+            except Exception:
+                continue
+        raise SystemExit("Joplin is not answering: start Joplin and enable Tools > Options > Web Clipper")
+
+    def call(self, method, path, body=None, headers=None, **q):
+        q["token"] = self.token
+        url = "%s%s?%s" % (self.base, path, urllib.parse.urlencode(q))
+        req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+        return json.loads(urllib.request.urlopen(req, timeout=60).read() or b"null")
+
+    def folder(self, title):
+        page = 1
+        while True:
+            r = self.call("GET", "/folders", page=page)
+            for it in r["items"]:
+                if it.get("title", "").lower() == title.lower():
+                    return it
+            if not r.get("has_more"):
+                return None
+            page += 1
+
+    def notes_called(self, title):
+        r = self.call("GET", "/search", query='title:"%s"' % title, type="note", fields="id,title,parent_id")
+        return [n for n in r["items"] if n["title"].lower() == title.lower()]
+
+    def resource(self, fname, path):
+        bnd = uuid.uuid4().hex
+        data = open(path, "rb").read()
+        props = json.dumps({"title": fname})
+        ctype = mimetypes.guess_type(fname)[0] or "application/octet-stream"
+        body = (("--%s\r\nContent-Disposition: form-data; name=\"props\"\r\n\r\n%s\r\n" % (bnd, props)).encode() +
+                ("--%s\r\nContent-Disposition: form-data; name=\"data\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n" % (bnd, fname, ctype)).encode() +
+                data + ("\r\n--%s--\r\n" % bnd).encode())
+        return self.call("POST", "/resources", body, {"Content-Type": "multipart/form-data; boundary=" + bnd})["id"]
+
+    def push(self, notebook, title, md_path, folder):
+        nb = self.folder(notebook)
+        if not nb:
+            raise SystemExit("no notebook called %r in Joplin" % notebook)
+        if any(n["parent_id"] == nb["id"] for n in self.notes_called(title)):
+            return "skipped (a note called %r is already in %s)" % (title, notebook)
+        body = open(md_path).read()
+        for fname in sorted(os.listdir(folder)):
+            if not fname.endswith(".md"):
+                body = body.replace("](%s)" % fname, "](:/%s)" % self.resource(fname, os.path.join(folder, fname)))
+        n = self.call("POST", "/notes", json.dumps({"title": title, "parent_id": nb["id"], "body": body}).encode(),
+                      {"Content-Type": "application/json"})
+        return "added to %s" % notebook
+
+
 def make(first, args):
     desig, norad, name, evidence = SATS[first]
     title = name or str(norad)
@@ -150,6 +216,8 @@ def make(first, args):
     with open(os.path.join(folder, "%s.md" % title), "w") as f:
         f.write("\n".join(md) + "\n")
     print("%s  %s  NORAD %d: %d frames, %d IQ snippet(s) -> %s" % (first, desig, norad, len(rows), len(iq_names), folder))
+    if args.joplin_token:
+        print("    Joplin: " + args._joplin.push(args.notebook, title, os.path.join(folder, "%s.md" % title), folder))
 
 
 def main(argv=None):
@@ -160,7 +228,11 @@ def main(argv=None):
     ap.add_argument("--bytes", default=DEFAULT, help="first bytes to make notes for, comma separated (default %s)" % DEFAULT)
     ap.add_argument("--frames", type=int, default=6, help="hex dumps in each note (default 6)")
     ap.add_argument("--iq-count", type=int, default=2, help="IQ snippets per satellite (default 2)")
+    ap.add_argument("--joplin-token", help="put the notes straight into Joplin (Tools > Options > Web Clipper: enable it, copy the token)")
+    ap.add_argument("--notebook", default="Satellite Decodes", help="Joplin notebook for the notes (default Satellite Decodes)")
     a = ap.parse_args(argv)
+    if a.joplin_token:
+        a._joplin = Joplin(a.joplin_token)
     for b in [x.strip().lower() for x in a.bytes.split(",") if x.strip()]:
         if b not in SATS:
             print("unknown first byte %s (known: %s)" % (b, ",".join(sorted(SATS))), file=sys.stderr)
