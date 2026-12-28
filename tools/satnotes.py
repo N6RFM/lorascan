@@ -7,7 +7,7 @@
     python3 tools/satnotes.py --bytes 3c,3d,3e,46,42,41,45,40,43   (more)
 
 Each folder is named for the satellite (its NORAD number where it has no name) and holds
-  NAME.md            the note: title (the satellite's name, or the NORAD number where nobody has named it), designator, LoRa settings, how it was identified, several frames as hex dumps
+  NAME.md            (named for the satellite, so the notes program titles it right) the note: title (the satellite's name, or the NORAD number where nobody has named it), designator, LoRa settings, how it was identified, several frames as hex dumps
   NORAD.kiss         every CRC-ok frame of that first byte, KISS-framed (open in gr-satellites or any KISS reader)
   NORAD-frames.txt   the same frames as one hex line each, with time, MHz and SNR
   NORAD-iq-N.npy/.json   the best-SNR channel snippets saved by --save-iq (complex64, fs = 2 x bandwidth, centred on the channel)
@@ -141,13 +141,13 @@ def make(first, args):
           "Files", "- [%s.kiss](%s.kiss): all %d CRC-ok frames, KISS-framed" % (norad, norad, len(rows)),
           "- [%d-frames.txt](%d-frames.txt): the same frames as hex lines with time, MHz, SNR" % (norad, norad)]
     for k, d in iq_names:
-        md.append("- [%d-iq-%d.npy](%d-iq-%d.npy): IQ snippet of %s, %.1f dB (complex64, fs = 2 x BW, with its .json)" % (norad, k, norad, k, d["t"], d.get("snr") or 0))
+        md.append("- [%d-iq-%d.npy](%d-iq-%d.npy) and [%d-iq-%d.json](%d-iq-%d.json): IQ snippet of %s, %.1f dB (complex64, fs = 2 x BW; the json has the centre and settings)" % (norad, k, norad, k, norad, k, norad, k, d["t"], d.get("snr") or 0))
     if not iq_names:
         md.append("- IQ: none saved for these frames (start the scanner with --save-iq to keep snippets)")
     md += ["", "Frames"]
     for d in sample:
         md += ["", "%s UTC, %.4f MHz, SNR %.1f dB" % (d["t"], d["f_hz"] / 1e6, d.get("snr") or 0), "```", hexdump(bytes.fromhex(d["payload_hex"])), "```"]
-    with open(os.path.join(folder, "%d.md" % norad), "w") as f:
+    with open(os.path.join(folder, "%s.md" % title), "w") as f:
         f.write("\n".join(md) + "\n")
     print("%s  %s  NORAD %d: %d frames, %d IQ snippet(s) -> %s" % (first, desig, norad, len(rows), len(iq_names), folder))
 
