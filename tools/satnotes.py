@@ -158,6 +158,14 @@ class Joplin:
         if not nb:
             raise SystemExit("no notebook called %r in Joplin" % notebook)
         found = [n for n in self.notes_called(target) if n["parent_id"] == nb["id"]]
+        if not found:                           # search can trip over brackets and dots: scan the notebook instead
+            page = 1
+            while not found:
+                r = self.call("GET", "/folders/%s/notes" % nb["id"], page=page, fields="id,title,parent_id")
+                found = [n for n in r["items"] if n["title"].strip().lower() == target.strip().lower()]
+                if not r.get("has_more"):
+                    break
+                page += 1
         if not found:
             raise SystemExit("no note called %r in %s" % (target, notebook))
         note = self.call("GET", "/notes/%s" % found[0]["id"], fields="id,title,body")
