@@ -37,6 +37,8 @@ SATS = {
     "47": ("2025-313V", 67267, None, "Texas fit 10 Hz vs 230 Hz on 24 Dec; PE2BZ agrees"),
     "44": ("2025-313AL", 67282, None, "Texas fits 2 Hz and 9 Hz on 27 Dec, 7 Hz on 23 Dec (first of 17,001 objects on four passes)"),
     "3f": ("2025-155J", 64884, "CSTP-4.4", "Texas 23 Dec: J 6 Hz vs G 113 Hz (19x); 22 Dec: J 19 Hz vs G 110 Hz"),
+    # not confirmed yet: the note says so
+    "48": ("2026-257F", 101393, "CSTP x.02", "NOT CONFIRMED. Best fit so far, but loose: 257F first on 14, 15 and 18 Dec (rms 96-161 Hz, low elevation); the 28 Dec pass (3 frames, 9-24 deg) ranked it 8th at 113 Hz. Needs a pass with 6 or more frames above 40 degrees"),
     # more, for --bytes
     "4d": ("2026-257D", 101391, "Germes 4", "Texas fits 2-7 Hz on 4 passes; PE2BZ agrees"),
     "3c": ("2025-155V", 64895, "CSTP-4.1", "Texas and PE2BZ fits (two stations)"),
@@ -148,6 +150,26 @@ class Joplin:
                 data + ("\r\n--%s--\r\n" % bnd).encode())
         return self.call("POST", "/resources", body, {"Content-Type": "multipart/form-data; boundary=" + bnd})["id"]
 
+    def append(self, notebook, target, title, md_path, folder):
+        """Add the new note's text and files to the end of an existing note."""
+        nb = self.folder(notebook)
+        if not nb:
+            raise SystemExit("no notebook called %r in Joplin" % notebook)
+        found = [n for n in self.notes_called(target) if n["parent_id"] == nb["id"]]
+        if not found:
+            raise SystemExit("no note called %r in %s" % (target, notebook))
+        note = self.call("GET", "/notes/%s" % found[0]["id"], fields="id,title,body")
+        head = "## %s: first byte data (CSTP-style format)" % title
+        if head in note["body"]:
+            return "skipped (%r already has the section %r)" % (target, title)
+        body = open(md_path).read()
+        for fname in sorted(os.listdir(folder)):
+            if not fname.endswith(".md"):
+                body = body.replace("](%s)" % fname, "](:/%s)" % self.resource(fname, os.path.join(folder, fname)))
+        new = note["body"].rstrip() + "\n\n---\n\n" + head + "\n\n" + body
+        self.call("PUT", "/notes/%s" % note["id"], json.dumps({"body": new}).encode(), {"Content-Type": "application/json"})
+        return "added to the end of %r in %s" % (target, notebook)
+
     def push(self, notebook, title, md_path, folder):
         nb = self.folder(notebook)
         if not nb:
@@ -217,7 +239,11 @@ def make(first, args):
         f.write("\n".join(md) + "\n")
     print("%s  %s  NORAD %d: %d frames, %d IQ snippet(s) -> %s" % (first, desig, norad, len(rows), len(iq_names), folder))
     if args.joplin_token:
-        print("    Joplin: " + args._joplin.push(args.notebook, title, os.path.join(folder, "%s.md" % title), folder))
+        md_path = os.path.join(folder, "%s.md" % title)
+        if args.append:
+            print("    Joplin: " + args._joplin.append(args.notebook, args.append, title, md_path, folder))
+        else:
+            print("    Joplin: " + args._joplin.push(args.notebook, title, md_path, folder))
 
 
 def main(argv=None):
@@ -230,6 +256,7 @@ def main(argv=None):
     ap.add_argument("--iq-count", type=int, default=2, help="IQ snippets per satellite (default 2)")
     ap.add_argument("--joplin-token", help="put the notes straight into Joplin (Tools > Options > Web Clipper: enable it, copy the token)")
     ap.add_argument("--notebook", default="Satellite Decodes", help="Joplin notebook for the notes (default Satellite Decodes)")
+    ap.add_argument("--append", metavar="NOTE", help="with --joplin-token: add to the end of this existing note instead of making a new one")
     a = ap.parse_args(argv)
     if a.joplin_token:
         a._joplin = Joplin(a.joplin_token)
