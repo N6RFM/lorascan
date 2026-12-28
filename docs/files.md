@@ -55,6 +55,7 @@
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
 | `tools/unid.py` | the passes Identify could not name, grouped by frequency, with frame headers, recurring orbit candidates and the `known-sats.json` entry that applies to each pass (single-detection passes show no candidate: one point fits anything) |
 | `tools/crctriage.py` | are the CRC-bad frames really bad? decodes saved snippets with LDRO, aliases and a clock grid, compares with the log, can mark rescued frames decoded (`--update-log`) |
+| `tools/satnotes.py` | one note folder per identified satellite for a notes program such as Joplin: name or NORAD title, LoRa settings, sample hex dumps, a KISS file of every CRC-ok frame, and the best IQ snippets |
 | `tools/iqrescue.py` | retry CRC-bad snippets with small timing (ppm) and fractional-bin frequency corrections; consensus of the rescued payloads |
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
 | `tools/firstbyte.py` | first byte of the 130-byte frames per named satellite (is it a transmitter ID?) |

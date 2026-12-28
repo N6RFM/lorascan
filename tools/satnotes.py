@@ -1,0 +1,172 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""Make one note folder per identified satellite, ready to import into a notes program (Joplin: File > Import > MD - Markdown (Directory)).
+
+    python3 tools/satnotes.py --log detections.jsonl --iq iq --out satnotes
+    python3 tools/satnotes.py --bytes 4c,49,4a,4b,47,44,3f         (the default)
+    python3 tools/satnotes.py --bytes 3c,3d,3e,46,42,41,45,40,43   (more)
+
+Each folder is named for the satellite (its NORAD number where it has no name) and holds
+  NAME.md            the note: title (the satellite's name, or the NORAD number where nobody has named it), designator, LoRa settings, how it was identified, several frames as hex dumps
+  NORAD.kiss         every CRC-ok frame of that first byte, KISS-framed (open in gr-satellites or any KISS reader)
+  NORAD-frames.txt   the same frames as one hex line each, with time, MHz and SNR
+  NORAD-iq-N.npy/.json   the best-SNR channel snippets saved by --save-iq (complex64, fs = 2 x bandwidth, centred on the channel)
+The note links the files with relative paths, so the import keeps them as attachments.
+"""
+import argparse
+import datetime as dt
+import glob
+import json
+import os
+import shutil
+import statistics
+import sys
+
+# first byte -> (designator, NORAD, name or None, what the Texas fits say).  NORAD numbers are from docs/example-results.md.
+SATS = {
+    "4c": ("2026-257E", 101392, "CSTP x.01", "Texas fit 3 Hz vs 123 Hz; PE2BZ fit 17 Hz on 17 frames"),
+    "49": ("2026-257G", 101394, "CSTP x.03", "Texas fit 6 Hz vs 239 Hz on 23 Dec"),
+    "4a": ("2026-257H", 101395, "CSTP x.04", "Texas fit 1.3 Hz vs 253 Hz (257G) on 6 Dec; PE2BZ fit 17-18 Hz; also heard at Bristol"),
+    "4b": ("2026-257J", 101396, "CSTP x.05", "Texas fit 6 Hz vs 280 Hz on 26 Dec; PE2BZ agrees"),
+    "47": ("2025-313V", 67267, None, "Texas fit 10 Hz vs 230 Hz on 24 Dec; PE2BZ agrees"),
+    "44": ("2025-313AL", 67282, None, "Texas fits 2 Hz and 9 Hz on 27 Dec, 7 Hz on 23 Dec (first of 17,001 objects on four passes)"),
+    "3f": ("2025-155J", 64884, "CSTP-4.4", "Texas 23 Dec: J 6 Hz vs G 113 Hz (19x); 22 Dec: J 19 Hz vs G 110 Hz"),
+    # more, for --bytes
+    "4d": ("2026-257D", 101391, "Germes 4", "Texas fits 2-7 Hz on 4 passes; PE2BZ agrees"),
+    "3c": ("2025-155V", 64895, "CSTP-4.1", "Texas and PE2BZ fits (two stations)"),
+    "3d": ("2025-155H", 64883, "CSTP-4.2", "Texas fit"),
+    "3e": ("2025-155G", 64882, "CSTP-4.3", "Texas 22 Dec: G 25 Hz vs J 132 Hz; by elimination on 24 Dec"),
+    "46": ("2025-313AA", 67272, "Grifon-2", "Texas fit (Grifon-2 in TinyGS)"),
+    "42": ("2025-313AF", 67277, None, "Texas fit"),
+    "41": ("2025-313AG", 67278, None, "Texas and PE2BZ fits"),
+    "45": ("2025-313Q", 67262, "ANSAT-1", "Texas and PE2BZ fits"),
+    "40": ("2025-313AD", 67275, "SM-3.1", "Texas fit, 19 Dec"),
+    "43": ("2025-313AE", 67276, "VM-3.1", "Texas fit"),
+}
+DEFAULT = "4c,49,4a,4b,47,44,3f"
+
+
+def kiss(frame):
+    out = bytearray([0xC0, 0x00])
+    for b in frame:
+        out += b"\xdb\xdc" if b == 0xC0 else b"\xdb\xdd" if b == 0xDB else bytes([b])
+    out.append(0xC0)
+    return bytes(out)
+
+
+def hexdump(b):
+    lines = ["      0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F 0123456789ABCDEF"]
+    for o in range(0, len(b), 16):
+        c = b[o:o + 16]
+        hx = " ".join("%02X" % x for x in c).ljust(47)
+        lines.append("%04X %s %s" % (o, hx, "".join(chr(x) if 32 <= x < 127 else "." for x in c)))
+    return "\n".join(lines)
+
+
+def load(path, first):
+    rows = []
+    for line in open(path):
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        h = d.get("payload_hex") or ""
+        if d.get("crc_ok") and len(h) == 260 and h[:2] == first:
+            rows.append(d)
+    rows.sort(key=lambda d: d["t"])
+    return rows
+
+
+def pick_spread(rows, n):
+    """n frames spread over different days, best SNR first within a day."""
+    byday = {}
+    for d in rows:
+        byday.setdefault(d["t"][:10], []).append(d)
+    out, days = [], sorted(byday)
+    while len(out) < n and any(byday.values()):
+        for day in days:
+            if byday[day] and len(out) < n:
+                byday[day].sort(key=lambda d: -(d.get("snr") or -99))
+                out.append(byday[day].pop(0))
+    return sorted(out, key=lambda d: d["t"])
+
+
+def iq_files(iqdir, d):
+    """Saved snippet for a detection: det_<id>_<YYYYMMDDTHHMMSS>_SFx_BWy.npy (tag made in engine.py)."""
+    stamp = d["t"].replace("-", "").replace(":", "")[:15]
+    return sorted(glob.glob(os.path.join(iqdir, "det_%04d_%s_*.npy" % (d["id"], stamp))))
+
+
+def make(first, args):
+    desig, norad, name, evidence = SATS[first]
+    title = name or str(norad)
+    rows = load(args.log, first)
+    if not rows:
+        print("%s: no CRC-ok frames" % first)
+        return
+    folder = os.path.join(args.out, title.replace(" ", "_"))
+    os.makedirs(folder, exist_ok=True)
+    mhz = statistics.median(d["f_hz"] for d in rows) / 1e6
+    sf = max(set(d["sf"] for d in rows), key=[d["sf"] for d in rows].count)
+    bw = max(set(d["bw"] for d in rows), key=[d["bw"] for d in rows].count)
+    days = sorted(set(d["t"][:10] for d in rows))
+    with open(os.path.join(folder, "%s.kiss" % norad), "wb") as f:
+        for d in rows:
+            f.write(kiss(bytes.fromhex(d["payload_hex"])))
+    with open(os.path.join(folder, "%d-frames.txt" % norad), "w") as f:
+        f.write("UTC time, MHz, SNR dB, hex (first byte %s, %d frames)\n" % (first, len(rows)))
+        for d in rows:
+            f.write("%s,%.4f,%.1f,%s\n" % (d["t"], d["f_hz"] / 1e6, d.get("snr") or 0, d["payload_hex"]))
+    # IQ: best-SNR frames that have a saved snippet
+    iq_names = []
+    if os.path.isdir(args.iq):
+        for d in sorted(rows, key=lambda d: -(d.get("snr") or -99)):
+            for npy in iq_files(args.iq, d):
+                if len(iq_names) >= args.iq_count:
+                    break
+                k = len(iq_names) + 1
+                shutil.copy(npy, os.path.join(folder, "%d-iq-%d.npy" % (norad, k)))
+                meta = npy[:-4] + ".json"
+                if os.path.exists(meta):
+                    shutil.copy(meta, os.path.join(folder, "%d-iq-%d.json" % (norad, k)))
+                iq_names.append((k, d))
+    sample = pick_spread(rows, args.frames)
+    md = ["# " + title, "", "Name: %s" % (name or "none given by anyone yet"), "Designator: %s" % desig, "NORAD ID: %d" % norad, "",
+          "LoRa", "- Mode: LoRa, SF%d, BW %.1f kHz, centre %.3f MHz (Texas, median of %d frames)" % (sf, bw / 1000, mhz, len(rows)),
+          "- Frame: 130 bytes, first byte 0x%s identifies the transmitter, CRC ok" % first.upper(),
+          "- Coding rate: not stored in the log (4/6 is what TinyGS reports for the CSTP family)",
+          "- Heard on %d days, %s to %s" % (len(days), days[0], days[-1]), "",
+          "Identification", "- First byte %s = %s by orbit fit: %s" % (first, desig, evidence),
+          "- Method: tools/passfit.py (Doppler fit of the frames against every object in the element sets); see lorascan docs/example-results.md", "",
+          "Files", "- [%s.kiss](%s.kiss): all %d CRC-ok frames, KISS-framed" % (norad, norad, len(rows)),
+          "- [%d-frames.txt](%d-frames.txt): the same frames as hex lines with time, MHz, SNR" % (norad, norad)]
+    for k, d in iq_names:
+        md.append("- [%d-iq-%d.npy](%d-iq-%d.npy): IQ snippet of %s, %.1f dB (complex64, fs = 2 x BW, with its .json)" % (norad, k, norad, k, d["t"], d.get("snr") or 0))
+    if not iq_names:
+        md.append("- IQ: none saved for these frames (start the scanner with --save-iq to keep snippets)")
+    md += ["", "Frames"]
+    for d in sample:
+        md += ["", "%s UTC, %.4f MHz, SNR %.1f dB" % (d["t"], d["f_hz"] / 1e6, d.get("snr") or 0), "```", hexdump(bytes.fromhex(d["payload_hex"])), "```"]
+    with open(os.path.join(folder, "%d.md" % norad), "w") as f:
+        f.write("\n".join(md) + "\n")
+    print("%s  %s  NORAD %d: %d frames, %d IQ snippet(s) -> %s" % (first, desig, norad, len(rows), len(iq_names), folder))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--log", default="detections.jsonl", help="detection log (default detections.jsonl)")
+    ap.add_argument("--iq", default="iq", help="folder of saved IQ snippets (default iq)")
+    ap.add_argument("--out", default="satnotes", help="output folder (default satnotes)")
+    ap.add_argument("--bytes", default=DEFAULT, help="first bytes to make notes for, comma separated (default %s)" % DEFAULT)
+    ap.add_argument("--frames", type=int, default=6, help="hex dumps in each note (default 6)")
+    ap.add_argument("--iq-count", type=int, default=2, help="IQ snippets per satellite (default 2)")
+    a = ap.parse_args(argv)
+    for b in [x.strip().lower() for x in a.bytes.split(",") if x.strip()]:
+        if b not in SATS:
+            print("unknown first byte %s (known: %s)" % (b, ",".join(sorted(SATS))), file=sys.stderr)
+            continue
+        make(b, a)
+
+
+if __name__ == "__main__":
+    main()
