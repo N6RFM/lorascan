@@ -146,3 +146,13 @@ The method for an unknown LoRa satellite is on [example.md](example.md).
 
 ## Release (you do this, not Claude)
 Tests, then `git push`, `git tag -a vX.Y.Z`, push the tag, `gh release create`. See [releasing.md](releasing.md).
+
+## Add identified satellites to the Joplin log
+
+Joplin open, Web Clipper enabled (Tools > Options > Web Clipper, copy the token):
+
+```
+python3 tools/satnotes.py --log detections.jsonl --iq iq --out ~/satnotes --bytes 4c,49,4a,4b,47,44,3f --joplin-token TOKEN
+```
+
+One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. Add new satellites to the `SATS` table in `tools/satnotes.py`.
