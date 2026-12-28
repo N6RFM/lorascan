@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- tools/satnotes.py: note folders (name or NORAD title, LoRa settings, hex dumps, KISS file, IQ snippets) for the satellites identified, ready to import into Joplin.
 
 - Docs: first byte `44` is now confirmed as 2025-313AL: first of 17,001 objects on four Texas passes (23 Dec 7 Hz, 26 Dec 91 Hz, 27 Dec 2 Hz and 9 Hz), all on 437.485 MHz.
 - Fix: when a groundtrack flowgraph left the spyserver radio on its own frequency and three retunes did not bring it back, the scanner gave up silently and recorded nothing until restarted (26 Dec: 3.5 hours). It now drops the connection and opens it again.
