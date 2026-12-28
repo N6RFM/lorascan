@@ -9,7 +9,7 @@
 Each folder is named for the satellite (its NORAD number where it has no name) and holds
   NAME.md            (named for the satellite, so the notes program titles it right) the note: title (the satellite's name, or the NORAD number where nobody has named it), designator, LoRa settings, how it was identified, several frames as hex dumps
   NORAD.kiss         every CRC-ok frame of that first byte, KISS-framed (open in gr-satellites or any KISS reader)
-  NORAD-frames.txt   the same frames as one hex line each, with time, MHz and SNR
+  NORAD-frames.csv   the same frames as one hex line each, with time, MHz and SNR
   NORAD-iq-N.npy/.json   the best-SNR channel snippets saved by --save-iq (complex64, fs = 2 x bandwidth, centred on the channel)
 The note links the files with relative paths, so the import keeps them as attachments.
 """
@@ -113,7 +113,7 @@ def make(first, args):
     with open(os.path.join(folder, "%s.kiss" % norad), "wb") as f:
         for d in rows:
             f.write(kiss(bytes.fromhex(d["payload_hex"])))
-    with open(os.path.join(folder, "%d-frames.txt" % norad), "w") as f:
+    with open(os.path.join(folder, "%d-frames.csv" % norad), "w") as f:
         f.write("UTC time, MHz, SNR dB, hex (first byte %s, %d frames)\n" % (first, len(rows)))
         for d in rows:
             f.write("%s,%.4f,%.1f,%s\n" % (d["t"], d["f_hz"] / 1e6, d.get("snr") or 0, d["payload_hex"]))
@@ -131,7 +131,7 @@ def make(first, args):
                     shutil.copy(meta, os.path.join(folder, "%d-iq-%d.json" % (norad, k)))
                 iq_names.append((k, d))
     sample = pick_spread(rows, args.frames)
-    md = ["# " + title, "", "Name: %s" % (name or "none given by anyone yet"), "Designator: %s" % desig, "NORAD ID: %d" % norad, "",
+    md = ["Name: %s" % (name or "none given by anyone yet"), "Designator: %s" % desig, "NORAD ID: %d" % norad, "",
           "LoRa", "- Mode: LoRa, SF%d, BW %.1f kHz, centre %.3f MHz (Texas, median of %d frames)" % (sf, bw / 1000, mhz, len(rows)),
           "- Frame: 130 bytes, first byte 0x%s identifies the transmitter, CRC ok" % first.upper(),
           "- Coding rate: not stored in the log (4/6 is what TinyGS reports for the CSTP family)",
@@ -139,7 +139,7 @@ def make(first, args):
           "Identification", "- First byte %s = %s by orbit fit: %s" % (first, desig, evidence),
           "- Method: tools/passfit.py (Doppler fit of the frames against every object in the element sets); see lorascan docs/example-results.md", "",
           "Files", "- [%s.kiss](%s.kiss): all %d CRC-ok frames, KISS-framed" % (norad, norad, len(rows)),
-          "- [%d-frames.txt](%d-frames.txt): the same frames as hex lines with time, MHz, SNR" % (norad, norad)]
+          "- [%d-frames.csv](%d-frames.csv): the same frames, one per line: time, MHz, SNR, hex" % (norad, norad)]
     for k, d in iq_names:
         md.append("- [%d-iq-%d.npy](%d-iq-%d.npy) and [%d-iq-%d.json](%d-iq-%d.json): IQ snippet of %s, %.1f dB (complex64, fs = 2 x BW; the json has the centre and settings)" % (norad, k, norad, k, norad, k, norad, k, d["t"], d.get("snr") or 0))
     if not iq_names:

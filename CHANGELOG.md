@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- tools/satnotes.py: note folders (note file named for the satellite, all files linked) (name or NORAD title, LoRa settings, hex dumps, KISS file, IQ snippets) for the satellites identified, ready to import into Joplin.
+- tools/satnotes.py: note folders (note file named for the satellite, all files linked, frames as .csv so Joplin keeps them as attachments) (name or NORAD title, LoRa settings, hex dumps, KISS file, IQ snippets) for the satellites identified, ready to import into Joplin.
 
 - Groundtrack's early start: a satellite whose `satellites.yaml` entry has `record_lead_min` (start recording that many minutes before the scheduled AOS) or `record_from_elev_deg` (start when it rises through that elevation) has its flowgraph launched before AOS, so the scanner now lets go of the radio that much earlier (the lead in minutes; 10 minutes for `record_from_elev_deg`) instead of 60 s before AOS. Without this an early flowgraph found the radio still held and gave up after three tries. Rotor pointing and the conflict list use the same earlier time. `Groundtrack.passes()` keeps the scheduled time as `scheduled_aos` and the lead as `early_s`. Test added in `test/test_investigations.py`.
 
