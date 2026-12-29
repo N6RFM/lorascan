@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- First byte `48` confirmed as 2026-257F (Texas 29 Dec: 10 Hz vs 146 Hz, 14.6x; 28 Dec: 3 Hz vs 26 Hz, 8.7x).
 - tools/satnotes.py: --append finds the note by scanning the notebook when search fails (titles with brackets); --append NOTE adds to an existing Joplin note; first byte 48 (257F, not confirmed) in the table; --joplin-token puts the notes straight into the Joplin notebook Satellite Decodes; note folders (note file named for the satellite, all files linked, frames as .csv so Joplin keeps them as attachments) (name or NORAD title, LoRa settings, hex dumps, KISS file, IQ snippets) for the satellites identified, ready to import into Joplin.
 
 - Docs: first byte `44` is now confirmed as 2025-313AL: first of 17,001 objects on four Texas passes (23 Dec 7 Hz, 26 Dec 91 Hz, 27 Dec 2 Hz and 9 Hz), all on 437.485 MHz.
