@@ -14,7 +14,6 @@ Each folder is named for the satellite (its NORAD number where it has no name) a
 With --joplin-token the notes go straight into the notebook Satellite Decodes (a file import cannot choose a notebook);
 a note whose title is already in that notebook is skipped.
 With --append NOTE the section goes to the end of an existing note instead (python3 tools/satnotes.py --bytes 48 --joplin-token T --append "CSTP x.02");
-first byte 48 (2026-257F) is in the table but marked not confirmed in the note until a clean pass fits it.
 The note links the files with relative paths, so the import keeps them as attachments.
 """
 import argparse
@@ -39,8 +38,7 @@ SATS = {
     "47": ("2025-313V", 67267, None, "Texas fit 10 Hz vs 230 Hz on 24 Dec; PE2BZ agrees"),
     "44": ("2025-313AL", 67282, None, "Texas fits 2 Hz and 9 Hz on 27 Dec, 7 Hz on 23 Dec (first of 17,001 objects on four passes)"),
     "3f": ("2025-155J", 64884, "CSTP-4.4", "Texas 23 Dec: J 6 Hz vs G 113 Hz (19x); 22 Dec: J 19 Hz vs G 110 Hz"),
-    # not confirmed yet: the note says so
-    "48": ("2026-257F", 101393, "CSTP x.02", "NOT CONFIRMED. Best fit so far, but loose: 257F first on 14, 15 and 18 Dec (rms 96-161 Hz, low elevation); the 28 Dec pass (3 frames, 9-24 deg) ranked it 8th at 113 Hz. Needs a pass with 6 or more frames above 40 degrees"),
+    "48": ("2026-257F", 101393, "CSTP x.02", "Texas 29 Dec: F 10 Hz vs 146 Hz (14.6x, 10 frames, 1 to 62 degrees); 28 Dec: F 3 Hz vs 26 Hz (8.7x); F first on 5 passes"),
     # more, for --bytes
     "4d": ("2026-257D", 101391, "Germes 4", "Texas fits 2-7 Hz on 4 passes; PE2BZ agrees"),
     "3c": ("2025-155V", 64895, "CSTP-4.1", "Texas and PE2BZ fits (two stations)"),
