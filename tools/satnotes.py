@@ -5,6 +5,7 @@
     python3 tools/satnotes.py --log detections.jsonl --iq iq --out satnotes
     python3 tools/satnotes.py --bytes 4c,49,4a,4b,47,44,3f         (the default)
     python3 tools/satnotes.py --bytes 3c,3d,3e,46,42,41,45,40,43   (more)
+    python3 tools/satnotes.py --beacons al,af,ag,ae,ad --joplin-token TOKEN   (the 68-byte beacons; added to the satellite's note if it has one)
 
 Each folder is named for the satellite (its NORAD number where it has no name) and holds
   NAME.md            (named for the satellite, so the notes program titles it right) the note: title (the satellite's name, or the NORAD number where nobody has named it), designator, LoRa settings, how it was identified, several frames as hex dumps
@@ -53,6 +54,15 @@ SATS = {
     "43": ("2025-313AE", 67276, "VM-3.1", "Texas fit"),
 }
 DEFAULT = "4c,49,4a,4b,47,44,3f"
+
+# beacon channel key -> (designator, NORAD, name or None, channel MHz lo, hi, launch of the power-on time, what the Texas fits say)
+BEACONS = {
+    "al": ("2025-313AL", 67282, None, 436.88, 436.93, "2025-313", "beaconfit, Texas 13 and 20 Dec: AL first on every clean pass, margins 5.8x to 245x; clock correct; reboots Sun about 14:15 UTC"),
+    "af": ("2025-313AF", 67277, None, 435.04, 435.065, "2025-313", "beaconfit, Texas 6 and 13 Dec: AF first on every clean pass, margins 3x to 50x; clock not set"),
+    "ag": ("2025-313AG", 67278, None, 435.40, 435.43, "2025-313", "beaconfit, Texas 6 and 13 Dec: AG first on every pass, margins 8x to 35x; clock not set"),
+    "ae": ("2025-313AE", 67276, "VM-3.1", 435.13, 435.16, "2025-313", "beaconfit, Texas 6 and 13 Dec: AE first on every pass, margins 5x to 99x; PE2BZ agrees; clock not set"),
+    "ad": ("2025-313AD", 67275, "SM-3.1", 436.14, 436.19, "2025-313", "beaconfit, Texas 6 and 13 Dec: AD first on every pass, margins 9x to 140x; clock not set"),
+}
 
 
 def kiss(frame):
@@ -151,7 +161,7 @@ class Joplin:
                 data + ("\r\n--%s--\r\n" % bnd).encode())
         return self.call("POST", "/resources", body, {"Content-Type": "multipart/form-data; boundary=" + bnd})["id"]
 
-    def append(self, notebook, target, title, md_path, folder):
+    def append(self, notebook, target, title, md_path, folder, head=None):
         """Add the new note's text and files to the end of an existing note."""
         nb = self.folder(notebook)
         if not nb:
@@ -168,7 +178,7 @@ class Joplin:
         if not found:
             raise SystemExit("no note called %r in %s" % (target, notebook))
         note = self.call("GET", "/notes/%s" % found[0]["id"], fields="id,title,body")
-        head = "## %s: first byte data (CSTP-style format)" % title
+        head = head or "## %s: first byte data (CSTP-style format)" % title
         if head in note["body"]:
             return "skipped (%r already has the section %r)" % (target, title)
         body = open(md_path).read()
@@ -255,6 +265,89 @@ def make(first, args):
             print("    Joplin: " + args._joplin.push(args.notebook, title, md_path, folder))
 
 
+def load_beacons(path, lo, hi, launch):
+    """CRC-ok 68-byte CSTP beacons between lo and hi MHz whose power-on time (received minus total uptime) names the launch."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import beaconfit
+    rows = []
+    for t, mhz, up, resets, frame, on, line in beaconfit.load(path):
+        if lo <= mhz <= hi and beaconfit.launch_of(on) == launch:
+            d = json.loads(line)
+            d["_frame"], d["_up"], d["_resets"] = frame, up, resets
+            rows.append(d)
+    rows.sort(key=lambda d: d["t"])
+    return rows
+
+
+def make_beacon(key, args):
+    desig, norad, name, lo, hi, launch, evidence = BEACONS[key]
+    title = name or str(norad)
+    rows = load_beacons(args.log, lo, hi, launch)
+    if not rows:
+        print("beacon %s: no CRC-ok beacons" % key)
+        return
+    folder = os.path.join(args.out, title.replace(" ", "_") + "_beacon")
+    os.makedirs(folder, exist_ok=True)
+    mhz = statistics.median(d["f_hz"] for d in rows) / 1e6
+    sf = max(set(d["sf"] for d in rows), key=[d["sf"] for d in rows].count)
+    bw = max(set(d["bw"] for d in rows), key=[d["bw"] for d in rows].count)
+    days = sorted(set(d["t"][:10] for d in rows))
+    tag = "%d-beacon" % norad
+    with open(os.path.join(folder, "%s.kiss" % tag), "wb") as f:
+        for d in rows:
+            f.write(kiss(bytes.fromhex(d["payload_hex"])))
+    with open(os.path.join(folder, "%s-frames.csv" % tag), "w") as f:
+        f.write("UTC time, MHz, SNR dB, frame number, hex (68-byte beacon, %d frames)\n" % len(rows))
+        for d in rows:
+            f.write("%s,%.4f,%.1f,%d,%s\n" % (d["t"], d["f_hz"] / 1e6, d.get("snr") or 0, d["_frame"], d["payload_hex"]))
+    iq_names = []
+    if os.path.isdir(args.iq):
+        for d in sorted(rows, key=lambda d: -(d.get("snr") or -99)):
+            for npy in iq_files(args.iq, d):
+                if len(iq_names) >= args.iq_count:
+                    break
+                k = len(iq_names) + 1
+                shutil.copy(npy, os.path.join(folder, "%s-iq-%d.npy" % (tag, k)))
+                meta = npy[:-4] + ".json"
+                if os.path.exists(meta):
+                    shutil.copy(meta, os.path.join(folder, "%s-iq-%d.json" % (tag, k)))
+                iq_names.append((k, d))
+    sample = pick_spread(rows, args.frames)
+    md = ["Beacon of %s (NORAD %d)" % (name or desig, norad), "",
+          "LoRa", "- Mode: LoRa, SF%d, BW %.1f kHz, centre %.3f MHz (Texas, median of %d frames)" % (sf, bw / 1000, mhz, len(rows)),
+          "- Frame: 68-byte CSTP telemetry beacon (starts 00 02 7E C0 3E), no satellite number in it, CRC ok",
+          "- Coding rate: not stored in the log (4/6 is what TinyGS reports for the CSTP family)",
+          "- Heard on %d days, %s to %s" % (len(days), days[0], days[-1]), "",
+          "Identification", "- The beacon's power-on time (time received minus total uptime) is in the %s launch; its orbit fit names %s: %s" % (launch, desig, evidence),
+          "- Method: tools/beaconfit.py (each beacon spacecraft, told apart by boot time, fitted against the orbits of its launch); see lorascan docs/example-results.md", "",
+          "Files", "- [%s.kiss](%s.kiss): all %d CRC-ok beacons, KISS-framed" % (tag, tag, len(rows)),
+          "- [%s-frames.csv](%s-frames.csv): the same frames, one per line: time, MHz, SNR, frame number, hex" % (tag, tag)]
+    for k, d in iq_names:
+        md.append("- [%s-iq-%d.npy](%s-iq-%d.npy) and [%s-iq-%d.json](%s-iq-%d.json): IQ snippet of %s, %.1f dB (complex64, fs = 2 x BW)" % (tag, k, tag, k, tag, k, tag, k, d["t"], d.get("snr") or 0))
+    if not iq_names:
+        md.append("- IQ: none saved for these frames (start the scanner with --save-iq to keep snippets)")
+    md += ["", "Frames"]
+    for d in sample:
+        md += ["", "%s UTC, %.4f MHz, SNR %.1f dB, frame #%d, up %.2f d since boot, %d reset(s)" % (d["t"], d["f_hz"] / 1e6, d.get("snr") or 0, d["_frame"], d["_up"] / 86400.0, d["_resets"]),
+               "```", hexdump(bytes.fromhex(d["payload_hex"])), "```"]
+    md_path = os.path.join(folder, "%s beacon.md" % title)
+    with open(md_path, "w") as f:
+        f.write("\n".join(md) + "\n")
+    print("beacon %s  %s  NORAD %d: %d frames, %d IQ snippet(s) -> %s" % (key, desig, norad, len(rows), len(iq_names), folder))
+    if args.joplin_token:
+        j = args._joplin
+        head = "## %s: beacon data (68-byte CSTP beacon)" % title
+        for cand in ([args.append] if args.append else [title, "NORAD %d" % norad, str(norad)]):
+            try:
+                print("    Joplin: " + j.append(args.notebook, cand, title, md_path, folder, head=head))
+                return
+            except SystemExit as e:
+                if "no note called" not in str(e):
+                    raise
+        print("    Joplin: " + j.push(args.notebook, "%s beacon" % title, md_path, folder))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--log", default="detections.jsonl", help="detection log (default detections.jsonl)")
@@ -263,12 +356,20 @@ def main(argv=None):
     ap.add_argument("--bytes", default=DEFAULT, help="first bytes to make notes for, comma separated (default %s)" % DEFAULT)
     ap.add_argument("--frames", type=int, default=6, help="hex dumps in each note (default 6)")
     ap.add_argument("--iq-count", type=int, default=2, help="IQ snippets per satellite (default 2)")
+    ap.add_argument("--beacons", metavar="KEYS", help="make notes for beacon channels instead of first bytes: %s (comma separated)" % ",".join(sorted(BEACONS)))
     ap.add_argument("--joplin-token", help="put the notes straight into Joplin (Tools > Options > Web Clipper: enable it, copy the token)")
     ap.add_argument("--notebook", default="Satellite Decodes", help="Joplin notebook for the notes (default Satellite Decodes)")
     ap.add_argument("--append", metavar="NOTE", help="with --joplin-token: add to the end of this existing note instead of making a new one")
     a = ap.parse_args(argv)
     if a.joplin_token:
         a._joplin = Joplin(a.joplin_token)
+    if a.beacons:
+        for k in [x.strip().lower() for x in a.beacons.split(",") if x.strip()]:
+            if k not in BEACONS:
+                print("unknown beacon %s (known: %s)" % (k, ",".join(sorted(BEACONS))), file=sys.stderr)
+                continue
+            make_beacon(k, a)
+        return
     for b in [x.strip().lower() for x in a.bytes.split(",") if x.strip()]:
         if b not in SATS:
             print("unknown first byte %s (known: %s)" % (b, ",".join(sorted(SATS))), file=sys.stderr)
