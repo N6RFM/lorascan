@@ -199,7 +199,16 @@ beacon channel     reboots (UTC)     clock           satellite  wins    rms Hz (
 436.31-436.35      Sun 20:43-20:44   right           G 64882    4/6     2-36           47x, 2.6x
 436.41-436.43      Tue 21:21         right           H 64883    3/4     2-36           27x, 2.2x
 435.89-435.91      Tue 21:22-21:23   right           J 64884    4/6     3-25           2x-21x
+
+2025-313 (launch 28 Dec 2025; Texas, 30 Dec, archive elements per pass)
+436.90 MHz         Sun ~14:15        right           AL 67282   13 Dec to 20 Dec   4-145     5.8x-245x
+435.05 MHz         Sun ~20:35        not set         AF 67277   6 to 13 Dec        11-139    3x-50x
+435.41 MHz         Sun ~21:07        not set         AG 67278   6 to 13 Dec        8-415     8x-35x
+435.14 MHz         Sun ~19:52        not set         AE 67276   6 to 13 Dec        5-340     5x-99x
+436.17 MHz         Sun ~19:16        not set         AD 67275   13 to 20 Dec       2-246     9x-140x
 ```
+
+The earliest groups (29 Nov, 6 Dec on 436.90 MHz) fit poorly and are not used. An uptime of about 325 days on 18 Nov (clock right, 436.905 MHz) dates that beacon to the 2025-313 launch, and it is AL's.
 
 Weaker, one pass each: 437.88 MHz went to D (130 Hz, 1.6x), and 437.57, 436.74 and 435.72 MHz went to H (1.4x to 1.8x). The channel 436.72 to 436.76 MHz carries at least two spacecraft and went to G, J and V on different passes with margins of 1.0x to 1.3x: it is not settled. A margin of `0.0x` means no second object of the launch was in the fit, so there was nothing to compare with. This names the beacons, not the first bytes: a first byte is tied to its beacon only when both are heard on one pass.
 

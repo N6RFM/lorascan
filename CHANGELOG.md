@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Docs: the five 2025-313 beacon channels are matched to their satellites by tools/beaconfit.py (Texas, 13 to 20 Dec passes): 436.90 MHz AL, 435.05 MHz AF, 435.41 MHz AG, 435.14 MHz AE, 436.17 MHz AD, each with margins of 3x to 245x.
 - First byte `36` confirmed as 2024-199AU (CSTP-2.1): Texas 30 Dec 03:13 UTC, 4 frames at 7 to 13 degrees, 7 Hz vs 69 Hz (9.9x), after 4.2x on 29 Dec and 3.1x earlier.
 - Docs: first byte `36` (2024-199AU, CSTP-2.1) is first again on a 6-frame Texas pass (29 Dec 15:52 UTC, 2 to 29 degrees): 68 Hz vs 284 Hz for Polytech Universe-4 (4.2x; `38` is Polytech Universe-4's own byte). Still Likely; a tighter fit would confirm it.
 - First byte `48` confirmed as 2026-257F (Texas 29 Dec: 10 Hz vs 146 Hz, 14.6x; 28 Dec: 3 Hz vs 26 Hz, 8.7x).
