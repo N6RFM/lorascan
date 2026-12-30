@@ -338,7 +338,7 @@ def make_beacon(key, args):
     if args.joplin_token:
         j = args._joplin
         head = "## %s: beacon data (68-byte CSTP beacon)" % title
-        for cand in ([args.append] if args.append else [title, "NORAD %d" % norad, str(norad)]):
+        for cand in ([args.append] if args.append else [title, desig, "NORAD %d" % norad, str(norad)]):
             try:
                 print("    Joplin: " + j.append(args.notebook, cand, title, md_path, folder, head=head))
                 return
