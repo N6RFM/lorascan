@@ -49,7 +49,7 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 | 2025-155 | J | 64884 | `3f` | CSTP-4.4 | STC [1] | confirmed | other channel (DB lists 436.723, the beacon) | CSTP-4.4 |
 | 2024-199 | K | 61744 | `3b` | CSTP-2.11 | STTS [2] | confirmed | agrees (435.950) | CSTP-2.11 |
 | 2024-199 | N | 61747 | `38` | Polytech Universe-4 | SPbPU [3] | confirmed | agrees (435.250) | Surve-260827-K4KDR |
-| 2024-199 | AU | 61777 | `36` | CSTP-2.1 | STTS? (CSTP series) [2] | likely (first on both passes with `36` and `38`, 3.1x on the best; Texas 29 Dec 15:52 UTC, 6 frames at 2 to 29 degrees: AU 68 Hz vs Polytech Universe-4 284 Hz, 4.2x, and that runner-up is `38`'s own object) | other channel (DB lists 437.485, outside our old scans; now covered, and a 2024-199 beacon spacecraft, #123, is heard there from 23 Dec: 11 frames, 437.478 to 437.494 MHz) | CSTP-2.1 |
+| 2024-199 | AU | 61777 | `36` | CSTP-2.1 | STTS? (CSTP series) [2] | confirmed (first on three passes: 3.1x earlier; Texas 29 Dec 15:52 UTC, 6 frames at 2 to 29 degrees, AU 68 Hz vs Polytech Universe-4 284 Hz, 4.2x; Texas 30 Dec 03:13 UTC, 4 frames at 7 to 13 degrees, AU 7 Hz vs STARLINK-36851 69 Hz, 9.9x) | other channel (DB lists 437.485, outside our old scans; now covered, and a 2024-199 beacon spacecraft, #123, is heard there from 23 Dec: 11 frames, 437.478 to 437.494 MHz) | CSTP-2.1 |
 
 The NORAD numbers were checked against the elements file (CelesTrak, fetched 14 Dec) on 16 Dec: all 23 rows match.
 
