@@ -155,4 +155,10 @@ Joplin open, Web Clipper enabled (Tools > Options > Web Clipper, copy the token)
 python3 tools/satnotes.py --log detections.jsonl --iq iq --out ~/satnotes --bytes 4c,49,4a,4b,47,44,3f --joplin-token TOKEN
 ```
 
+The 68-byte beacons of the 2025-313 satellites (AL, AF, AG, AE, AD) go in the same way; each section is added to that satellite's note, or becomes a new note called `... beacon`:
+
+```
+python3 tools/satnotes.py --beacons al,af,ag,ae,ad --joplin-token TOKEN
+```
+
 One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. To add a section to an existing note instead, add `--append "NOTE TITLE"` (for example `--bytes 48 --append "CSTP x.02"`). Add new satellites to the `SATS` table in `tools/satnotes.py`.
