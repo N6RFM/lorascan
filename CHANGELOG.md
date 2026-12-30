@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- First byte `36` confirmed as 2024-199AU (CSTP-2.1): Texas 30 Dec 03:13 UTC, 4 frames at 7 to 13 degrees, 7 Hz vs 69 Hz (9.9x), after 4.2x on 29 Dec and 3.1x earlier.
 - Docs: first byte `36` (2024-199AU, CSTP-2.1) is first again on a 6-frame Texas pass (29 Dec 15:52 UTC, 2 to 29 degrees): 68 Hz vs 284 Hz for Polytech Universe-4 (4.2x; `38` is Polytech Universe-4's own byte). Still Likely; a tighter fit would confirm it.
 - First byte `48` confirmed as 2026-257F (Texas 29 Dec: 10 Hz vs 146 Hz, 14.6x; 28 Dec: 3 Hz vs 26 Hz, 8.7x).
 - tools/satnotes.py: --append finds the note by scanning the notebook when search fails (titles with brackets); --append NOTE adds to an existing Joplin note; first byte 48 (257F, not confirmed) in the table; --joplin-token puts the notes straight into the Joplin notebook Satellite Decodes; note folders (note file named for the satellite, all files linked, frames as .csv so Joplin keeps them as attachments) (name or NORAD title, LoRa settings, hex dumps, KISS file, IQ snippets) for the satellites identified, ready to import into Joplin.
