@@ -166,6 +166,8 @@ Joplin's TinyGS survey notes (SURV-251c, Surve-...-K4KDR) that are the same sate
 ```
 python3 tools/joplin_alias.py --joplin-token TOKEN
 python3 tools/joplin_alias.py --joplin-token TOKEN --apply
+python3 tools/joplin_dupes.py --joplin-token TOKEN              # list Joplin notes that are the same satellite
+python3 tools/joplin_dupes.py --joplin-token TOKEN --merge all  # merge them (shorter notes go to the Joplin trash)
 ```
 
 One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. To add a section to an existing note instead, add `--append "NOTE TITLE"` (for example `--bytes 48 --append "CSTP x.02"`). Add new satellites to the `SATS` table in `tools/satnotes.py`.
