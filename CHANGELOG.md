@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- tools/passlist.py: lists the passes of one satellite over the station (`--norad`, `--since`) and counts the frames logged in each on the given `--mhz` channels. For satellites that TinyGS or SatNOGS list but we never matched (AstroLine-3, 64886).
 - PROVES passes: a valid-CRC SF8/125k 252-byte frame with an intact PROVES header counts at any logged frequency. The Texas scanner logged Electra 0.8 MHz low (436.6, 13/14/16 Dec) and 1.6 MHz low (435.8, 15/18 Dec); both are scanner offsets (exact multiples of 0.8 MHz), not Electra channels. 437.4 MHz stays its only channel. Logged frequencies of 13 to 18 Dec are unreliable.
 - tools/poolfit.py `--clock FROM TO`: keeps only CSTP-header frames whose own clock field lies between two dates. Polytech Universe-3 (TinyGS packet 11 Nov 2024, 436.55 MHz, SF8, 62.5 kHz) shows a clock of 26 May 2023, so 68-byte beacons with a 2023 clock pick out the 2023-091 family. Texas log, 4 to 29 Dec: 2023-clock beacons at 436.54 to 436.56 MHz (about 46 frames on 10 days, the SatNOGS-listed channel of 57191), 436.07 to 436.09 (the SatNOGS-listed channel of CSTP-1.1) and 436.26 to 436.32 MHz.
 - docs/example-results.md: the 437.88 MHz 2026-257 beacon lead (probably D) now cites its power-on pairing with the 436.32 MHz beacon; AstroLine-3's second transmitter at 437.36 MHz is "not heard by us" (it was "likely").
