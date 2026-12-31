@@ -46,4 +46,11 @@ assert " 25544  " in first and "rms" in first, out                              
 rms = float(first.split("rms")[1].split("Hz")[0])
 assert rms < 40, out
 assert "%d CRC-ok frames in %d passes" % (len(frames), len(frames)) in out, out    # one frame per pass: pooled, no per-pass fit possible
+buf = io.StringIO()
+with redirect_stdout(buf):
+    assert poolfit.main(args + ["--detail", "25544", "30002"]) == 0
+tab = buf.getvalue().split("frame by frame")[1].strip().splitlines()
+rows = [l for l in tab if l[:2] == '20']
+assert len(rows) == len(frames), tab                                               # one row per frame
+assert abs(float(rows[0].split()[4])) < 60 and "25544 el  res" in tab[1], tab[:3]   # ISS residual is small
 print("poolfit ok (%d frames in %d passes, rms %.0f Hz)" % (len(frames), len(frames), rms))

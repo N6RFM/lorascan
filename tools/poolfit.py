@@ -72,7 +72,7 @@ def pooled_fit(passes, sets, obs, ts, f0, candidates, min_el=0.0):
             continue
         A, rms, kept = identify.robust_fit(f_all, shape)
         out.append(dict(norad=n, name=getattr(sets[0][n], "name", "") or str(n), rms=rms, A=A, kept=kept, n=len(f_all),
-                        visible=int((el >= min_el).sum()), min_el=float(el.min())))
+                        visible=int((el >= min_el).sum()), min_el=float(el.min()), el_all=el, res=f_all - shape - A))
     out.sort(key=lambda r: r["rms"])
     return out
 
@@ -93,6 +93,7 @@ def main(argv=None):
     ap.add_argument("--gap", type=float, default=20.0, help="minutes of silence that start a new pass (default 20)")
     ap.add_argument("--min-frames", type=int, default=4, help="fewest frames in all (default 4)")
     ap.add_argument("--top", type=int, default=8)
+    ap.add_argument("--detail", type=int, nargs="+", metavar="NORAD", help="a table of every frame: elevation and residual (Hz) of these objects")
     ap.add_argument("--min-el", type=float, default=0.0, metavar="DEG",
                     help="leave out candidates below DEG degrees at more than 10%% of the frames (default 0: it must have been above the horizon)")
     a = ap.parse_args(argv)
@@ -132,6 +133,15 @@ def main(argv=None):
     for i, r in enumerate(shown[:a.top]):
         print("%3d %-24s %6d  rms %6.0f Hz  carrier %.4f MHz  kept %d/%d  visible %d/%d  %s" % (
             i + 1, r["name"][:24], r["norad"], r["rms"], r["A"] / 1e6, r["kept"], r["n"], r["visible"], r["n"], ids.get(r["norad"], "")))
+    if a.detail:
+        by = {r["norad"]: r for r in rows}
+        want = [n for n in a.detail if n in by]
+        times = [t for ps in passes for t, _, _ in ps]
+        mhzs = [m for ps in passes for _, m, _ in ps]
+        print("\nframe by frame (el = degrees above the horizon, res = measured minus predicted, Hz):")
+        print("%-19s %9s  " % ("UTC", "MHz") + "  ".join("%-17s" % ("%d el  res" % n) for n in want))
+        for k, (t, m) in enumerate(zip(times, mhzs)):
+            print("%-19s %9.4f  " % (t.strftime("%Y-%m-%d %H:%M:%S"), m) + "  ".join("%3.0f %+9.0f   " % (by[n]["el_all"][k], by[n]["res"][k]) for n in want))
     if len(shown) >= 2:
         print("gap between first and second: %.0f Hz (first %.0f, second %.0f)" % (shown[1]["rms"] - shown[0]["rms"], shown[0]["rms"], shown[1]["rms"]))
     return 0

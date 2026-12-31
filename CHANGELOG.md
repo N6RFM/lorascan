@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- tools/poolfit.py: fits all passes of one first byte or channel in one fit with one carrier constant, each pass with the elements nearest in time, for a satellite heard only once or twice per pass (the per-pass fits of passfit.py need 4 frames). The candidate must have been above the horizon at the frames. Test: test/test_poolfit.py.
+- tools/poolfit.py: fits all passes of one first byte or channel in one fit with one carrier constant, each pass with the elements nearest in time, for a satellite heard only once or twice per pass (the per-pass fits of passfit.py need 4 frames). The candidate must have been above the horizon at the frames; `--detail NORAD ...` prints elevation and residual of every frame. Test: test/test_poolfit.py.
 - 2024-199 beacons of the Texas log: 437.9915 MHz (power-on 5 Nov 2024 05:28:17) is likely CSTP-2.11 (DB channel 437.985 MHz); 437.8804 MHz (power-on 06:17:53) is on Polytech Universe-5's DB channel 437.885 MHz (listed inactive, but heard alive on 4 Dec 2026). Its power-on does not match the Nov 2024 TinyGS packet, so Polytech Universe-5 stays likely (docs/example-results.md).
 - Names table: AJ (67280) is Grifon-3 and AK (67281) is Grifon-1 (SatNOGS, TinyGS and PE2BZ's 401 MHz reception agree); AL (67282) stays unnamed, KeepTrack's Grifon-3 for it is noted as unconfirmed.
 - The TinyGS screenshots may have been taken in Texas or Bristol, so their power-ons are given for Texas and are one hour earlier if Bristol; the conclusions (two spacecraft 54 minutes apart, neither AD; Polytech Universe-4/5 16 minutes apart, after launch) do not depend on it.
