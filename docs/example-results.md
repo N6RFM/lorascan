@@ -198,7 +198,9 @@ Surve-251230-K4KDR                                436.995  2025-313V (67267, byt
 Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely
 SURV-251b = Surve-260213                          436.35   2026-257D Germes 4 (101391)             confirmed (packets start 4d, TinyGS 30 Dec)
 Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     confirmed (PE2BZ fit; packets start 11)
-Surv_CSTP_261114_A / C / D                        436.905 / 435.05 / 435.14   2026-257F / J / E        likely (dated on the launch day)
+Surv_CSTP_261114_A                                436.905  2026-257F (101393)                      strong (boots Sat 02:19, F's slot, fitted 18 of 19 passes)
+Surv_CSTP_261114_C                                435.05   2025-313AF Vladivostok-2 (67277)        likely (power-on date is 2025-313; boot Sun 27 Dec 16:31 fits 67277 at 8 Hz, one pass)
+Surv_CSTP_261114_D                                435.14   2025-313AE VM-3.1 (67276)               likely (the 435.14 beacon fits 67276 on 3 passes, 111x; its Dec 27 boot is not in our log)
 Surveillance-400                                  400.239  Tianqi constellation range              likely
 Surve-260325-PE2BZ                                435.84   2025-313AD SM-3.1 first TX (67275)      confirmed (packets start 40; TinyGS tracks it as 67277)
 SURV-251 (SF8 CR5, 62.5 kHz)                      437.4    none                                    open
@@ -208,7 +210,7 @@ Surve-260423-K4KDR                                430.75   COSMOS 2605 (67679, 2
 Surve-260427-K4KDR                                431.05   COSMOS 2607 (67681, 2026-023H)          confirmed (packets start 12; PE0SAT 431.052)
 ```
 
-Where "confirmed" is given, the first byte of the packets on the entry's TinyGS page (app.tinygs.com/satellite/<name>, public, shows the raw hex; read 30-31 Dec) was matched to our table. The NORAD number and TLE on a TinyGS entry page is only the orbit TinyGS uses for Doppler tracking (all of 2025-313 share one plane), not an identification: it is 67277 on the 435.84 entry whose packets are AD's, 67282 on the 436.35 entry whose packets are 257D's, and 67680 on the 430.75 entry that is 67679. Retired entries show no packets.
+Where "confirmed" is given, the first byte of the packets on the entry's TinyGS page (app.tinygs.com/satellite/<name>, public, shows the raw hex; read 30-31 Dec) was matched to our table. The NORAD number and TLE on a TinyGS entry page is only the orbit TinyGS uses for Doppler tracking (all of 2025-313 share one plane), not an identification: it is 67277 on the 435.84 entry whose packets are AD's, 67282 on the 436.35 entry whose packets are 257D's, and 67680 on the 430.75 entry that is 67679. Retired entries show no packets. The Surv_CSTP_261114 entries are decoded beacons with no first byte; their uptime (packet time minus uptime = last boot) was matched to our boot groups with `tools/beaconfit.py`. C and D were taken for 2026-257 members because of the name's date (14 Nov); their power-on date and fits put them in 2025-313.
 
 Duplicates: SURV-251c and Surve-260827 are one channel and one satellite; so are SURVE-251228 and Surve-251228C. `tools/joplin_alias.py` renames the Joplin survey notes to one common name.
 

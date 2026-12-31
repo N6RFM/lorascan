@@ -32,7 +32,8 @@ EXTRA = {
     61747: ["Polytech Universe-4", "Surve-260827-K4KDR", "SURV-251c"],
     61745: ["Polytech Universe-5"],
     101391: ["Germes 4", "Surve-260213", "SURV-251b"],   # TinyGS packets on 436.35 start 4d = 2026-257D (read 2026-12-31)
-    67277: ["Vladivostok-2", "SURVE-251228-K4KDR", "Surve-251228C-K4KDR"],
+    67277: ["Vladivostok-2", "SURVE-251228-K4KDR", "Surve-251228C-K4KDR", "Surv_CSTP_261114_C"],
+    67276: ["Surv_CSTP_261114_D"],
     67275: ["SM-3.1", "Surve-251228B-K4KDR", "Surve-260325-PE2BZ"],   # 260325 packets start 40 = AD (TinyGS lists 67277)
     67267: ["Surve-251230-K4KDR"],
     64886: ["AstroLine-3", "Surve-250803-K4KDR"],
@@ -41,8 +42,6 @@ EXTRA = {
     67681: ["COSMOS 2607", "Surve-260427-K4KDR"],
     67682: ["COSMOS 2608", "Surve-260425-K4KDR"],
     101393: ["Surv_CSTP_261114_A"],
-    101396: ["Surv_CSTP_261114_C"],
-    101392: ["Surv_CSTP_261114_D"],
     57183: ["Rassvet-1 No.2"],
     57191: ["Polytech Universe-3"],
     57202: ["CSTP-1.1", "CSTP 1.1"],
