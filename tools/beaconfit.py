@@ -113,6 +113,7 @@ def main(argv=None):
     ap.add_argument("--lon", type=float, required=True)
     ap.add_argument("--alt", type=float, default=0.0)
     ap.add_argument("--launch", help="only this launch (2026-257, 2025-155, ...)")
+    ap.add_argument("--mhz", type=float, nargs=2, metavar=("LO", "HI"), help="only spacecraft whose beacons sit in this MHz range (a quick look at one channel)")
     ap.add_argument("--min-frames", type=int, default=3, help="frames of one spacecraft in one pass (default 3)")
     ap.add_argument("--min-group", type=int, default=3, help="frames a spacecraft needs in all (default 3)")
     ap.add_argument("--gap", type=float, default=20.0, help="minutes of silence that start a new pass (default 20)")
@@ -128,6 +129,8 @@ def main(argv=None):
         on = ons[len(ons) // 2] if ons else None
         fam = launch_of(on)
         if not fam or (a.launch and fam != a.launch):
+            continue
+        if a.mhz and not a.mhz[0] <= sum(i[1] for i in its) / len(its) <= a.mhz[1]:
             continue
         boot = sum(b for b, _ in tr) / len(tr)
         wins, rms_list, margins = Counter(), defaultdict(list), defaultdict(list)
