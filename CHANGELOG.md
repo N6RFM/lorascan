@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- tools/beaconfit.py `--mhz LO HI` fits only the spacecraft whose beacons sit in that channel range (a quick look at one channel instead of a full run).
 - tools/joplin_alias.py also renames the Joplin notes Surve-260427-K4KDR, Surve-260425-K4KDR and Surve-260423-K4KDR to COSMOS 2607, 2608 and 2605 (identified by their packets).
 - `tools/joplin_dupes.py --split TEXT --to NORAD [--apply]` moves a wrongly merged "Merged from" section out of the note it was put in, into the note for the right satellite (made if missing); originals saved to a backup file.
 - TinyGS survey entries checked against their own packets (public pages at app.tinygs.com): Surve-260213 (436.35) is 2026-257D (first byte 4d), not Polytech Universe-5 (earlier lead withdrawn; the Joplin alias and hints are corrected); Surve-260325-PE2BZ (435.84) is 2025-313AD (byte 40; TinyGS tracks it with 67277); the COSMOS-2600-launch entries Surve-260425/260423/260422/260427 (430.63/.75/.91/431.05; bytes 0f/10/11/12) are COSMOS 2608/2605/2606/2607 (67682/67679/67680/67681), matching PE0SAT's channel list. `tools/joplin_dupes.py --show TEXT` prints what a note holds (size, "Merged from" headings, first lines); its tables carry the new aliases and designators.
