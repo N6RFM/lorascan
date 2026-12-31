@@ -42,7 +42,7 @@ KNOWN_CHANNELS = [
     # leads to check, not an identification, and the same channel can carry more than one satellite
     (436.076, 62.5, "seen: CSTP-1.1 (57202) 68-byte beacons (2023 clock); AF (67277) 130-byte frames share the channel", "Doppler fit"),
     (437.321, 62.5, "seen: CSTP-4.1 (2025-155V, 64895) 68-byte beacons", "Doppler fit"),
-    (436.550, 62.5, "seen: Polytech Universe-3 (57191), or CSTP-1.1 (57202): pooled fit cannot separate them; also 2026-257H (101395) 130-byte frames", "Doppler fit"),
+    (436.550, 62.5, "Polytech Universe-3 (57191): 68-byte beacons confirmed by power-on, 31 Dec 2026; also 2026-257H (101395) 130-byte frames", "Doppler fit"),
     (436.905, 62.5, "seen: 2024-199AU (61777, tag PV5 frames) / 2026-257F (101393, CSTP frames)", "Doppler fit"),
     (436.815, 62.5, "seen: 2025-313AA (67272)", "Doppler fit"),
     (436.995, 62.5, "seen: 2025-313V (67267)", "Doppler fit"),
