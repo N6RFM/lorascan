@@ -48,18 +48,31 @@ SATS = {
     "3d": ("2025-155H", 64883, "CSTP-4.2", "Texas fit"),
     "3e": ("2025-155G", 64882, "CSTP-4.3", "Texas 22 Dec: G 25 Hz vs J 132 Hz; by elimination on 24 Dec"),
     "46": ("2025-313AA", 67272, "Grifon-2", "Texas fit (Grifon-2 in TinyGS)"),
-    "42": ("2025-313AF", 67277, None, "Texas fit"),
+    "42": ("2025-313AF", 67277, "Vladivostok-2", "Texas fit"),
     "41": ("2025-313AG", 67278, None, "Texas and PE2BZ fits"),
     "45": ("2025-313Q", 67262, "ANSAT-1", "Texas and PE2BZ fits"),
     "40": ("2025-313AD", 67275, "SM-3.1", "Texas fit, 19 Dec"),
     "43": ("2025-313AE", 67276, "VM-3.1", "Texas fit"),
+    "3b": ("2024-199K", 61744, "CSTP-2.11", "confirmed (see docs/example-results.md)"),
+    "38": ("2024-199N", 61747, "Polytech Universe-4", "confirmed; SURV-251c packet of 21 Feb 2025 starts 38"),
 }
+
+# satellites with two transmitters get two notes, "<name> (<MHz> frames)" and "<name> (<MHz> beacon)", never one merged note
+TWO_TX = {67275: ("435.84", "436.175"), 67277: ("436.075", "435.05"), 61777: ("436.904", "437.485")}
+
+
+def note_title(norad, name, kind):
+    """Title of the Joplin note for a satellite's "frames" or "beacon" transmitter."""
+    plain = name or str(norad)
+    if norad in TWO_TX:
+        return "%s (%s %s)" % (plain, TWO_TX[norad][0 if kind == "frames" else 1], kind)
+    return plain if kind == "frames" else "%s beacon" % plain
 DEFAULT = "4c,49,4a,4b,47,44,3f"
 
 # beacon channel key -> (designator, NORAD, name or None, channel MHz lo, hi, launch of the power-on time, what the Texas fits say[, power-on window (UTC, from, to) when the channel is shared])
 BEACONS = {
     "al": ("2025-313AL", 67282, None, 436.88, 436.93, "2025-313", "beaconfit, Texas 13 and 20 Dec: AL first on every clean pass, margins 5.8x to 245x; clock correct; reboots Sun about 14:15 UTC"),
-    "af": ("2025-313AF", 67277, None, 435.04, 435.065, "2025-313", "beaconfit, Texas 6 and 13 Dec: AF first on every clean pass, margins 3x to 50x; clock not set"),
+    "af": ("2025-313AF", 67277, "Vladivostok-2", 435.04, 435.065, "2025-313", "beaconfit, Texas 6 and 13 Dec: AF first on every clean pass, margins 3x to 50x; clock not set"),
     "ag": ("2025-313AG", 67278, None, 435.40, 435.43, "2025-313", "beaconfit, Texas 6 and 13 Dec: AG first on every pass, margins 8x to 35x; clock not set"),
     "ae": ("2025-313AE", 67276, "VM-3.1", 435.13, 435.16, "2025-313", "beaconfit, Texas 6 and 13 Dec: AE first on every pass, margins 5x to 99x; PE2BZ agrees; clock not set"),
     "cstp21": ("2024-199AU", 61777, "CSTP-2.1", 437.45, 437.52, "2024-199", "beaconfit, Texas 22 to 28 Dec: 61777 first on 9 passes of 7 beacon groups, margins 4x to 70x (for example 7 Hz at 27x, 3 and 8 Hz at 38x, 4 Hz at 70x); the SatNOGS DB lists 437.485 MHz; its 130-byte frames (first byte 36) are on 436.904 MHz", ("2024-11-05T08:40:00Z", "2024-11-05T08:46:00Z")),
@@ -265,7 +278,7 @@ def make(first, args):
         if args.append:
             print("    Joplin: " + args._joplin.append(args.notebook, args.append, title, md_path, folder))
         else:
-            print("    Joplin: " + args._joplin.push(args.notebook, title, md_path, folder))
+            print("    Joplin: " + args._joplin.push(args.notebook, note_title(norad, name, "frames"), md_path, folder))
 
 
 def load_beacons(path, lo, hi, launch, window=None):
@@ -343,14 +356,14 @@ def make_beacon(key, args):
     if args.joplin_token:
         j = args._joplin
         head = "## %s: beacon data (68-byte CSTP beacon)" % title
-        for cand in ([args.append] if args.append else [title, desig, "NORAD %d" % norad, str(norad)]):
+        for cand in ([args.append] if args.append else ([] if norad in TWO_TX else [title, desig, "NORAD %d" % norad, str(norad)])):
             try:
                 print("    Joplin: " + j.append(args.notebook, cand, title, md_path, folder, head=head))
                 return
             except SystemExit as e:
                 if "no note called" not in str(e):
                     raise
-        print("    Joplin: " + j.push(args.notebook, "%s beacon" % title, md_path, folder))
+        print("    Joplin: " + j.push(args.notebook, note_title(norad, name, "beacon"), md_path, folder))
 
 
 def main(argv=None):

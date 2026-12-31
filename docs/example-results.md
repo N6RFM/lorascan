@@ -34,7 +34,7 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 | 2026-257 | H | 101395 | `4a` | CSTP x.04 (b) | - | confirmed | not in DB | not listed |
 | 2026-257 | J | 101396 | `4b` | CSTP x.05 (b) | - | confirmed, two stations (Texas 25 Dec: J 8 Hz vs 188 Hz, 23x; 26 Dec, 62 degree pass, 9 frames: J 6 Hz vs 280 Hz, 47x) | not in DB | not listed |
 | 2025-313 | AA | 67272 | `46` | Grifon-2 | NOVSU? (Grifon series) [2] | confirmed | not in DB | Grifon-2 |
-| 2025-313 | AF | 67277 | `42` | - | - | confirmed | agrees (436.075; also lists 435.840, 435.050) | Vladivostok-2 |
+| 2025-313 | AF | 67277 | `42` | Vladivostok-2 | - | confirmed | agrees (436.075; also lists 435.840, 435.050) | Vladivostok-2 |
 | 2025-313 | AG | 67278 | `41`, beacon | - | - | confirmed, two stations | beacon agrees (435.416); `41` not listed | not listed |
 | 2025-313 | Q | 67262 | `45` | ANSAT-1 (a) | - | confirmed, two stations (Texas recheck 15 Dec: first on 5 of 7 passes, margins to 3.4x; Bristol's two frames inconclusive) | agrees (435.735; DB name OBJECT Q) | ANSAT-1 |
 | 2025-313 | V | 67267 | `47` | - | - | confirmed (PE2BZ; Texas 24 Dec: V 10 Hz vs 230 Hz, 23x) | not in DB | not listed |
