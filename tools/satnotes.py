@@ -56,12 +56,14 @@ SATS = {
 }
 DEFAULT = "4c,49,4a,4b,47,44,3f"
 
-# beacon channel key -> (designator, NORAD, name or None, channel MHz lo, hi, launch of the power-on time, what the Texas fits say)
+# beacon channel key -> (designator, NORAD, name or None, channel MHz lo, hi, launch of the power-on time, what the Texas fits say[, power-on window (UTC, from, to) when the channel is shared])
 BEACONS = {
     "al": ("2025-313AL", 67282, None, 436.88, 436.93, "2025-313", "beaconfit, Texas 13 and 20 Dec: AL first on every clean pass, margins 5.8x to 245x; clock correct; reboots Sun about 14:15 UTC"),
     "af": ("2025-313AF", 67277, None, 435.04, 435.065, "2025-313", "beaconfit, Texas 6 and 13 Dec: AF first on every clean pass, margins 3x to 50x; clock not set"),
     "ag": ("2025-313AG", 67278, None, 435.40, 435.43, "2025-313", "beaconfit, Texas 6 and 13 Dec: AG first on every pass, margins 8x to 35x; clock not set"),
     "ae": ("2025-313AE", 67276, "VM-3.1", 435.13, 435.16, "2025-313", "beaconfit, Texas 6 and 13 Dec: AE first on every pass, margins 5x to 99x; PE2BZ agrees; clock not set"),
+    "cstp21": ("2024-199AU", 61777, "CSTP-2.1", 437.45, 437.52, "2024-199", "beaconfit, Texas 22 to 28 Dec: 61777 first on 9 passes of 7 beacon groups, margins 4x to 70x (for example 7 Hz at 27x, 3 and 8 Hz at 38x, 4 Hz at 70x); the SatNOGS DB lists 437.485 MHz; its 130-byte frames (first byte 36) are on 436.904 MHz", ("2024-11-05T08:40:00Z", "2024-11-05T08:46:00Z")),
+    "cstp22": ("2024-199AS", 61775, "CSTP-2.2", 437.04, 437.065, "2024-199", "beaconfit, Texas: 61775 first on 27 Dec (8 Hz, 108.8x) and, on the days the receiver was shifted 0.82 MHz (heard at 436.22), on 14 Dec (4.0x) and 16 Dec (3.3x); the SatNOGS DB lists 437.050 MHz; likely, not confirmed", ("2024-11-05T07:58:00Z", "2024-11-05T08:04:00Z")),
     "ad": ("2025-313AD", 67275, "SM-3.1", 436.14, 436.19, "2025-313", "beaconfit, Texas 6 and 13 Dec: AD first on every pass, margins 9x to 140x; clock not set"),
 }
 
@@ -266,14 +268,15 @@ def make(first, args):
             print("    Joplin: " + args._joplin.push(args.notebook, title, md_path, folder))
 
 
-def load_beacons(path, lo, hi, launch):
+def load_beacons(path, lo, hi, launch, window=None):
     """CRC-ok 68-byte CSTP beacons between lo and hi MHz whose power-on time (received minus total uptime) names the launch."""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import beaconfit
     rows = []
+    w = [beaconfit._epoch(x) for x in window] if window else None
     for t, mhz, up, resets, frame, on, line in beaconfit.load(path):
-        if lo <= mhz <= hi and beaconfit.launch_of(on) == launch:
+        if lo <= mhz <= hi and beaconfit.launch_of(on) == launch and (w is None or w[0] <= on <= w[1]):
             d = json.loads(line)
             d["_frame"], d["_up"], d["_resets"] = frame, up, resets
             rows.append(d)
@@ -282,9 +285,10 @@ def load_beacons(path, lo, hi, launch):
 
 
 def make_beacon(key, args):
-    desig, norad, name, lo, hi, launch, evidence = BEACONS[key]
+    desig, norad, name, lo, hi, launch, evidence, *rest = BEACONS[key]
+    window = rest[0] if rest else None
     title = name or str(norad)
-    rows = load_beacons(args.log, lo, hi, launch)
+    rows = load_beacons(args.log, lo, hi, launch, window)
     if not rows:
         print("beacon %s: no CRC-ok beacons" % key)
         return
