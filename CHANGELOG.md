@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- AstroLine-3 (64886): the first transmitter, 435.865 MHz (SF8, CR 4/5, 125 kHz, packet of 14 Nov 2025, from the Joplin note), is recorded next to the second, 437.36 MHz (SF9, 250 kHz): channel hint in classify.py and the survey table.
 - Docs: the power-on table of the Texas log for 2025-313 (AL, AG, AF, AE, AD named; two small beacon groups at 435.32 and 435.89 MHz not yet identified; nothing powers on at 11:00 in Texas).
 - New tools/poweron.py: the power-on moment (time received minus total uptime) of every CSTP beacon spacecraft in the log, one line per channel and power-on group, no Doppler fit so it runs in seconds. Spacecraft of one launch power on within minutes of each other; a different hour means a different spacecraft. Test: test/test_poweron.py.
 - satnotes (the Joplin notes tool) now uses the names of the identification table: 2025-313AF is Vladivostok-2, and 2024-199K (`3b`, CSTP-2.11) and 2024-199N (`38`, Polytech Universe-4) are added. SM-3.1, Vladivostok-2 and CSTP-2.1 have two transmitters and get two notes each, titled "<name> (<MHz> frames)" and "<name> (<MHz> beacon)", so a rerun does not make a second merged note. New test/test_satnotes_names.py checks the tool's names, designators and NORAD numbers against docs/example-results.md.
