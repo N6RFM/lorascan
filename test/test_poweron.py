@@ -1,5 +1,5 @@
-# lorascan: wideband LoRa satellite scanner. Copyright (c) N6RFM and contributors. MIT licence.
-# Author: N6RFM (https://github.com/N6RFM), with Claude (Anthropic). See AUTHORS.md.
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """tools/poweron.py: a real CSTP beacon gives its power-on moment, and beacons of two power-on times form two groups."""
 import json
 import os
