@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""Find Joplin notes that are the same satellite under different names, and merge them.
+
+A note's title is matched to a satellite by its NORAD number, its launch designator (2025-313AF), its given name (Vladivostok-2,
+Polytech Universe-4) or a TinyGS survey name (Surve-251228C-K4KDR, SURV-251c).  Notes that land on the same satellite are one group.
+
+    python3 tools/joplin_dupes.py --joplin-token "$JTOKEN"                    # list the groups (changes nothing)
+    python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge all        # merge every group
+    python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge 2,5        # merge groups 2 and 5 only
+
+A merge keeps the note with the most text, appends each other note's text to it under "Merged from: <old title>", and moves the other
+note to Joplin's trash (Tools > trash, so it can be restored).  The original text of every merged note is also written to
+joplin-merge-backup-<time>.json next to where you run this.  Safe to repeat.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import satnotes  # noqa: E402
+
+# NORAD -> names a note may carry (designator and NORAD number are found by their own pattern).  Survey names are placeholders for
+# frames nobody had a name for; their satellite is from docs/example-results.md ("?" leads included).
+EXTRA = {
+    61747: ["Polytech Universe-4", "Surve-260827-K4KDR", "SURV-251c"],
+    61745: ["Polytech Universe-5", "SURV-251b", "Surve-260213"],
+    67277: ["Vladivostok-2", "SURVE-251228-K4KDR", "Surve-251228C-K4KDR"],
+    67275: ["SM-3.1", "Surve-251228B-K4KDR"],
+    67267: ["Surve-251230-K4KDR"],
+    64886: ["AstroLine-3", "Surve-250803-K4KDR"],
+    67680: ["COSMOS 2606", "COSMOS-2606", "Surve-260422-PE2BZ"],
+    101393: ["Surv_CSTP_261114_A"],
+    101396: ["Surv_CSTP_261114_C"],
+    101392: ["Surv_CSTP_261114_D"],
+    57183: ["Rassvet-1 No.2"],
+    57191: ["Polytech Universe-3"],
+    57202: ["CSTP-1.1", "CSTP 1.1"],
+    57186: ["CSTP-1.2", "CSTP 1.2"],
+    61777: ["CSTP-2.1", "Surve-260707-K4KDR"],
+    61775: ["CSTP-2.2"],
+}
+DESIG = re.compile(r"(?<![A-Za-z0-9])(20\d\d-\d{3}[A-Z]{1,2})(?![A-Za-z0-9])")
+
+
+def identities():
+    """([(NORAD, designator or '', [names])]) from satnotes' tables and EXTRA."""
+    ids = {}
+    for d, n, name, _ in satnotes.SATS.values():
+        ids.setdefault(n, [d, set()])
+        if name:
+            ids[n][1].add(name)
+    for key, row in satnotes.BEACONS.items():
+        d, n, name = row[0], row[1], row[2]
+        ids.setdefault(n, [d, set()])
+        if name:
+            ids[n][1].add(name)
+    for n, names in EXTRA.items():
+        ids.setdefault(n, ["", set()])
+        ids[n][1].update(names)
+    return ids
+
+
+def name_re(name):
+    """A name matches whatever separators (space, _ , -) the note used, and only as a whole word."""
+    parts = [re.escape(p) for p in re.split(r"[\s_\-]+", name.strip()) if p]
+    return re.compile(r"(?<![a-z0-9])" + r"[\s_\-]*".join(parts) + r"(?![a-z0-9])", re.I)
+
+
+def satellites_in(title, ids, regs):
+    """The set of NORAD numbers a note title points at."""
+    found = set()
+    for m in DESIG.finditer(title):
+        for n, (d, _) in ids.items():
+            if d and d.lower() == m.group(1).lower():
+                found.add(n)
+    for m in re.finditer(r"(?<![0-9])(\d{5,6})(?![0-9])", title):
+        if int(m.group(1)) in ids:
+            found.add(int(m.group(1)))
+    for n, rs in regs.items():
+        if any(r.search(title) for r in rs):
+            found.add(n)
+    return found
+
+
+def groups(notes):
+    """[[note, ...]] where notes share a satellite (or an identical title).  A note naming two satellites joins both groups."""
+    ids = identities()
+    regs = {n: [name_re(x) for x in v[1]] for n, v in ids.items()}
+    by = {}
+    for note in notes:
+        keys = {("n", n) for n in satellites_in(note["title"], ids, regs)}
+        if not keys:
+            keys = {("t", re.sub(r"[^a-z0-9]", "", note["title"].lower()))}
+        for k in keys:
+            by.setdefault(k, []).append(note)
+    seen, out = set(), []
+    for k, lst in by.items():
+        if len(lst) < 2:
+            continue
+        sig = tuple(sorted(n["id"] for n in lst))
+        if sig in seen:
+            continue
+        seen.add(sig)
+        out.append((k, sorted(lst, key=lambda n: -len(n.get("body") or ""))))
+    out.sort(key=lambda g: (g[0][0] != "n", g[0][1]))
+    return out
+
+
+def fetch(j, notebook):
+    nb = j.folder(notebook)
+    if not nb:
+        raise SystemExit("no notebook called %r in Joplin" % notebook)
+    notes, page = [], 1
+    while True:
+        r = j.call("GET", "/folders/%s/notes" % nb["id"], page=page, fields="id,title,body,updated_time")
+        notes += r["items"]
+        if not r.get("has_more"):
+            return notes
+        page += 1
+
+
+def label(key, ids):
+    if key[0] == "n":
+        d, names = ids[key[1]]
+        given = [x for x in sorted(names) if not re.match(r"(?i)surv", x)]
+        return "%s %s (%d)" % (d, "/".join((given or sorted(names))[:2]), key[1])
+    return "same title"
+
+
+def show(gs, ids):
+    for i, (key, lst) in enumerate(gs, 1):
+        print("group %d: %s" % (i, label(key, ids)))
+        for k, n in enumerate(lst):
+            body = n.get("body") or ""
+            print("  %s %s  %5d chars, %d pictures/files, edited %s  %s" % (
+                "keep ->" if k == 0 else "        ", n["id"][:6], len(body), len(re.findall(r"\(:/[0-9a-f]{32}\)", body)),
+                time.strftime("%Y-%m-%d", time.gmtime((n.get("updated_time") or 0) / 1000)), n["title"]))
+
+
+def merge(j, gs, picked, ids):
+    backup = {}
+    for i, (key, lst) in enumerate(gs, 1):
+        if i not in picked:
+            continue
+        keep, rest = lst[0], lst[1:]
+        body = keep.get("body") or ""
+        add = ""
+        for n in rest:
+            text = (n.get("body") or "").strip()
+            backup[n["id"]] = {"title": n["title"], "body": n.get("body")}
+            if text and text in body:
+                continue
+            add += "\n\n---\n\n## Merged from: %s\n\n%s\n" % (n["title"], text) if text else "\n\n---\n\n## Merged from: %s (no text)\n" % n["title"]
+        backup[keep["id"]] = {"title": keep["title"], "body": keep.get("body")}
+        if add:
+            j.call("PUT", "/notes/%s" % keep["id"], json.dumps({"body": body.rstrip() + add}).encode(), {"Content-Type": "application/json"})
+        for n in rest:
+            j.call("DELETE", "/notes/%s" % n["id"])
+        print("merged group %d into %s: %s  (%d note(s) moved to the trash)" % (i, keep["id"][:6], keep["title"], len(rest)))
+    if backup:
+        name = "joplin-merge-backup-%s.json" % time.strftime("%Y%m%d-%H%M%S") + "-%d" % (time.time_ns() // 1000 % 1000000)
+        with open(name, "w") as f:
+            json.dump(backup, f, indent=1)
+        print("original text of every merged note: %s" % os.path.abspath(name))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--joplin-token", required=True)
+    ap.add_argument("--notebook", default="Satellite Decodes")
+    ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
+    a = ap.parse_args(argv)
+    j = satnotes.Joplin(a.joplin_token)
+    notes = fetch(j, a.notebook)
+    gs = groups(notes)
+    ids = identities()
+    print("%d notes in %s; %d group(s) of notes about the same satellite" % (len(notes), a.notebook, len(gs)))
+    show(gs, ids)
+    if not gs:
+        return 0
+    if not a.merge:
+        print("(nothing changed; the note marked keep stays, the others are appended to it. Add --merge all, or --merge 1,3)")
+        return 0
+    picked = set(range(1, len(gs) + 1)) if a.merge == "all" else {int(x) for x in a.merge.split(",") if x.strip().isdigit()}
+    merge(j, gs, picked, ids)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
