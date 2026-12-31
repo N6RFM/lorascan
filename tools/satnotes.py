@@ -76,7 +76,7 @@ BEACONS = {
     "ag": ("2025-313AG", 67278, None, 435.40, 435.43, "2025-313", "beaconfit, Texas 6 and 13 Dec: AG first on every pass, margins 8x to 35x; clock not set"),
     "ae": ("2025-313AE", 67276, "VM-3.1", 435.13, 435.16, "2025-313", "beaconfit, Texas 6 and 13 Dec: AE first on every pass, margins 5x to 99x; PE2BZ agrees; clock not set"),
     "cstp21": ("2024-199AU", 61777, "CSTP-2.1", 437.45, 437.52, "2024-199", "beaconfit, Texas 22 to 28 Dec: 61777 first on 9 passes of 7 beacon groups, margins 4x to 70x (for example 7 Hz at 27x, 3 and 8 Hz at 38x, 4 Hz at 70x); the SatNOGS DB lists 437.485 MHz; its 130-byte frames (first byte 36) are on 436.904 MHz", ("2024-11-05T08:40:00Z", "2024-11-05T08:46:00Z")),
-    "cstp22": ("2024-199AS", 61775, "CSTP-2.2", 437.04, 437.065, "2024-199", "beaconfit, Texas: 61775 first on 27 Dec (8 Hz, 108.8x) and, on the days the receiver was shifted 0.82 MHz (heard at 436.22), on 14 Dec (4.0x) and 16 Dec (3.3x); the SatNOGS DB lists 437.050 MHz; likely, not confirmed", ("2024-11-05T07:58:00Z", "2024-11-05T08:04:00Z")),
+    "cstp22": ("2024-199AS", 61775, "CSTP-2.2", 437.04, 437.065, "2024-199", "beaconfit, Texas: 61775 first on 27 Dec (8 Hz, 108.8x) and, on the days the receiver was shifted 0.82 MHz (heard at 436.22), on 14 Dec (4.0x) and 16 Dec (3.3x); the SatNOGS DB lists 437.050 MHz; confirmed (three agreeing passes, two with the receiver shifted)", ("2024-11-05T07:58:00Z", "2024-11-05T08:04:00Z")),
     "ad": ("2025-313AD", 67275, "SM-3.1", 436.14, 436.19, "2025-313", "beaconfit, Texas 6 and 13 Dec: AD first on every pass, margins 9x to 140x; clock not set"),
 }
 
