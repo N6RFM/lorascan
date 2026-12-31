@@ -2,6 +2,7 @@
 
 ## Unreleased
 - tools/poolfit.py `--clock FROM TO`: keeps only CSTP-header frames whose own clock field lies between two dates. Polytech Universe-3 (TinyGS packet 11 Nov 2024, 436.55 MHz, SF8, 62.5 kHz) shows a clock of 26 May 2023, so 68-byte beacons with a 2023 clock pick out the 2023-091 family. Texas log, 4 to 29 Dec: 2023-clock beacons at 436.54 to 436.56 MHz (about 46 frames on 10 days, the SatNOGS-listed channel of 57191), 436.07 to 436.09 (the SatNOGS-listed channel of CSTP-1.1) and 436.26 to 436.32 MHz.
+- 437.88 MHz holds two spacecraft: a 2024-199 beacon (power-on 5 Nov 2024 about 06:18) and a 2026-257 beacon (power-on 14 Nov 2026 02:16:30, within 5 s of the 436.3188 MHz beacon). SatNOGS DB lists Polytech Universe-5 (61745) as re-entered on 7 Dec 2026.
 - CSTP-2.11 beacon not heard: its TinyGS packet (29 Dec 2026, 437.9844 MHz, total uptime 67,798,511 s) gives a power-on of 05:33:59 UTC on 5 Nov 2024; no beacon in the Texas log has it, and the 437.9915 MHz beacon (05:28:17) is another 2024-199 spacecraft.
 - Polytech Universe-5 not heard: no beacon in the Texas log has its power-on (04:43 UTC, 5 Nov 2024); the 437.8804 MHz beacon (power-on 06:17:53) is another 2024-199 spacecraft on the same channel.
 - Polytech Universe-3 (57191) confirmed at 436.55 MHz: 14 beacons in the 31 Dec 10:14 CST overhead pass give power-on 09:00:00 to 09:00:05 UTC, the same as TinyGS's Polytech_Universe-3 telemetry (uptime 24928 s at 9:55 CST, power-on 09:00:02). The 68-byte PU-3 layout has the total uptime at bytes 20 to 23.
