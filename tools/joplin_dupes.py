@@ -30,12 +30,16 @@ import satnotes  # noqa: E402
 # frames nobody had a name for; their satellite is from docs/example-results.md ("?" leads included).
 EXTRA = {
     61747: ["Polytech Universe-4", "Surve-260827-K4KDR", "SURV-251c"],
-    61745: ["Polytech Universe-5", "SURV-251b", "Surve-260213"],
+    61745: ["Polytech Universe-5"],
+    101391: ["Germes 4", "Surve-260213", "SURV-251b"],   # TinyGS packets on 436.35 start 4d = 2026-257D (read 2026-12-31)
     67277: ["Vladivostok-2", "SURVE-251228-K4KDR", "Surve-251228C-K4KDR"],
-    67275: ["SM-3.1", "Surve-251228B-K4KDR"],
+    67275: ["SM-3.1", "Surve-251228B-K4KDR", "Surve-260325-PE2BZ"],   # 260325 packets start 40 = AD (TinyGS lists 67277)
     67267: ["Surve-251230-K4KDR"],
     64886: ["AstroLine-3", "Surve-250803-K4KDR"],
     67680: ["COSMOS 2606", "COSMOS-2606", "Surve-260422-PE2BZ"],
+    67679: ["COSMOS 2605", "Surve-260423-K4KDR"],
+    67681: ["COSMOS 2607", "Surve-260427-K4KDR"],
+    67682: ["COSMOS 2608", "Surve-260425-K4KDR"],
     101393: ["Surv_CSTP_261114_A"],
     101396: ["Surv_CSTP_261114_C"],
     101392: ["Surv_CSTP_261114_D"],
@@ -46,6 +50,8 @@ EXTRA = {
     61777: ["CSTP-2.1", "Surve-260707-K4KDR"],
     61775: ["CSTP-2.2"],
 }
+# designators for EXTRA-only satellites (only those known for sure)
+EXTRA_DESIG = {61747: "2024-199N", 57202: "2023-091AN", 67679: "2026-023F", 67680: "2026-023G", 67681: "2026-023H", 67682: "2026-023J"}
 DESIG = re.compile(r"(?<![A-Za-z0-9])(20\d\d-\d{3}[A-Z]{1,2})(?![A-Za-z0-9])")
 
 
@@ -64,7 +70,7 @@ def identities():
     for key, row in satnotes.BEACONS.items():
         add(row[1], row[0], [row[2]])
     for n, names in EXTRA.items():
-        add(n, "", names)
+        add(n, EXTRA_DESIG.get(n, ""), names)
     return ids
 
 
@@ -230,12 +236,24 @@ def main(argv=None):
     ap.add_argument("--retitle", action="store_true", help="give notes titled '<designator> <name> (<NORAD>)' the given name alone (shows; add --apply)")
     ap.add_argument("--ids", action="store_true", help="put 'NORAD n, designator' on the first line of each satellite note that has neither (shows; add --apply)")
     ap.add_argument("--apply", action="store_true", help="with --retitle or --ids: do it")
+    ap.add_argument("--show", metavar="TEXT", help="print the notes whose title contains TEXT: size, the '## Merged from' headings and the first lines (changes nothing)")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
     notes = fetch(j, a.notebook)
     gs = groups(notes)
     ids = identities()
+    if a.show:
+        for note in notes:
+            if a.show.lower() in note["title"].lower():
+                body = note.get("body") or ""
+                print("== %s  %s  %d chars, edited %s" % (note["id"][:6], note["title"], len(body), time.strftime("%Y-%m-%d %H:%M", time.gmtime((note.get("updated_time") or 0) / 1000))))
+                for line in body.splitlines()[:6]:
+                    print("   | " + line[:110])
+                for line in body.splitlines():
+                    if line.startswith("## "):
+                        print("   # " + line[:110])
+        return 0
     if a.ids:
         regs = {n: [name_re(x) for x in v[1]] for n, v in ids.items()}
         todo = []

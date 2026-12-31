@@ -22,7 +22,7 @@ import satnotes  # noqa: E402
 # old title -> new title.  Channels come from the Joplin survey notes; matches from docs/example-results.md.
 RENAMES = [
     ("SURV-251c", "Polytech Universe-4 (61747) = SURV-251c = Surve-260827-K4KDR, 435.25"),
-    ("SURV-251b", "Polytech Universe-5? (61745) = SURV-251b = Surve-260213, 436.35"),
+    ("SURV-251b", "2026-257D Germes 4 (101391) = SURV-251b = Surve-260213, 436.35"),
     ("SURVE-251228-K4KDR", "2025-313AF Vladivostok-2 (67277) = SURVE-251228-K4KDR = Surve-251228C-K4KDR, 436.08"),
     ("Surve-251228B-K4KDR", "2025-313AD SM-3.1 (67275) beacon = Surve-251228B-K4KDR, 436.175"),
     ("Surve-251230-K4KDR", "2025-313V (67267) = Surve-251230-K4KDR, 436.995"),
