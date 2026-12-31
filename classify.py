@@ -48,7 +48,7 @@ KNOWN_CHANNELS = [
     (436.995, 62.5, "seen: 2025-313V (67267)", "Doppler fit"),
     (437.055, 62.5, "seen: 2024-199AS (61775)", "Doppler fit"),
     (437.580, 62.5, "seen: 2026-257G (101394)", "Doppler fit"),
-    (437.890, 62.5, "seen: 2026-257D (101391) / Polytech Universe-5 (61745), two satellites on one channel", "Doppler fit"),
+    (437.890, 62.5, "seen: 2026-257D (101391); also a 2024-199 beacon (power-on 06:17:53 UTC, 5 Nov 2024) that is not Polytech Universe-5 (power-on 04:43)", "Doppler fit"),
     # TinyGS surveillance entries (no NORAD id yet; names stay until a formal id exists), listed 2026-12-05.  They are
     # placeholders for frames without orbital elements, so they are matched by channel only.  Bandwidth None = not
     # known (any); the Surv_CSTP ones carry CSTP frames, which this scanner hears as SF8/62.5k.
