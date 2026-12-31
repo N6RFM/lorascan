@@ -53,4 +53,17 @@ tab = buf.getvalue().split("frame by frame")[1].strip().splitlines()
 rows = [l for l in tab if l[:2] == '20']
 assert len(rows) == len(frames), tab                                               # one row per frame
 assert abs(float(rows[0].split()[4])) < 60 and "25544 el  res" in tab[1], tab[:3]   # ISS residual is small
+# --clock: only CSTP-header frames whose own clock lies in the window (2023 clock kept, 2026 clock left out)
+old = (1684000000).to_bytes(4, "little").hex(); new = (1790000000).to_bytes(4, "little").hex()
+det2 = os.path.join(d, "det2.jsonl")
+with open(det2, "w") as fh:
+    for i, (t, hz) in enumerate(frames):
+        pl = "00027ec03e00" + (old if i % 2 == 0 else new) + "00" * 54
+        fh.write(json.dumps(dict(t=t.strftime("%Y-%m-%dT%H:%M:%S.000Z"), f_hz=hz, crc_ok=True, payload_hex=pl)) + "\n")
+buf = io.StringIO()
+with redirect_stdout(buf):
+    poolfit.main(["--clock", "2023-03-15", "2023-07-13", "--mhz", "435.0", "435.2", "--detections", det2, "--elements", tle, "--lat", "40", "--lon", "-90", "--alt", "200",
+                  "--min-frames", "2", "--norad", "25544"])
+n_old = (len(frames) + 1) // 2
+assert "%d CRC-ok frames in %d passes" % (n_old, n_old) in buf.getvalue(), buf.getvalue()
 print("poolfit ok (%d frames in %d passes, rms %.0f Hz)" % (len(frames), len(frames), rms))

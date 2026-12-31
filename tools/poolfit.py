@@ -21,7 +21,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import timezone
+from datetime import datetime, timezone
 
 import numpy as np
 from skyfield.api import load, wgs84
@@ -82,6 +82,7 @@ def main(argv=None):
     ap.add_argument("--byte", help="first byte of the frames, two hex digits (for example 35)")
     ap.add_argument("--mhz", type=float, nargs=2, metavar=("LO", "HI"), help="a channel instead of (or with) a first byte")
     ap.add_argument("--len", dest="length", type=int, help="only frames of this length in bytes")
+    ap.add_argument("--clock", nargs=2, metavar=("FROM", "TO"), help="only CSTP-header frames whose own clock lies between two dates (YYYY-MM-DD), e.g. 2023-03-15 2023-07-13")
     ap.add_argument("--detections", default="detections.jsonl")
     ap.add_argument("--elements", default="active.json")
     ap.add_argument("--elements-dir", help="elements-archive: each pass is fitted with the set nearest in time")
@@ -98,8 +99,11 @@ def main(argv=None):
                     help="leave out candidates below DEG degrees at more than 10%% of the frames (default 0: it must have been above the horizon)")
     a = ap.parse_args(argv)
     if not a.byte and not a.mhz:
-        ap.error("give --byte (a first byte) or --mhz LO HI (a channel)")
-    frames = passfit.load_frames(a.detections, a.byte, tuple(a.mhz) if a.mhz else None, a.length)
+        ap.error("give --byte (a first byte) or --mhz LO HI (a channel); --clock narrows either")
+    clock = None
+    if a.clock:
+        clock = tuple(int(datetime.strptime(d, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) for d in a.clock)
+    frames = passfit.load_frames(a.detections, a.byte, tuple(a.mhz) if a.mhz else None, a.length, clock)
     frames = [f for f in frames if f[2]]
     passes = passfit.split_passes(frames, a.gap)
     n_frames = sum(len(p) for p in passes)
