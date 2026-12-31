@@ -196,17 +196,21 @@ Surve-251228-K4KDR = Surve-251228C-K4KDR          436.08   2025-313AF Vladivosto
 Surve-251228B-K4KDR                               436.175  2025-313AD SM-3.1 beacon (67275)        strong (beaconfit 436.17)
 Surve-251230-K4KDR                                436.995  2025-313V (67267, byte 47)              strong
 Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely
-SURV-251b = Surve-260213                          436.35   Polytech Universe-5? (61745, DB 436.350) lead; 2026-257D also sits on this channel
-Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     strong (PE2BZ fit)
+SURV-251b = Surve-260213                          436.35   2026-257D Germes 4 (101391)             confirmed (packets start 4d, TinyGS 30 Dec)
+Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     confirmed (PE2BZ fit; packets start 11)
 Surv_CSTP_261114_A / C / D                        436.905 / 435.05 / 435.14   2026-257F / J / E        likely (dated on the launch day)
 Surveillance-400                                  400.239  Tianqi constellation range              likely
-Surve-260325-PE2BZ                                435.84   AD or AF                                open
+Surve-260325-PE2BZ                                435.84   2025-313AD SM-3.1 first TX (67275)      confirmed (packets start 40; TinyGS tracks it as 67277)
 SURV-251 (SF8 CR5, 62.5 kHz)                      437.4    none                                    open
 Surv_CSTP_261114_B                                437.20   perhaps one of 2026-257 K to N (101397-101400)   open
-Surve-260425-K4KDR, Surve-260427-K4KDR            430.63, 431.05   outside our scans               open
+Surve-260425-K4KDR                                430.63   COSMOS 2608 (67682, 2026-023J)          confirmed (packets start 0f; PE0SAT 430.632)
+Surve-260423-K4KDR                                430.75   COSMOS 2605 (67679, 2026-023F)          confirmed (packets start 10; PE0SAT 430.772; TinyGS tracks it as 67680)
+Surve-260427-K4KDR                                431.05   COSMOS 2607 (67681, 2026-023H)          confirmed (packets start 12; PE0SAT 431.052)
 ```
 
-Duplicates: SURV-251c and Surve-260827 are one channel and one satellite; so are SURVE-251228 and Surve-251228C, and SURV-251b and Surve-260213. `tools/joplin_alias.py` renames the Joplin survey notes to one common name.
+Where "confirmed" is given, the first byte of the packets on the entry's TinyGS page (app.tinygs.com/satellite/<name>, public, shows the raw hex; read 30-31 Dec) was matched to our table. The NORAD number and TLE on a TinyGS entry page is only the orbit TinyGS uses for Doppler tracking (all of 2025-313 share one plane), not an identification: it is 67277 on the 435.84 entry whose packets are AD's, 67282 on the 436.35 entry whose packets are 257D's, and 67680 on the 430.75 entry that is 67679. Retired entries show no packets.
+
+Duplicates: SURV-251c and Surve-260827 are one channel and one satellite; so are SURVE-251228 and Surve-251228C. `tools/joplin_alias.py` renames the Joplin survey notes to one common name.
 
 **Which beacon belongs to which satellite (Texas, 21 Dec).** `tools/beaconfit.py` fits each beacon spacecraft (one boot-time group) against the orbits of its own launch, pass by pass, using only that spacecraft's frames. The result is a name for each beacon channel. Unlike the first-byte frames, beacons separate the members of a pair, because each beacon is fitted alone and fits its own satellite at 2 to 5 Hz.
 
