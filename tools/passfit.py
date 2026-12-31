@@ -31,11 +31,13 @@ sys.path.insert(0, HERE)
 import epochs  # noqa: E402
 
 
-def load_frames(path, byte=None, mhz=None, length=None):
+def load_frames(path, byte=None, mhz=None, length=None, clock=None):
     """[(time, MHz, crc_ok)] of the frames to fit, sorted by time.
 
     With `byte` (two hex digits): the 130-byte frames that start with it.  With `mhz` = (low, high): the frames on that channel of any
-    length (with `byte` too, only those that also start with it).  `length` (bytes) keeps only frames of that length."""
+    length (with `byte` too, only those that also start with it).  `length` (bytes) keeps only frames of that length.
+    `clock` = (low, high) unix seconds keeps only CSTP-header frames whose clock field (4 bytes, little endian, at byte 6) lies in that
+    window; an old or frozen clock (Polytech Universe-3 shows May 2023) then picks out one family of satellites."""
     out = []
     with open(path) as f:
         for line in f:
@@ -44,6 +46,8 @@ def load_frames(path, byte=None, mhz=None, length=None):
             except ValueError:
                 continue
             p = r.get("payload_hex") or ""
+            if r.get("f_hz") is None:
+                continue
             f = r["f_hz"] / 1e6
             if mhz is None:
                 ok = len(p) == 260 and p[:2].lower() == byte.lower()
@@ -51,6 +55,8 @@ def load_frames(path, byte=None, mhz=None, length=None):
                 ok = mhz[0] <= f <= mhz[1] and (byte is None or p[:2].lower() == byte.lower()) and bool(p)
             if ok and length is not None and len(p) != 2 * length:
                 ok = False
+            if ok and clock is not None:
+                ok = len(p) >= 20 and p[:10].lower() == "00027ec03e" and clock[0] <= int.from_bytes(bytes.fromhex(p[12:20]), "little") <= clock[1]
             if ok:
                 out.append((datetime.strptime(r["t"], "%Y-%m-%dT%H:%M:%S.%fZ"), r["f_hz"] / 1e6, bool(r.get("crc_ok"))))
     out.sort(key=lambda x: x[0])
