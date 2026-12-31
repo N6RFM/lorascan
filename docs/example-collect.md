@@ -29,7 +29,7 @@ Two frame families turned up, and each says something different:
 | 2026-257 | `49` G, `4a` H, `4b` J, `4c` E, `4d` D |
 | 2025-313 | `40` AD, `41` AG, `43` AE, `42` AF, `45` Q, `46` AA, `47` V, `44` AL |
 | 2025-155 | `3c` to `3f`, CSTP-4.1 to 4.4 |
-| 2024-199 | `36` CSTP-2.1, `38` Polytech Universe-4 (2024-199N), `3b` K (CSTP-2.11); `35` unnamed |
+| 2024-199 | `36` CSTP-2.1, `38` Polytech Universe-4 (2024-199N), `3b` K (CSTP-2.11); `35` CSTP-1.1 (2023-091AN, 57202) |
 
 (The idea came from TA8WTF, a station operator in Turkey, comparing his own frames.) If it holds, an unnamed first byte inside a run belongs to that launch, which narrows the Doppler search; it is a pattern in the named bytes so far, not a rule, and a fit still decides. The edge of a run is where it goes wrong: `3b` sits right next to the 2025-155 bytes `3c` to `3f`, and was first guessed to belong to them, but the fit put it in 2024-199.
 
