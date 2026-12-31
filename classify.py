@@ -50,10 +50,10 @@ KNOWN_CHANNELS = [
     # TinyGS surveillance entries (no NORAD id yet; names stay until a formal id exists), listed 2026-12-05.  They are
     # placeholders for frames without orbital elements, so they are matched by channel only.  Bandwidth None = not
     # known (any); the Surv_CSTP ones carry CSTP frames, which this scanner hears as SF8/62.5k.
-    (436.905, 62.5, "TinyGS Surv_CSTP_261114_A", "TinyGS surveillance"),
+    (436.905, 62.5, "2026-257F (101393; TinyGS Surv_CSTP_261114_A, boots Sat 02:19, F's slot)", "TinyGS uptime"),
     (437.200, 62.5, "TinyGS Surv_CSTP_261114_B", "TinyGS surveillance"),
-    (435.050, 62.5, "TinyGS Surv_CSTP_261114_C", "TinyGS surveillance"),
-    (435.140, 62.5, "TinyGS Surv_CSTP_261114_D", "TinyGS surveillance"),
+    (435.050, 62.5, "2025-313AF Vladivostok-2 beacon (67277; TinyGS Surv_CSTP_261114_C, power-on 2025-313, boot Sun 27 Dec 16:31)", "TinyGS uptime + beaconfit"),
+    (435.140, 62.5, "2025-313AE VM-3.1 beacon (67276; TinyGS Surv_CSTP_261114_D, same channel as the AE group)", "TinyGS uptime + beaconfit"),
     (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
     (435.250, None, "TinyGS Surve-260827-K4KDR = SURV-251c = Polytech Universe-4 (61747)", "TinyGS surveillance"),
     (437.360, None, "TinyGS AstroLine-3 (2 TX) = Surve-250803-K4KDR (SF9, 250k)", "TinyGS surveillance"),
