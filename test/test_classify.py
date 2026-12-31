@@ -108,6 +108,11 @@ assert how == ["pass", "pass", "frame", "header"], how
 assert p2["verdict"] is None and p2["res"][0][0] == "none"
 assert p3["verdict"].startswith("several IDs") and p3["res"][2][1] is None
 assert classify.proves_header(bytes.fromhex("000000800042") + b"x")[0] == "damaged"
+EL252 = "000000000032" + "79" * 3 + "44" * 243          # exactly 252 bytes
+# a valid-CRC 252-byte SF8/125k frame with an intact PROVES header counts at any logged frequency (scanner shifted 13-18 Dec 2026)
+_sh = classify.proves_passes([_row("2026-12-15T17:35:00.000Z", 435.8319e6, "decoded", EL252, True)])
+assert len(_sh) == 1 and _sh[0]["verdict"] == "Electra", _sh
+assert classify.proves_passes([_row("2026-12-15T17:35:00.000Z", 435.8319e6, "crc_bad", EL252, False)]) == []   # CRC bad off-channel: ignored
 assert classify.proves_header(bytes.fromhex("ffee0102030405")) is None
 rep = classify.build_report(rows)
 assert "PROVES PASSES" in rep and "Electra" in rep and "[pass]" in rep
