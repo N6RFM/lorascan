@@ -207,7 +207,13 @@ beacon channel     reboots (UTC)     clock           satellite  wins    rms Hz (
 435.41 MHz         Sun ~21:07        not set         AG 67278   6 to 13 Dec        8-415     8x-35x
 435.14 MHz         Sun ~19:52        not set         AE 67276   6 to 13 Dec        5-340     5x-99x
 436.17 MHz         Sun ~19:16        not set         AD 67275   13 to 20 Dec       2-246     9x-140x
+
+2024-199 (launch 5 Nov 2024; Texas, 30 Dec, archive elements per pass)
+437.48-437.49 MHz  Sun ~21:40 (08:41-08:44 power-on)  3 h behind UTC  CSTP-2.1 61777  22 to 28 Dec  3-17  4x-70x (nine passes, seven groups)
+437.05 MHz         Sun ~14:31 (07:59-08:02 power-on)  3 h behind UTC  CSTP-2.2 61775  27 Dec; 14, 16 Dec at 436.22  4-8  109x; 4.0x; 3.3x (likely)
 ```
+
+CSTP-2.1 therefore has two channels: its 130-byte frames (first byte `36`) on 436.904 MHz and its beacons on 437.485 MHz, which is where the SatNOGS DB lists it. CSTP-2.2's beacon is on 437.05 MHz (DB: 437.050); on 14 and 16 Dec the receiver was 0.82 MHz away, so it was heard at 436.22. The 2024-199 beacon groups near 436.65 MHz went to Polytech Universe-4 (61747, margins 1.7x to 4.5x, a lead only).
 
 The earliest groups (29 Nov, 6 Dec on 436.90 MHz) fit poorly and are not used. An uptime of about 325 days on 18 Nov (clock right, 436.905 MHz) dates that beacon to the 2025-313 launch, and it is AL's.
 
