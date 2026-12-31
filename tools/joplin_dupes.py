@@ -192,6 +192,17 @@ def show(gs, ids):
                 time.strftime("%Y-%m-%d", time.gmtime((n.get("updated_time") or 0) / 1000)), n["title"]))
 
 
+def split_section(notes, text, norad, ids):
+    """(note, section text, heading line) for the first note holding a '## Merged from: ...text...' section, and the body without it."""
+    pat = re.compile(r"\n*---\n+(## Merged from: ([^\n]*)\n.*?)(?=\n+---\n+## Merged from: |\Z)", re.S)
+    for note in notes:
+        body = note.get("body") or ""
+        for m in pat.finditer(body):
+            if text.lower() in m.group(2).lower():
+                return note, m.group(1).strip(), m.group(2), (body[:m.start()] + body[m.end():]).rstrip() + "\n"
+    return None
+
+
 def merge(j, gs, picked, ids, rename=True):
     backup = {}
     for i, (key, lst) in enumerate(gs, 1):
@@ -237,12 +248,40 @@ def main(argv=None):
     ap.add_argument("--ids", action="store_true", help="put 'NORAD n, designator' on the first line of each satellite note that has neither (shows; add --apply)")
     ap.add_argument("--apply", action="store_true", help="with --retitle or --ids: do it")
     ap.add_argument("--show", metavar="TEXT", help="print the notes whose title contains TEXT: size, the '## Merged from' headings and the first lines (changes nothing)")
+    ap.add_argument("--split", metavar="TEXT", help="move the '## Merged from: ...TEXT...' section out of the note it was merged into, into the note for satellite --to (made if missing); add --apply")
+    ap.add_argument("--to", type=int, metavar="NORAD", help="with --split: the satellite the section belongs to")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
     notes = fetch(j, a.notebook)
     gs = groups(notes)
     ids = identities()
+    if a.split:
+        if a.to not in ids:
+            raise SystemExit("--to needs a NORAD number I know, e.g. --to 101391")
+        r = split_section(notes, a.split, a.to, ids)
+        if not r:
+            raise SystemExit("no '## Merged from' section matching %r" % a.split)
+        src, sect, head, rest = r
+        regs = {n: [name_re(x) for x in v[1]] for n, v in ids.items()}
+        dest = next((n for n in notes if n["id"] != src["id"] and satellites_in(n["title"], ids, regs) == {a.to}), None)
+        title = given_title(a.to, ids)
+        print("take %d chars out of %r and put them in %s" % (len(sect), src["title"], ("the note %r" % dest["title"]) if dest else "a new note %r" % title))
+        if not a.apply:
+            print("(nothing changed; add --apply)")
+            return 0
+        name = "joplin-split-backup-%s.json" % time.strftime("%Y%m%d-%H%M%S")
+        with open(name, "w") as f:
+            json.dump({src["id"]: {"title": src["title"], "body": src.get("body")}, **({dest["id"]: {"title": dest["title"], "body": dest.get("body")}} if dest else {})}, f, indent=1)
+        hdr = {"Content-Type": "application/json"}
+        if dest:
+            j.call("PUT", "/notes/%s" % dest["id"], json.dumps({"body": (dest.get("body") or "").rstrip() + "\n\n---\n\n" + sect + "\n"}).encode(), hdr)
+        else:
+            body = with_ids(sect.split("\n", 1)[1].strip() if "\n" in sect else "", a.to, ids)
+            j.call("POST", "/notes", json.dumps({"title": title, "body": body, "parent_id": j.folder(a.notebook)["id"]}).encode(), hdr)
+        j.call("PUT", "/notes/%s" % src["id"], json.dumps({"body": rest}).encode(), hdr)
+        print("done; originals in %s" % os.path.abspath(name))
+        return 0
     if a.show:
         for note in notes:
             if a.show.lower() in note["title"].lower():
