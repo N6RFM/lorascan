@@ -52,7 +52,7 @@ KNOWN_CHANNELS = [
     # known (any); the Surv_CSTP ones carry CSTP frames, which this scanner hears as SF8/62.5k.
     (436.905, 62.5, "2026-257F (101393; TinyGS Surv_CSTP_261114_A, boots Sat 02:19, F's slot)", "TinyGS uptime"),
     (437.200, 62.5, "TinyGS Surv_CSTP_261114_B", "TinyGS surveillance"),
-    (435.050, 62.5, "2025-313AF Vladivostok-2 beacon (67277; TinyGS Surv_CSTP_261114_C, power-on 2025-313, boot Sun 27 Dec 16:31)", "TinyGS uptime + beaconfit"),
+    (435.050, 62.5, "2025-313AF Vladivostok-2 beacon (67277; TinyGS Surv_CSTP_261114_C, power-on 2025-313, boot Sun 27 Dec 16:31; power-on 28 Dec 2025 16:16 = the 435.05 beacon CSV)", "total-uptime power-on + beaconfit"),
     (435.140, 62.5, "2025-313AE VM-3.1 beacon (67276; TinyGS Surv_CSTP_261114_D, same channel as the AE group)", "TinyGS uptime + beaconfit"),
     (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
     (435.250, None, "TinyGS Surve-260827-K4KDR = SURV-251c = Polytech Universe-4 (61747)", "TinyGS surveillance"),
@@ -68,7 +68,7 @@ KNOWN_CHANNELS = [
     (436.350, None, "2026-257D Germes 4 (101391; TinyGS Surve-260213 = SURV-251b, packets start 4d on 30 Dec)", "TinyGS packets"),
     (436.520, None, "TinyGS Surve-260605", "TinyGS surveillance"),
     (436.080, None, "TinyGS Surve-251228C-K4KDR = SURVE-251228-K4KDR = 2025-313AF (67277, DB 436.075)", "TinyGS surveillance"),
-    (436.175, None, "Surve-251228B-K4KDR = 2025-313AD SM-3.1 beacon (67275)", "Joplin survey + beacon fit"),
+    (436.175, None, "2025-313AD SM-3.1 beacon (67275); the 2 Jan and 27 Mar 2026 packets on this channel (power-on 28 Dec 2025 11:00 UTC, not AD) are another spacecraft", "Joplin beacon CSV power-on"),
     (436.995, None, "Surve-251230-K4KDR = 2025-313V (67267)", "Joplin survey + Doppler fit"),
     (437.485, None, "TinyGS Surve-260707-K4KDR", "TinyGS surveillance"),
 ]

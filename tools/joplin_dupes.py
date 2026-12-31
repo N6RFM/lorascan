@@ -34,7 +34,7 @@ EXTRA = {
     101391: ["Germes 4", "Surve-260213", "SURV-251b"],   # TinyGS packets on 436.35 start 4d = 2026-257D (read 2026-12-31)
     67277: ["Vladivostok-2", "SURVE-251228-K4KDR", "Surve-251228C-K4KDR", "Surv_CSTP_261114_C"],
     67276: ["Surv_CSTP_261114_D"],
-    67275: ["SM-3.1", "Surve-251228B-K4KDR", "Surve-260325-PE2BZ"],   # 260325 packets start 40 = AD (TinyGS lists 67277)
+    67275: ["SM-3.1", "Surve-260325-PE2BZ"],   # 260325 packets start 40 = AD (TinyGS lists 67277)
     67267: ["Surve-251230-K4KDR"],
     64886: ["AstroLine-3", "Surve-250803-K4KDR"],
     67680: ["COSMOS 2606", "COSMOS-2606", "Surve-260422-PE2BZ"],
