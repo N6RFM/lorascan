@@ -9,8 +9,9 @@ Polytech Universe-4) or a TinyGS survey name (Surve-251228C-K4KDR, SURV-251c).  
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN"                    # list the groups (changes nothing)
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge all        # merge every group
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge 2,5        # merge groups 2 and 5 only
+    python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --retitle [--apply]  # long titles from an earlier version -> given name only
 
-A merge keeps the note with the most text, renames it to the given name (2025-313AF Vladivostok-2 (67277); --keep-title leaves the title), appends each other note's text to it under "Merged from: <old title>", and moves the other
+A merge keeps the note with the most text, renames it to the given name alone (Vladivostok-2; a satellite with no given name gets its designator; --keep-title leaves the title), appends each other note's text to it under "Merged from: <old title>", and moves the other
 note to Joplin's trash (Tools > trash, so it can be restored).  The original text of every merged note is also written to
 joplin-merge-backup-<time>.json next to where you run this.  Safe to repeat.
 """
@@ -67,10 +68,29 @@ def identities():
 
 
 def given_title(norad, ids):
-    """The note title that uses the given name: '<designator> <name> (<NORAD>)'; a survey name is never a given name."""
+    """The note title: the given name alone (Vladivostok-2); a satellite with no given name is titled by its designator.
+    A survey name is never a given name."""
+    d, names = ids[norad]
+    given = [x for x in names if not re.match(r"(?i)surv", x)]
+    return given[0].replace("_", " ") if given else (d or "NORAD %d" % norad)
+
+
+def long_title(norad, ids):
+    """The title earlier versions of this tool gave a merged note: '<designator> <name> (<NORAD>)'."""
     d, names = ids[norad]
     given = [x for x in names if not re.match(r"(?i)surv", x)]
     return " ".join(x for x in [d, given[0].replace("_", " ") if given else ""] if x) + " (%d)" % norad
+
+
+def retitle(notes, ids):
+    """[(note, new title)] for notes still carrying the long '<designator> <name> (<NORAD>)' title."""
+    out = []
+    for note in notes:
+        for n in ids:
+            if note["title"].strip() == long_title(n, ids) and given_title(n, ids) != note["title"].strip():
+                out.append((note, given_title(n, ids)))
+                break
+    return out
 
 
 def name_re(name):
@@ -186,12 +206,22 @@ def main(argv=None):
     ap.add_argument("--joplin-token", required=True)
     ap.add_argument("--notebook", default="Satellite Decodes")
     ap.add_argument("--keep-title", action="store_true", help="do not rename the kept note to its given name")
+    ap.add_argument("--retitle", action="store_true", help="give notes titled '<designator> <name> (<NORAD>)' the given name alone (shows; add --apply)")
+    ap.add_argument("--apply", action="store_true", help="with --retitle: do it")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
     notes = fetch(j, a.notebook)
     gs = groups(notes)
     ids = identities()
+    if a.retitle:
+        todo = retitle(notes, ids)
+        for note, new in todo:
+            if a.apply:
+                j.call("PUT", "/notes/%s" % note["id"], json.dumps({"title": new}).encode(), {"Content-Type": "application/json"})
+            print("%s  %s  ->  %s" % ("retitled" if a.apply else "would retitle", note["title"], new))
+        print("%d note(s)%s" % (len(todo), "" if a.apply else " (nothing changed; add --apply)"))
+        return 0
     print("%d notes in %s; %d group(s) of notes about the same satellite" % (len(notes), a.notebook, len(gs)))
     show(gs, ids)
     if not gs:
