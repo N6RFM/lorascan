@@ -191,10 +191,10 @@ Sat          Byte  Frames (MHz)  Beacon (MHz)             Frames  Days
 
 ```
 Survey entry (Joplin / TinyGS)                    MHz      Satellite                               Strength
-SURV-251c = Surve-260827-K4KDR                    435.25   Polytech Universe-4 (61747, byte 38)    strong (DB 435.250, same TLE in TinyGS)
+SURV-251c = Surve-260827-K4KDR                    435.25   Polytech Universe-4 (61747, byte 38)    confirmed (SURV-251c packet of 21 Feb 2025 starts 38)
 Surve-251228-K4KDR = Surve-251228C-K4KDR          436.08   2025-313AF Vladivostok-2 (67277)        likely (DB 436.075)
-Surve-251228B-K4KDR                               436.175  2025-313AD SM-3.1 beacon (67275)        strong (beaconfit 436.17)
-Surve-251230-K4KDR                                436.995  2025-313V (67267, byte 47)              strong
+Surve-251228B-K4KDR                               436.175  2025-313AD SM-3.1 beacon (67275)        strong (68-byte beacon; beaconfit 436.17; no first byte in a beacon)
+Surve-251230-K4KDR                                436.995  2025-313V (67267, byte 47)              confirmed (packet of 2 Jan 2026 starts 47)
 Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely
 SURV-251b = Surve-260213                          436.35   2026-257D Germes 4 (101391)             confirmed (packets start 4d, TinyGS 30 Dec)
 Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     confirmed (PE2BZ fit; packets start 11)
