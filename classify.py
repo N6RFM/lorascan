@@ -169,7 +169,14 @@ def proves_passes(rows, gap_s=PROVES_PASS_GAP_S):
       pass    : no usable header; same pass as exactly one ID, so presumably the same satellite
       none    : nothing to go on, or several IDs in one pass (satellites close together)
     """
-    cand = [r for r in rows if on_proves_channel(r["f_hz"], r.get("sf"), r.get("bw"))]
+    def _hdr_any_freq(r):
+        # a valid-CRC SF8/125k 252-byte frame with an intact PROVES header counts at ANY logged frequency
+        # (13-18 Dec 2026 the scanner logged Electra 0.8 or 1.6 MHz low)
+        pb = _pb(r)
+        return bool(r.get("crc_ok") and r.get("sf") == PROVES_SF and r.get("bw") == PROVES_BW and pb and len(pb) == 252
+                    and proves_name(pb))
+
+    cand = [r for r in rows if on_proves_channel(r["f_hz"], r.get("sf"), r.get("bw")) or _hdr_any_freq(r)]
 
     def tsec(r):
         return datetime.strptime(r["t"], "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc).timestamp()
