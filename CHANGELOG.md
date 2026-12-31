@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Polytech Universe-5 (61745) at 437.885 MHz is likely: its Nov 2024 beacon (Joplin note, TinyGS packet) has a power-on 16 minutes from Polytech Universe-4 (byte 38), hours from the CSTP beacons; with the TinyGS name and the SatNOGS channel that is three agreeing facts (docs/example-results.md). No elements, so no Doppler fit.
 - CSTP-2.2 (61775) is confirmed (three agreeing passes, its own power-on, SatNOGS lists 437.050 MHz). The SatNOGS DB lists Polytech Universe-5 (61745) at 436.350 MHz (inactive), the channel of 2026-257D, which is probably a mis-assignment; recorded in docs/example-results.md.
 - AstroLine-3 (64886): the first transmitter, 435.865 MHz (SF8, CR 4/5, 125 kHz, packet of 14 Nov 2025, from the Joplin note), is recorded next to the second, 437.36 MHz (SF9, 250 kHz): channel hint in classify.py and the survey table.
 - Docs: the power-on table of the Texas log for 2025-313 (AL, AG, AF, AE, AD named; two small beacon groups at 435.32 and 435.89 MHz not yet identified; nothing powers on at 11:00 in Texas).
