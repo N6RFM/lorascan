@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Names table: AJ (67280) is Grifon-3 and AK (67281) is Grifon-1 (SatNOGS, TinyGS and PE2BZ's 401 MHz reception agree); AL (67282) stays unnamed, KeepTrack's Grifon-3 for it is noted as unconfirmed.
 - The TinyGS screenshots may have been taken in Texas or Bristol, so their power-ons are given for Texas and are one hour earlier if Bristol; the conclusions (two spacecraft 54 minutes apart, neither AD; Polytech Universe-4/5 16 minutes apart, after launch) do not depend on it.
 - TinyGS screenshots in the Joplin notes show the viewer's local time (Chicago), not UTC. Surve-251228B (2 Jan 2026) powers on 16:56 UTC and the 27 Mar 2026 packet 16:02 UTC: two spacecraft, neither AD; Polytech Universe-4/5 power on 04:59/04:43 UTC on 5 Nov 2024. The earlier "one spacecraft at 11:00" is withdrawn.
 - Polytech Universe-5 (61745) at 437.885 MHz is likely: its Nov 2024 beacon (Joplin note, TinyGS packet) has a power-on 16 minutes from Polytech Universe-4 (byte 38), hours from the CSTP beacons; with the TinyGS name and the SatNOGS channel that is three agreeing facts (docs/example-results.md). No elements, so no Doppler fit.
