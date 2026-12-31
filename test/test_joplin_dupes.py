@@ -32,3 +32,6 @@ _b = "NORAD 1\n\ntop\n\n## beacon data\nb\n\n---\n\n## Merged from: X\nf\n"
 _t, _r = jd.carve(_b, ["beacon data"])
 assert "## beacon data" in _t and "Merged from" not in _t and "Merged from: X" in _r and "top" in _r
 print("joplin_dupes carve ok")
+_n = [{"id": "1", "title": "SM-3.1 (435.84 frames)", "body": "a"}, {"id": "2", "title": "SM-3.1 (436.175 beacon)", "body": "b"}]
+assert jd.groups(_n) == []
+print("joplin_dupes transmitter notes ok")

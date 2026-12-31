@@ -137,12 +137,17 @@ def satellites_in(title, ids, regs):
     return found
 
 
+TX_NOTE = re.compile(r"\(\s*[\d.]+\s*(?:MHz\s*)?(?:frames|beacon)\s*\)\s*$", re.I)   # 'SM-3.1 (436.175 beacon)': one transmitter's note, never merged back
+
+
 def groups(notes):
     """[[note, ...]] where notes share a satellite (or an identical title).  A note naming two satellites joins both groups."""
     ids = identities()
     regs = {n: [name_re(x) for x in v[1]] for n, v in ids.items()}
     by = {}
     for note in notes:
+        if TX_NOTE.search(note["title"].strip()):
+            continue
         keys = {("n", n) for n in satellites_in(note["title"], ids, regs)}
         if not keys:
             keys = {("t", re.sub(r"[^a-z0-9]", "", note["title"].lower()))}
@@ -277,6 +282,7 @@ def main(argv=None):
     ap.add_argument("--out", default="joplin-pictures", help="folder for --pictures (default joplin-pictures)")
     ap.add_argument("--carve", metavar="TITLE", help="list the sections ('## ' headings) of the note titled TITLE; with --take and --as, move those sections into a new note (add --apply)")
     ap.add_argument("--take", action="append", default=[], metavar="WORDS", help="with --carve: a heading holds these words (repeat for more sections)")
+    ap.add_argument("--keep-as", metavar="TITLE", help="with --carve --take: also give the note that keeps the other sections this title")
     ap.add_argument("--as", dest="as_title", metavar="NEW TITLE", help="with --carve --take: the title of the new note")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
@@ -307,6 +313,7 @@ def main(argv=None):
             newbody = with_ids(newbody, next(iter(sats)), ids)
         newbody = newbody.rstrip() + "\n\n---\n\nSame satellite, other transmitter: see the note '%s'.\n" % note["title"]
         rest = rest.rstrip() + "\n\n---\n\nSame satellite, other transmitter: see the note '%s'.\n" % a.as_title
+        newbody = newbody.replace("see the note '%s'" % note["title"], "see the note '%s'" % (a.keep_as or note["title"]))
         print("move %d chars out of %r into a new note %r; %r keeps %d chars" % (len(taken), note["title"], a.as_title, note["title"], len(rest)))
         if not a.apply:
             print("(nothing changed; add --apply)")
@@ -316,7 +323,10 @@ def main(argv=None):
             json.dump({note["id"]: {"title": note["title"], "body": body}}, f, indent=1)
         hdr = {"Content-Type": "application/json"}
         j.call("POST", "/notes", json.dumps({"title": a.as_title, "body": newbody, "parent_id": j.folder(a.notebook)["id"]}).encode(), hdr)
-        j.call("PUT", "/notes/%s" % note["id"], json.dumps({"body": rest}).encode(), hdr)
+        put = {"body": rest}
+        if a.keep_as:
+            put["title"] = a.keep_as
+        j.call("PUT", "/notes/%s" % note["id"], json.dumps(put).encode(), hdr)
         print("done; original in %s" % os.path.abspath(name))
         return 0
     if a.pictures:
