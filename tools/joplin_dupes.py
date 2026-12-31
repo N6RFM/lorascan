@@ -10,7 +10,7 @@ Polytech Universe-4) or a TinyGS survey name (Surve-251228C-K4KDR, SURV-251c).  
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge all        # merge every group
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge 2,5        # merge groups 2 and 5 only
 
-A merge keeps the note with the most text, appends each other note's text to it under "Merged from: <old title>", and moves the other
+A merge keeps the note with the most text, renames it to the given name (2025-313AF Vladivostok-2 (67277); --keep-title leaves the title), appends each other note's text to it under "Merged from: <old title>", and moves the other
 note to Joplin's trash (Tools > trash, so it can be restored).  The original text of every merged note is also written to
 joplin-merge-backup-<time>.json next to where you run this.  Safe to repeat.
 """
@@ -50,19 +50,27 @@ DESIG = re.compile(r"(?<![A-Za-z0-9])(20\d\d-\d{3}[A-Z]{1,2})(?![A-Za-z0-9])")
 def identities():
     """([(NORAD, designator or '', [names])]) from satnotes' tables and EXTRA."""
     ids = {}
+
+    def add(n, d, names):
+        ids.setdefault(n, ["", []])
+        ids[n][0] = ids[n][0] or d
+        for x in names:
+            if x and x not in ids[n][1]:
+                ids[n][1].append(x)
     for d, n, name, _ in satnotes.SATS.values():
-        ids.setdefault(n, [d, set()])
-        if name:
-            ids[n][1].add(name)
+        add(n, d, [name])
     for key, row in satnotes.BEACONS.items():
-        d, n, name = row[0], row[1], row[2]
-        ids.setdefault(n, [d, set()])
-        if name:
-            ids[n][1].add(name)
+        add(row[1], row[0], [row[2]])
     for n, names in EXTRA.items():
-        ids.setdefault(n, ["", set()])
-        ids[n][1].update(names)
+        add(n, "", names)
     return ids
+
+
+def given_title(norad, ids):
+    """The note title that uses the given name: '<designator> <name> (<NORAD>)'; a survey name is never a given name."""
+    d, names = ids[norad]
+    given = [x for x in names if not re.match(r"(?i)surv", x)]
+    return " ".join(x for x in [d, given[0].replace("_", " ") if given else ""] if x) + " (%d)" % norad
 
 
 def name_re(name):
@@ -127,14 +135,13 @@ def fetch(j, notebook):
 def label(key, ids):
     if key[0] == "n":
         d, names = ids[key[1]]
-        given = [x for x in sorted(names) if not re.match(r"(?i)surv", x)]
-        return "%s %s (%d)" % (d, "/".join((given or sorted(names))[:2]), key[1])
+        return given_title(key[1], ids)
     return "same title"
 
 
 def show(gs, ids):
     for i, (key, lst) in enumerate(gs, 1):
-        print("group %d: %s" % (i, label(key, ids)))
+        print("group %d: becomes  %s" % (i, label(key, ids)))
         for k, n in enumerate(lst):
             body = n.get("body") or ""
             print("  %s %s  %5d chars, %d pictures/files, edited %s  %s" % (
@@ -142,7 +149,7 @@ def show(gs, ids):
                 time.strftime("%Y-%m-%d", time.gmtime((n.get("updated_time") or 0) / 1000)), n["title"]))
 
 
-def merge(j, gs, picked, ids):
+def merge(j, gs, picked, ids, rename=True):
     backup = {}
     for i, (key, lst) in enumerate(gs, 1):
         if i not in picked:
@@ -157,13 +164,18 @@ def merge(j, gs, picked, ids):
                 continue
             add += "\n\n---\n\n## Merged from: %s\n\n%s\n" % (n["title"], text) if text else "\n\n---\n\n## Merged from: %s (no text)\n" % n["title"]
         backup[keep["id"]] = {"title": keep["title"], "body": keep.get("body")}
+        put = {}
         if add:
-            j.call("PUT", "/notes/%s" % keep["id"], json.dumps({"body": body.rstrip() + add}).encode(), {"Content-Type": "application/json"})
+            put["body"] = body.rstrip() + add
+        if rename and key[0] == "n" and given_title(key[1], ids) != keep["title"]:
+            put["title"] = given_title(key[1], ids)
+        if put:
+            j.call("PUT", "/notes/%s" % keep["id"], json.dumps(put).encode(), {"Content-Type": "application/json"})
         for n in rest:
             j.call("DELETE", "/notes/%s" % n["id"])
-        print("merged group %d into %s: %s  (%d note(s) moved to the trash)" % (i, keep["id"][:6], keep["title"], len(rest)))
+        print("merged group %d into %s: %s  (%d note(s) moved to the trash)" % (i, keep["id"][:6], put.get("title", keep["title"]), len(rest)))
     if backup:
-        name = "joplin-merge-backup-%s.json" % time.strftime("%Y%m%d-%H%M%S") + "-%d" % (time.time_ns() // 1000 % 1000000)
+        name = "joplin-merge-backup-%s-%d.json" % (time.strftime("%Y%m%d-%H%M%S"), time.time_ns() // 1000 % 1000000)
         with open(name, "w") as f:
             json.dump(backup, f, indent=1)
         print("original text of every merged note: %s" % os.path.abspath(name))
@@ -173,6 +185,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--joplin-token", required=True)
     ap.add_argument("--notebook", default="Satellite Decodes")
+    ap.add_argument("--keep-title", action="store_true", help="do not rename the kept note to its given name")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
@@ -187,7 +200,7 @@ def main(argv=None):
         print("(nothing changed; the note marked keep stays, the others are appended to it. Add --merge all, or --merge 1,3)")
         return 0
     picked = set(range(1, len(gs) + 1)) if a.merge == "all" else {int(x) for x in a.merge.split(",") if x.strip().isdigit()}
-    merge(j, gs, picked, ids)
+    merge(j, gs, picked, ids, not a.keep_title)
     return 0
 
 
