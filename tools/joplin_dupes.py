@@ -202,6 +202,30 @@ def split_section(notes, text, norad, ids):
     return None
 
 
+def chunks(body):
+    """[(start, end, heading line or '')] : the text before the first '## ' heading, then one chunk per '## ' heading (its section,
+    with the '---' separator in front of it)."""
+    heads = [m.start() for m in re.finditer(r"(?m)^## ", body)]
+    marks = [0] + heads
+    out = []
+    for i, st in enumerate(marks):
+        en = marks[i + 1] if i + 1 < len(marks) else len(body)
+        head = body[st:en].split("\n", 1)[0] if i else ""
+        out.append((st, en, head))
+    return out
+
+
+def carve(body, takes):
+    """(taken text, rest of body) : the sections whose heading holds one of the words in takes are moved out."""
+    ch = chunks(body)
+    keep, taken = [], []
+    for st, en, head in ch:
+        text = body[st:en]
+        (taken if head and any(t.lower() in head.lower() for t in takes) else keep).append(text)
+    clean = lambda t: re.sub(r"(\n\s*---\s*)+\Z", "\n", t.rstrip() + "\n")
+    return "\n\n".join(clean(t).strip() for t in taken), "\n\n---\n\n".join(x for x in (clean(t).strip() for t in keep) if x) + "\n"
+
+
 def merge(j, gs, picked, ids, rename=True):
     backup = {}
     for i, (key, lst) in enumerate(gs, 1):
@@ -251,12 +275,50 @@ def main(argv=None):
     ap.add_argument("--to", type=int, metavar="NORAD", help="with --split: the satellite the section belongs to")
     ap.add_argument("--pictures", metavar="TEXT", help="save the pictures of the notes whose title contains TEXT to --out (changes nothing in Joplin)")
     ap.add_argument("--out", default="joplin-pictures", help="folder for --pictures (default joplin-pictures)")
+    ap.add_argument("--carve", metavar="TITLE", help="list the sections ('## ' headings) of the note titled TITLE; with --take and --as, move those sections into a new note (add --apply)")
+    ap.add_argument("--take", action="append", default=[], metavar="WORDS", help="with --carve: a heading holds these words (repeat for more sections)")
+    ap.add_argument("--as", dest="as_title", metavar="NEW TITLE", help="with --carve --take: the title of the new note")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
     notes = fetch(j, a.notebook)
     gs = groups(notes)
     ids = identities()
+    if a.carve:
+        hit = [n for n in notes if n["title"].strip().lower() == a.carve.strip().lower()]
+        if len(hit) != 1:
+            raise SystemExit("%d notes titled %r (need exactly one)" % (len(hit), a.carve))
+        note = hit[0]
+        body = note.get("body") or ""
+        if not a.take:
+            for k, (st, en, head) in enumerate(chunks(body)):
+                print("%2d  %5d chars  %s" % (k, en - st, head or "(top of the note)"))
+            print("(add --take WORDS --as 'NEW TITLE' to move sections out)")
+            return 0
+        if not a.as_title:
+            raise SystemExit("--take needs --as 'NEW TITLE'")
+        taken, rest = carve(body, a.take)
+        if not taken.strip():
+            raise SystemExit("no heading holds %s" % a.take)
+        regs = {n: [name_re(x) for x in v[1]] for n, v in ids.items()}
+        sats = satellites_in(note["title"], ids, regs)
+        newbody = taken + "\n"
+        if len(sats) == 1:
+            newbody = with_ids(newbody, next(iter(sats)), ids)
+        newbody = newbody.rstrip() + "\n\n---\n\nSame satellite, other transmitter: see the note '%s'.\n" % note["title"]
+        rest = rest.rstrip() + "\n\n---\n\nSame satellite, other transmitter: see the note '%s'.\n" % a.as_title
+        print("move %d chars out of %r into a new note %r; %r keeps %d chars" % (len(taken), note["title"], a.as_title, note["title"], len(rest)))
+        if not a.apply:
+            print("(nothing changed; add --apply)")
+            return 0
+        name = "joplin-carve-backup-%s.json" % time.strftime("%Y%m%d-%H%M%S")
+        with open(name, "w") as f:
+            json.dump({note["id"]: {"title": note["title"], "body": body}}, f, indent=1)
+        hdr = {"Content-Type": "application/json"}
+        j.call("POST", "/notes", json.dumps({"title": a.as_title, "body": newbody, "parent_id": j.folder(a.notebook)["id"]}).encode(), hdr)
+        j.call("PUT", "/notes/%s" % note["id"], json.dumps({"body": rest}).encode(), hdr)
+        print("done; original in %s" % os.path.abspath(name))
+        return 0
     if a.pictures:
         import urllib.parse
         import urllib.request
