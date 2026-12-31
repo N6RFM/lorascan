@@ -257,3 +257,17 @@ Guesses are labelled `(guess)` in `known-sats.json` and are removed when contrad
 ## Identifying a CSTP beacon: the total-uptime counter
 
 A 68-byte CSTP beacon carries, in little-endian: total uptime in seconds at byte 0x14 (it survives reboots), uptime since the last boot at 0x18, Vbus in mV at 0x1c and Ibus in mA at 0x1e. The packet time minus the total uptime is the spacecraft's power-on moment, a fixed fingerprint. Measured from the beacon CSVs in the Joplin notes (28 Dec 2025, UTC): 2025-313AL 16:00:55, AG 16:06:36, AF 16:16:27, AE 16:17:49, AD 16:19:39; TinyGS Surv_CSTP_261114_C 16:16:20 (= AF). The Surve-251228B packet (2 Jan 2026) gives 10:56:31 and the "Vladivostok-2" packet on 436.175 MHz (27 Mar 2026) gives 11:02:32: one spacecraft, none of the five above, so those two entries are open. The first byte and the sourceId do not separate spacecraft in a beacon (sourceId is 2 on every one).
+
+Power-on table of the Texas log, 30 Dec 2026 (`python3 tools/poweron.py --log detections.jsonl --launch 2025-313`; UTC, 28 Dec 2025):
+
+```
+16:00:29  435.32  7 frames    not identified (beaconfit, one pass: best AL at 294 Hz, too loose to name)
+16:00:54  436.90  139         AL
+16:06:35  435.41  152 (+18)   AG
+16:16:28  435.05  94          AF
+16:17:54  435.14  193         AE (VM-3.1)
+16:18:42  435.89  5 frames    not identified (one pass: best AL at 835 Hz, too loose to name)
+16:19:39  436.17  278         AD (two channel buckets of one beacon)
+```
+
+Nothing in the log powers on at 11:00, so the spacecraft behind Surve-251228B and the 27 Mar 2026 packet on 436.175 MHz was not heard in Texas this month. The two unidentified groups are spacecraft of the 2025-313 launch (they power on in the same 16:00 to 16:19 window); more passes are needed to fit them.
