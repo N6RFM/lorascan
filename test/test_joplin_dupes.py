@@ -1,3 +1,5 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
 """tools/joplin_dupes.py: notes about the same satellite under different names are grouped and merged."""
 import os
 import sys
