@@ -59,6 +59,7 @@ KNOWN_CHANNELS = [
     (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
     (435.250, None, "TinyGS Surve-260827-K4KDR = SURV-251c = Polytech Universe-4 (61747)", "TinyGS surveillance"),
     (437.360, None, "TinyGS AstroLine-3 (2 TX), second TX = Surve-250803-K4KDR (SF9, 250k)", "TinyGS surveillance"),
+    (436.355, 125.0, "lead: AstroLine-3-type 212-byte frame (header xx 00 00 10 CD, one frame 12 Dec 2026, sender not named; AstroLine-3 itself was below the horizon)", "Texas log + TinyGS packet layout"),
     (435.865, None, "AstroLine-3 (64886) first TX (SF8, CR 4/5, 125k; packet of 14 Nov 2025, Joplin note)", "Joplin note"),
     # app.tinygs.com/satellite/KOSAR 1.5 433: LoRa 436.1 MHz, SF8, BW 125k, CR 4/5, sync 0x34; NORAD 67264 = 2025-313S
     (436.100, 125.0, "KOSAR 1.5 433 (67264, 2025-313S)", "TinyGS"),

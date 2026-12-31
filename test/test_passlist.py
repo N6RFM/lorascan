@@ -1,3 +1,6 @@
+# lorascan: Copyright (c) 2026 N6RFM and lorascan contributors. MIT licence (see LICENSE).
+# Authors: N6RFM; code written with the assistance of Claude (Anthropic). See AUTHORS.md.
+"""tools/passlist.py: lists the passes of a satellite and counts the logged frames inside each."""
 import json, os, subprocess, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.join(here, "..")
