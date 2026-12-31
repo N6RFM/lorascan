@@ -193,13 +193,13 @@ Sat          Byte  Frames (MHz)  Beacon (MHz)             Frames  Days
 Survey entry (Joplin / TinyGS)                    MHz      Satellite                               Strength
 SURV-251c = Surve-260827-K4KDR                    435.25   Polytech Universe-4 (61747, byte 38)    confirmed (SURV-251c packet of 21 Feb 2025 starts 38)
 Surve-251228-K4KDR = Surve-251228C-K4KDR          436.08   2025-313AF Vladivostok-2 (67277)        likely (DB 436.075)
-Surve-251228B-K4KDR                               436.175  2025-313AD SM-3.1 beacon (67275)        strong (68-byte beacon; beaconfit 436.17; no first byte in a beacon)
+Surve-251228B-K4KDR                               436.175  not AD: power-on 28 Dec 2025 11:00 UTC  open (68-byte beacon; AD powered on 16:19, so another spacecraft on the same channel)
 Surve-251230-K4KDR                                436.995  2025-313V (67267, byte 47)              confirmed (packet of 2 Jan 2026 starts 47)
 Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely
 SURV-251b = Surve-260213                          436.35   2026-257D Germes 4 (101391)             confirmed (packets start 4d, TinyGS 30 Dec)
 Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     confirmed (PE2BZ fit; packets start 11)
 Surv_CSTP_261114_A                                436.905  2026-257F (101393)                      strong (boots Sat 02:19, F's slot, fitted 18 of 19 passes)
-Surv_CSTP_261114_C                                435.05   2025-313AF Vladivostok-2 (67277)        likely (power-on date is 2025-313; boot Sun 27 Dec 16:31 fits 67277 at 8 Hz, one pass)
+Surv_CSTP_261114_C                                435.05   2025-313AF Vladivostok-2 (67277)        confirmed (power-on 28 Dec 2025 16:16:20 = the 435.05 beacon note's 16:16:27; boot Sun 27 Dec 16:31 fits 67277 at 8 Hz)
 Surv_CSTP_261114_D                                435.14   2025-313AE VM-3.1 (67276)               likely (the 435.14 beacon fits 67276 on 3 passes, 111x; its Dec 27 boot is not in our log)
 Surveillance-400                                  400.239  Tianqi constellation range              likely
 Surve-260325-PE2BZ                                435.84   2025-313AD SM-3.1 first TX (67275)      confirmed (packets start 40; TinyGS tracks it as 67277)
@@ -252,3 +252,8 @@ Guesses are labelled `(guess)` in `known-sats.json` and are removed when contrad
 
 ---
 ← previous: [Chasing one object: 2026-257J](example-chase.md) · next: [Neighbours that fit alike](example-neighbours.md) →
+
+
+## Identifying a CSTP beacon: the total-uptime counter
+
+A 68-byte CSTP beacon carries, in little-endian: total uptime in seconds at byte 0x14 (it survives reboots), uptime since the last boot at 0x18, Vbus in mV at 0x1c and Ibus in mA at 0x1e. The packet time minus the total uptime is the spacecraft's power-on moment, a fixed fingerprint. Measured from the beacon CSVs in the Joplin notes (28 Dec 2025, UTC): 2025-313AL 16:00:55, AG 16:06:36, AF 16:16:27, AE 16:17:49, AD 16:19:39; TinyGS Surv_CSTP_261114_C 16:16:20 (= AF). The Surve-251228B packet (2 Jan 2026) gives 10:56:31 and the "Vladivostok-2" packet on 436.175 MHz (27 Mar 2026) gives 11:02:32: one spacecraft, none of the five above, so those two entries are open. The first byte and the sourceId do not separate spacecraft in a beacon (sourceId is 2 on every one).
