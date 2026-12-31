@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `tools/joplin_dupes.py --pictures TEXT [--out DIR]` saves the pictures of the notes whose title contains TEXT to a folder, so they can be looked at or attached elsewhere.
 - Surv_CSTP_261114 entries checked by TinyGS uptime (packet time minus uptime = last boot) against our boot groups: A (436.905) boots in 2026-257F's slot; C (435.05) and D (435.14) have a 2025-313 power-on date, not 2026-257: C fits 2025-313AF (67277, one pass, 8 Hz) and D is the 2025-313AE (67276) beacon (earlier fits, 3 passes, 111x). Earlier hints (257J, 257E) withdrawn; Joplin aliases, hints and docs corrected.
 - tools/beaconfit.py `--mhz LO HI` fits only the spacecraft whose beacons sit in that channel range (a quick look at one channel instead of a full run).
 - tools/joplin_alias.py also renames the Joplin notes Surve-260427-K4KDR, Surve-260425-K4KDR and Surve-260423-K4KDR to COSMOS 2607, 2608 and 2605 (identified by their packets).

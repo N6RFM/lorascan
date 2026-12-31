@@ -249,12 +249,33 @@ def main(argv=None):
     ap.add_argument("--show", metavar="TEXT", help="print the notes whose title contains TEXT: size, the '## Merged from' headings and the first lines (changes nothing)")
     ap.add_argument("--split", metavar="TEXT", help="move the '## Merged from: ...TEXT...' section out of the note it was merged into, into the note for satellite --to (made if missing); add --apply")
     ap.add_argument("--to", type=int, metavar="NORAD", help="with --split: the satellite the section belongs to")
+    ap.add_argument("--pictures", metavar="TEXT", help="save the pictures of the notes whose title contains TEXT to --out (changes nothing in Joplin)")
+    ap.add_argument("--out", default="joplin-pictures", help="folder for --pictures (default joplin-pictures)")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
     notes = fetch(j, a.notebook)
     gs = groups(notes)
     ids = identities()
+    if a.pictures:
+        import urllib.parse
+        import urllib.request
+        os.makedirs(a.out, exist_ok=True)
+        count = 0
+        for note in notes:
+            if a.pictures.lower() not in note["title"].lower():
+                continue
+            for k, rid in enumerate(dict.fromkeys(re.findall(r"\(:/([0-9a-f]{32})\)", note.get("body") or "")), 1):
+                meta = j.call("GET", "/resources/%s" % rid, fields="id,mime,title")
+                ext = (meta.get("mime") or "image/png").split("/")[-1].replace("jpeg", "jpg")
+                name = os.path.join(a.out, "%s-%d.%s" % (re.sub(r"[^A-Za-z0-9]+", "-", note["title"])[:30].strip("-"), k, ext))
+                url = "%s/resources/%s/file?%s" % (j.base, rid, urllib.parse.urlencode({"token": j.token}))
+                with open(name, "wb") as f:
+                    f.write(urllib.request.urlopen(url, timeout=60).read())
+                print("saved", name)
+                count += 1
+        print("%d picture(s) in %s" % (count, os.path.abspath(a.out)))
+        return 0
     if a.split:
         if a.to not in ids:
             raise SystemExit("--to needs a NORAD number I know, e.g. --to 101391")
