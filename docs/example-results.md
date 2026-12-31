@@ -195,7 +195,7 @@ SURV-251c = Surve-260827-K4KDR                    435.25   Polytech Universe-4 (
 Surve-251228-K4KDR = Surve-251228C-K4KDR          436.08   2025-313AF Vladivostok-2 (67277)        likely (DB 436.075)
 Surve-251228B-K4KDR                               436.175  not AD: power-on 28 Dec 2025 11:00 UTC  open (68-byte beacon; AD powered on 16:19, so another spacecraft on the same channel)
 Surve-251230-K4KDR                                436.995  2025-313V (67267, byte 47)              confirmed (packet of 2 Jan 2026 starts 47)
-Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely
+Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely (first TX: 435.865 MHz, SF8, 125 kHz, packet of 14 Nov 2025)
 SURV-251b = Surve-260213                          436.35   2026-257D Germes 4 (101391)             confirmed (packets start 4d, TinyGS 30 Dec)
 Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     confirmed (PE2BZ fit; packets start 11)
 Surv_CSTP_261114_A                                436.905  2026-257F (101393)                      strong (boots Sat 02:19, F's slot, fitted 18 of 19 passes)
