@@ -237,7 +237,7 @@ beacon channel     reboots (UTC)     clock           satellite  wins    rms Hz (
 
 2024-199 (launch 5 Nov 2024; Texas, 30 Dec, archive elements per pass)
 437.48-437.49 MHz  Sun ~21:40 (08:41-08:44 power-on)  3 h behind UTC  CSTP-2.1 61777  22 to 28 Dec  3-17  4x-70x (nine passes, seven groups)
-437.05 MHz         Sun ~14:31 (07:59-08:02 power-on)  3 h behind UTC  CSTP-2.2 61775  27 Dec; 14, 16 Dec at 436.22  4-8  109x; 4.0x; 3.3x (likely)
+437.05 MHz         Sun ~14:31 (07:59-08:02 power-on)  3 h behind UTC  CSTP-2.2 61775  27 Dec; 14, 16 Dec at 436.22  4-8  109x; 4.0x; 3.3x (confirmed: three agreeing passes, a power-on of its own, and the SatNOGS DB lists 437.050 MHz; two passes were taken with the receiver shifted)
 ```
 
 CSTP-2.1 therefore has two channels: its 130-byte frames (first byte `36`) on 436.904 MHz and its beacons on 437.485 MHz, which is where the SatNOGS DB lists it. CSTP-2.2's beacon is on 437.05 MHz (DB: 437.050); on 14 and 16 Dec the receiver was 0.82 MHz away, so it was heard at 436.22. The 2024-199 beacon groups near 436.65 MHz went to Polytech Universe-4 (61747, margins 1.7x to 4.5x, a lead only).
@@ -271,3 +271,5 @@ Power-on table of the Texas log, 30 Dec 2026 (`python3 tools/poweron.py --log de
 ```
 
 Nothing in the log powers on at 11:00, so the spacecraft behind Surve-251228B and the 27 Mar 2026 packet on 436.175 MHz was not heard in Texas this month. The two unidentified groups are spacecraft of the 2025-313 launch (they power on in the same 16:00 to 16:19 window); more passes are needed to fit them.
+
+SatNOGS DB (read 31 Dec 2026, `tools/satnogs_check.py`): 61775 CSTP-2.2 lists LoRa 437.050 MHz, which agrees with our beacon. 61745 Polytech Universe-5 lists LoRa 436.350 MHz (inactive) and 437.885 MHz (inactive). The 436.350 channel carries 2026-257D (first byte `4d`), so that DB transmitter is probably a mis-assignment; 437.885 is the channel of the Nov 2024 packet in the Joplin note. TinyGS has no entry for either satellite.
