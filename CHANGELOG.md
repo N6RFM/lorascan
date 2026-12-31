@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The 430.910 MHz channel hint is now COSMOS 2606 (NORAD 67680, 2026-023G), PE2BZ's Doppler fit (430.9104 MHz, 130-byte frames, 42 Hz over 5 passes); the TinyGS survey entry Surve-260422-PE2BZ is the same signal.
 - 2024-199 beacons matched with tools/beaconfit.py: CSTP-2.1 (61777) is first on its 437.485 MHz beacon (nine passes, 4x to 70x), so it has two channels (frames on 436.904 MHz); CSTP-2.2 (61775) is likely on 437.05 MHz (109x on 27 Dec). tools/satnotes.py `--beacons cstp21,cstp22` makes their beacon notes (a power-on window separates them from other 2024-199 beacons on the same channel).
 - `35` is likely Polytech Universe-3 (2023-091AB, NORAD 57191): all 26 frames screened with tools/screen.py, 0.6 kHz rms against 7 kHz for the rest; CSTP-1.1 (57202) fits as well but is registered on 436.075 MHz. 2023-091T and CSTP-2.2 are ruled out.
 - tools/screen.py: screens every object in an elements file against all the frames of one transmitter heard only a frame or two per pass (too few for passfit): an object must have been above the horizon at every burst, and is ranked by how well one constant offset explains the measured frequencies.

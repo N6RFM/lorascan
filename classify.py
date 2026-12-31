@@ -60,7 +60,7 @@ KNOWN_CHANNELS = [
     # app.tinygs.com/satellite/KOSAR 1.5 433: LoRa 436.1 MHz, SF8, BW 125k, CR 4/5, sync 0x34; NORAD 67264 = 2025-313S
     (436.100, 125.0, "KOSAR 1.5 433 (67264, 2025-313S)", "TinyGS"),
     # the app.tinygs.com/satellitesSurv list (last-packet frequency, so Doppler of +-10 kHz is in it), 2026-12-05
-    (430.910, None, "TinyGS Surve-260422-PE2BZ", "TinyGS surveillance"),
+    (430.910, None, "COSMOS 2606 (67680, 2026-023G; TinyGS Surve-260422-PE2BZ), PE2BZ", "PE2BZ fit"),
     (431.050, None, "TinyGS Surve-260427-K4KDR", "TinyGS surveillance"),
     (430.630, None, "TinyGS Surve-260425-K4KDR", "TinyGS surveillance"),
     (430.750, None, "TinyGS Surve-260423-K4KDR", "TinyGS surveillance"),
