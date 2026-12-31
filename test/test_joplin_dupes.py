@@ -16,4 +16,8 @@ assert len(gs) == 3, got
 for _, lst in gs:
     assert len(lst) == 2 and len(lst[0]["body"]) >= len(lst[1]["body"])
 assert not any("VM-3.1" in n["title"] or "SM-3.1" in n["title"] for _, l in gs for n in l)
+ids = jd.identities()
+assert jd.given_title(67277, ids) == "Vladivostok-2" and jd.given_title(67267, ids) == "2025-313V" and jd.given_title(67680, ids) == "COSMOS 2606"
+rt = jd.retitle([{"id": "1", "title": "2025-313AF Vladivostok-2 (67277)"}, {"id": "2", "title": "2025-313V (67267)"}, {"id": "3", "title": "SM-3.1"}], ids)
+assert [(n["id"], t) for n, t in rt] == [("1", "Vladivostok-2"), ("2", "2025-313V")], rt
 print("joplin_dupes ok")
