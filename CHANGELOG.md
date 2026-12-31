@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- A note titled "<name> (<MHz> frames)" or "<name> (<MHz> beacon)" is one transmitter of a satellite and is never grouped or merged back; `--carve ... --keep-as TITLE` renames the note that keeps the other sections.
+- `tools/joplin_dupes.py --carve TITLE` lists the sections of a note; `--carve TITLE --take WORDS --as "NEW TITLE" [--apply]` moves the sections whose heading holds WORDS into a new note (for a satellite with two transmitters: frames in one note, the beacon in another), with a line in each pointing to the other. The original text is saved to a backup file first.
 - The packet screenshots saved in the Joplin survey notes settle two more entries: SURV-251c (435.25, packet of 21 Feb 2025) starts `38` = Polytech Universe-4, and Surve-251230-K4KDR (436.995, packet of 2 Jan 2026) starts `47` = 2025-313V. Surve-251228B-K4KDR (436.175) is a 68-byte beacon, which carries no first byte; it stays on the beaconfit match (AD). The 435.84 note's packets (28 Apr 2026) start `40`, as on TinyGS.
 - `tools/joplin_dupes.py --pictures TEXT [--out DIR]` saves the pictures of the notes whose title contains TEXT to a folder, so they can be looked at or attached elsewhere.
 - Surv_CSTP_261114 entries checked by TinyGS uptime (packet time minus uptime = last boot) against our boot groups: A (436.905) boots in 2026-257F's slot; C (435.05) and D (435.14) have a 2025-313 power-on date, not 2026-257: C fits 2025-313AF (67277, one pass, 8 Hz) and D is the 2025-313AE (67276) beacon (earlier fits, 3 passes, 111x). Earlier hints (257J, 257E) withdrawn; Joplin aliases, hints and docs corrected.

@@ -26,3 +26,12 @@ assert jd.ids_line(67277, ids) == "NORAD 67277, 2025-313AF"
 assert jd.with_ids("text", 67277, ids).startswith("NORAD 67277, 2025-313AF\n\ntext")
 assert jd.with_ids("see 67277", 67277, ids) == "see 67277" and jd.with_ids("2025-313af x", 67277, ids) == "2025-313af x"
 print("joplin_dupes ok")
+
+# carve: sections move out by heading words
+_b = "NORAD 1\n\ntop\n\n## beacon data\nb\n\n---\n\n## Merged from: X\nf\n"
+_t, _r = jd.carve(_b, ["beacon data"])
+assert "## beacon data" in _t and "Merged from" not in _t and "Merged from: X" in _r and "top" in _r
+print("joplin_dupes carve ok")
+_n = [{"id": "1", "title": "SM-3.1 (435.84 frames)", "body": "a"}, {"id": "2", "title": "SM-3.1 (436.175 beacon)", "body": "b"}]
+assert jd.groups(_n) == []
+print("joplin_dupes transmitter notes ok")
