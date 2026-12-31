@@ -52,7 +52,7 @@ KNOWN_CHANNELS = [
     # known (any); the Surv_CSTP ones carry CSTP frames, which this scanner hears as SF8/62.5k.
     (436.905, 62.5, "2026-257F (101393; TinyGS Surv_CSTP_261114_A, boots Sat 02:19, F's slot)", "TinyGS uptime"),
     (437.200, 62.5, "TinyGS Surv_CSTP_261114_B", "TinyGS surveillance"),
-    (435.050, 62.5, "2025-313AF Vladivostok-2 beacon (67277; TinyGS Surv_CSTP_261114_C, power-on 2025-313, boot Sun 27 Dec 16:31; power-on 28 Dec 2025 16:16 = the 435.05 beacon CSV)", "total-uptime power-on + beaconfit"),
+    (435.050, 62.5, "2025-313AF Vladivostok-2 beacon (67277; shared with the first-byte 35 frames of CSTP-1.1, 57202; TinyGS Surv_CSTP_261114_C, power-on 2025-313, boot Sun 27 Dec 16:31; power-on 28 Dec 2025 16:16 = the 435.05 beacon CSV)", "total-uptime power-on + beaconfit"),
     (435.140, 62.5, "2025-313AE VM-3.1 beacon (67276; TinyGS Surv_CSTP_261114_D, same channel as the AE group)", "TinyGS uptime + beaconfit"),
     (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
     (435.250, None, "TinyGS Surve-260827-K4KDR = SURV-251c = Polytech Universe-4 (61747)", "TinyGS surveillance"),
