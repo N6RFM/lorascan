@@ -161,4 +161,11 @@ The 68-byte beacons of the 2025-313 satellites (AL, AF, AG, AE, AD) and of CSTP-
 python3 tools/satnotes.py --beacons al,af,ag,ae,ad,cstp21,cstp22 --joplin-token TOKEN
 ```
 
+Joplin's TinyGS survey notes (SURV-251c, Surve-...-K4KDR) that are the same satellite get one common name; the first command shows the renames, the second does them:
+
+```
+python3 tools/joplin_alias.py --joplin-token TOKEN
+python3 tools/joplin_alias.py --joplin-token TOKEN --apply
+```
+
 One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. To add a section to an existing note instead, add `--append "NOTE TITLE"` (for example `--bytes 48 --append "CSTP x.02"`). Add new satellites to the `SATS` table in `tools/satnotes.py`.

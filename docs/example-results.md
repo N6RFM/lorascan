@@ -187,6 +187,27 @@ Sat          Byte  Frames (MHz)  Beacon (MHz)             Frames  Days
 
 **2026-257 H draws a high current on most days (Texas, log to 22 Dec; open).** `tools/ibus.py` lists the CSTP telemetry frames of the 436.55 MHz channel by bus current. Until 10 Dec the current is a steady 0.15 to 0.2 A. From 11 Dec it rises to 1.5 to 2 A for runs of 5 to 10 minutes or more (as long as the pass lasts) on 8 of 11 days (11, 12, 16, 17, 18, 19, 21 and 22 Dec; 14, 15 and 20 Dec were heard and stayed normal), with Vbus down to about 8.0 V (7.57 V on 17 Dec). Most runs start between 16:20 and 16:50 UTC, two at 17:20 and 17:40; on 16, 18 and 19 Dec the frames earlier the same day are normal, so it is not a fixed clock time. Both sides of the Friday 23:40 UTC reboot show it, so it is not tied to the reboot. A 26-byte frame stream (first bytes `00027e0714`, 170 to 230 frames) appears on some of these days (16, 17 and 21 Dec) but also on days with normal current (5 to 10 Dec) and is absent on other high days (12, 18, 19 and 22 Dec), so it is not the cause. The cause is unknown; H's telemetry from other stations and the content of the 26-byte frames are the next things to compare.
 
+**TinyGS survey entries matched to satellites (30 Dec).** Scott (K4KDR) and Ben (PE2BZ) first heard many of these signals and filed them on TinyGS as survey entries (`Surve-<date>-<callsign>`, `SURV-nnn`), placeholders for frames with no name. Matched by channel against what we have identified (channel matches, not Doppler fits; Scott's frames would confirm each). A survey entry dated before a launch cannot be that launch's satellite.
+
+```
+Survey entry (Joplin / TinyGS)                    MHz      Satellite                               Strength
+SURV-251c = Surve-260827-K4KDR                    435.25   Polytech Universe-4 (61747, byte 38)    strong (DB 435.250, same TLE in TinyGS)
+Surve-251228-K4KDR = Surve-251228C-K4KDR          436.08   2025-313AF Vladivostok-2 (67277)        likely (DB 436.075)
+Surve-251228B-K4KDR                               436.175  2025-313AD SM-3.1 beacon (67275)        strong (beaconfit 436.17)
+Surve-251230-K4KDR                                436.995  2025-313V (67267, byte 47)              strong
+Surve-250803-K4KDR (SF9, 250 kHz)                 437.36   AstroLine-3 second TX (64886)           likely
+SURV-251b = Surve-260213                          436.35   Polytech Universe-5? (61745, DB 436.350) lead; 2026-257D also sits on this channel
+Surve-260422-PE2BZ                                430.91   COSMOS 2606 (67680)                     strong (PE2BZ fit)
+Surv_CSTP_261114_A / C / D                        436.905 / 435.05 / 435.14   2026-257F / J / E        likely (dated on the launch day)
+Surveillance-400                                  400.239  Tianqi constellation range              likely
+Surve-260325-PE2BZ                                435.84   AD or AF                                open
+SURV-251 (SF8 CR5, 62.5 kHz)                      437.4    none                                    open
+Surv_CSTP_261114_B                                437.20   perhaps one of 2026-257 K to N (101397-101400)   open
+Surve-260425-K4KDR, Surve-260427-K4KDR            430.63, 431.05   outside our scans               open
+```
+
+Duplicates: SURV-251c and Surve-260827 are one channel and one satellite; so are SURVE-251228 and Surve-251228C, and SURV-251b and Surve-260213. `tools/joplin_alias.py` renames the Joplin survey notes to one common name.
+
 **Which beacon belongs to which satellite (Texas, 21 Dec).** `tools/beaconfit.py` fits each beacon spacecraft (one boot-time group) against the orbits of its own launch, pass by pass, using only that spacecraft's frames. The result is a name for each beacon channel. Unlike the first-byte frames, beacons separate the members of a pair, because each beacon is fitted alone and fits its own satellite at 2 to 5 Hz.
 
 ```
