@@ -41,6 +41,7 @@ SATS = {
     "3f": ("2025-155J", 64884, "CSTP-4.4", "Texas 23 Dec: J 6 Hz vs G 113 Hz (19x); 22 Dec: J 19 Hz vs G 110 Hz"),
     "48": ("2026-257F", 101393, "CSTP x.02", "Texas 29 Dec: F 10 Hz vs 146 Hz (14.6x, 10 frames, 1 to 62 degrees); 28 Dec: F 3 Hz vs 26 Hz (8.7x); F first on 5 passes"),
     "36": ("2024-199AU", 61777, "CSTP-2.1", "Texas 30 Dec: AU 7 Hz vs 69 Hz (9.9x, 4 frames, 7 to 13 degrees); 29 Dec: AU 68 Hz vs 284 Hz (4.2x, 6 frames); first on three passes"),
+    "35": ("2023-091AB", 57191, "Polytech Universe-3", "likely, not confirmed: Texas 7 to 30 Dec, all 26 frames (15 days, 1 or 2 per pass) screened against 17033 objects: 57191 0.6 kHz rms about one offset, next in the sky 7 kHz; CSTP-1.1 (57202) fits as well but is registered at 436.075; SatNOGS DB lists 57191 at 435.050 LoRa 62.5k"),
     # more, for --bytes
     "4d": ("2026-257D", 101391, "Germes 4", "Texas fits 2-7 Hz on 4 passes; PE2BZ agrees"),
     "3c": ("2025-155V", 64895, "CSTP-4.1", "Texas and PE2BZ fits (two stations)"),
