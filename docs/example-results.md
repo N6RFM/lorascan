@@ -42,8 +42,8 @@ Each object has a catalogue designation (launch plus letter) and NORAD number. A
 | 2025-313 | AD | 67275 | `40` | SM-3.1 | - | confirmed (Texas, elements under 6 h old: first on 17 Dec 16:09 UTC 5.6x, 17 Dec 17:40 UTC 2.3x and 19 Dec 03:53 UTC, 6 frames at 3 Hz vs 201 Hz, 67x; 19 Dec 05:26 UTC 46 Hz vs 90 Hz, 2.0x; earlier: first on 10 Dec, 3.5x). Bristol's three frames of 18 Dec 15:44 UTC do not fit AD (1,543 Hz, rank 42): unexplained, not a contradiction of the Texas fits | agrees (435.840; also 436.176); DB name Object AD | SM-3.1 (2 transmitters) |
 | 2025-313 | AE | 67276 | `43` | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (Texas: first on 4 of 5 passes, margins to 40x; second on the fifth) | not in DB | VM-3.1 |
 | 2025-313 | AE | 67276 | beacon, 435.141 MHz | VM-3.1 | Voyenmekh? (from the name) [3] | confirmed (PE2BZ) | not in DB | VM-3.1 |
-| 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-1) | Grifon-1 |
-| 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | - | - | confirmed (PE2BZ) | agrees (Grifon-3) | Grifon-3 |
+| 2025-313 | AK | 67281 | 401.315 MHz, 125 kHz | Grifon-1 | - | confirmed (PE2BZ) | agrees (Grifon-1) | Grifon-1 |
+| 2025-313 | AJ | 67280 | 401.440 MHz, 125 kHz | Grifon-3 | - | confirmed (PE2BZ) | agrees (Grifon-3) | Grifon-3 |
 | 2025-155 | V | 64895 | `3c` | CSTP-4.1 | STC [1] | confirmed, two stations | other channel (DB lists 436.725, the beacon) | CSTP-4.1 |
 | 2025-155 | H | 64883 | `3d` | CSTP-4.2 | STC [1] | confirmed | other channel (DB lists 437.162) | CSTP-4.2 |
 | 2025-155 | G | 64882 | `3e` | CSTP-4.3 | STC [1] | confirmed | agrees (435.575) | CSTP-4.3 |
@@ -71,7 +71,7 @@ All four launches are rideshares on a Roscosmos Soyuz-2.1b with a Fregat upper s
 
 Operator sources: [1] nanosats.eu, CSTP 4 (3U CubeSat built and operated by STC, Spetsialny Tekhnologichesky Center); [2] KeepTrack launch pages (CSTP-2.11 under STTS; Grifon-3 as 2025-313AL, NOVSU); [3] Glavkosmos news and launch pages (Polytech Universe-4 and -5 by Peter the Great St. Petersburg Polytechnic University, SPbPU; VM-3.1 named for Voyenmekh); [4] russianspaceweb.com/ionosfera-1-2.html; [5] russianspaceweb.com/ionosfera-3-4.html; [6] russianspaceweb.com/aist2t.html; [7] orbitalradar.com, Soyuz Rideshare 17.
 
-Open: KeepTrack lists Grifon-3 as 2025-313AL, but the SatNOGS DB names 67280 (2025-313AJ) Grifon-3. One of the two is wrong, and our table leaves AK and AJ unnamed until it is settled. First byte `44` is AL (confirmed on four Texas passes), so if KeepTrack is right, `44` is Grifon-3 on 437.485 MHz; nothing here confirms that yet.
+Open: KeepTrack lists Grifon-3 as 2025-313AL, but the SatNOGS DB names 67280 (2025-313AJ) Grifon-3. One of the two is wrong. We take AJ as Grifon-3 (SatNOGS and TinyGS agree, PE2BZ hears it at 401.440 MHz, AK is Grifon-1 and AA is Grifon-2) and leave AL unnamed, with KeepTrack's name noted. First byte `44` is AL (confirmed on four Texas passes); nothing confirms the KeepTrack name.
 
 **Beacon channels.** The 68-byte beacons have no first byte, so they are fitted by channel (`tools/passfit.py --mhz LO HI --min-frames 3`). Two 2026-257 beacons, heard only on 4 and 5 Dec, gave one usable pass each, so they stay leads:
 
