@@ -69,7 +69,7 @@ KNOWN_CHANNELS = [
     (436.350, None, "2026-257D Germes 4 (101391; TinyGS Surve-260213 = SURV-251b, packets start 4d on 30 Dec)", "TinyGS packets"),
     (436.520, None, "TinyGS Surve-260605", "TinyGS surveillance"),
     (436.080, None, "TinyGS Surve-251228C-K4KDR = SURVE-251228-K4KDR = 2025-313AF (67277, DB 436.075)", "TinyGS surveillance"),
-    (436.175, None, "2025-313AD SM-3.1 beacon (67275); the 2 Jan and 27 Mar 2026 packets on this channel (power-on 28 Dec 2025 11:00 UTC, not AD) are another spacecraft", "Joplin beacon CSV power-on"),
+    (436.175, None, "2025-313AD SM-3.1 beacon (67275); the 2 Jan and 27 Mar 2026 packets on this channel are not AD (power-on 16:56 and 16:02 UTC if the pages showed Texas time, one hour earlier if Bristol) and not one spacecraft", "Joplin beacon CSV power-on"),
     (436.995, None, "Surve-251230-K4KDR = 2025-313V (67267)", "Joplin survey + Doppler fit"),
     (437.485, None, "TinyGS Surve-260707-K4KDR", "TinyGS surveillance"),
 ]

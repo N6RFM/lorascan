@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- The TinyGS screenshots may have been taken in Texas or Bristol, so their power-ons are given for Texas and are one hour earlier if Bristol; the conclusions (two spacecraft 54 minutes apart, neither AD; Polytech Universe-4/5 16 minutes apart, after launch) do not depend on it.
+- TinyGS screenshots in the Joplin notes show the viewer's local time (Chicago), not UTC. Surve-251228B (2 Jan 2026) powers on 16:56 UTC and the 27 Mar 2026 packet 16:02 UTC: two spacecraft, neither AD; Polytech Universe-4/5 power on 04:59/04:43 UTC on 5 Nov 2024. The earlier "one spacecraft at 11:00" is withdrawn.
 - Polytech Universe-5 (61745) at 437.885 MHz is likely: its Nov 2024 beacon (Joplin note, TinyGS packet) has a power-on 16 minutes from Polytech Universe-4 (byte 38), hours from the CSTP beacons; with the TinyGS name and the SatNOGS channel that is three agreeing facts (docs/example-results.md). No elements, so no Doppler fit.
 - CSTP-2.2 (61775) is confirmed (three agreeing passes, its own power-on, SatNOGS lists 437.050 MHz). The SatNOGS DB lists Polytech Universe-5 (61745) at 436.350 MHz (inactive), the channel of 2026-257D, which is probably a mis-assignment; recorded in docs/example-results.md.
 - AstroLine-3 (64886): the first transmitter, 435.865 MHz (SF8, CR 4/5, 125 kHz, packet of 14 Nov 2025, from the Joplin note), is recorded next to the second, 437.36 MHz (SF9, 250 kHz): channel hint in classify.py and the survey table.
