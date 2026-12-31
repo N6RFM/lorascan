@@ -55,8 +55,8 @@ KNOWN_CHANNELS = [
     (435.050, 62.5, "TinyGS Surv_CSTP_261114_C", "TinyGS surveillance"),
     (435.140, 62.5, "TinyGS Surv_CSTP_261114_D", "TinyGS surveillance"),
     (436.240, None, "TinyGS VM-3.1 (2 TX)", "TinyGS surveillance"),
-    (435.250, None, "TinyGS Surve-260827-K4KDR", "TinyGS surveillance"),
-    (437.360, None, "TinyGS AstroLine-3 (2 TX)", "TinyGS surveillance"),
+    (435.250, None, "TinyGS Surve-260827-K4KDR = SURV-251c = Polytech Universe-4 (61747)", "TinyGS surveillance"),
+    (437.360, None, "TinyGS AstroLine-3 (2 TX) = Surve-250803-K4KDR (SF9, 250k)", "TinyGS surveillance"),
     # app.tinygs.com/satellite/KOSAR 1.5 433: LoRa 436.1 MHz, SF8, BW 125k, CR 4/5, sync 0x34; NORAD 67264 = 2025-313S
     (436.100, 125.0, "KOSAR 1.5 433 (67264, 2025-313S)", "TinyGS"),
     # the app.tinygs.com/satellitesSurv list (last-packet frequency, so Doppler of +-10 kHz is in it), 2026-12-05
@@ -65,9 +65,11 @@ KNOWN_CHANNELS = [
     (430.630, None, "TinyGS Surve-260425-K4KDR", "TinyGS surveillance"),
     (430.750, None, "TinyGS Surve-260423-K4KDR", "TinyGS surveillance"),
     (435.840, None, "TinyGS Surve-260325-PE2BZ", "TinyGS surveillance"),
-    (436.350, None, "TinyGS Surve-260213 (= 2026-257D?)", "TinyGS surveillance"),
+    (436.350, None, "TinyGS Surve-260213 = SURV-251b (dated before the 2026-257 launch: Polytech Universe-5? DB 436.350); 2026-257D also sits here", "TinyGS surveillance"),
     (436.520, None, "TinyGS Surve-260605", "TinyGS surveillance"),
-    (436.080, None, "TinyGS Surve-251228C-K4KDR", "TinyGS surveillance"),
+    (436.080, None, "TinyGS Surve-251228C-K4KDR = SURVE-251228-K4KDR = 2025-313AF (67277, DB 436.075)", "TinyGS surveillance"),
+    (436.175, None, "Surve-251228B-K4KDR = 2025-313AD SM-3.1 beacon (67275)", "Joplin survey + beacon fit"),
+    (436.995, None, "Surve-251230-K4KDR = 2025-313V (67267)", "Joplin survey + Doppler fit"),
     (437.485, None, "TinyGS Surve-260707-K4KDR", "TinyGS surveillance"),
 ]
 
