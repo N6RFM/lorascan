@@ -87,6 +87,7 @@ LAT=40.0 LON=-90.0 ALT=200 tools/ident.sh active.json detections.jsonl 2>&1 | ta
 Which satellite sends which beacon (fits each boot-time group against its launch; one dot per spacecraft, a few minutes; use made-up coordinates here, your own on the command line):
 
 ```
+.venv/bin/python tools/poweron.py --log detections.jsonl --launch 2025-313   # fast: which beacons power on together
 .venv/bin/python tools/beaconfit.py --elements-dir elements-archive --lat 40.0 --lon -90.0 --alt 200 --launch 2026-257
 ```
 A TLE file for Gpredict from the shared list (`~/satelements/gpredict.tle`; 2026-257 and 2025-155 by default, `--launch` and `--norad` add more):

@@ -40,6 +40,7 @@
 | `docs/example.md` | worked example, an index of seven pages (`docs/example-collect.md`, `-fit`, `-cases`, `-chase`, `-results`, `-neighbours`, `-other-stations`): mapping the unknown LoRa satellites of one launch to NORAD ids |
 | `data/pe2bz/` | PE2BZ's own files (the per-pass fit of first byte `49` and his evidence document of 29 Nov 2026, not under our licence), with a README on where they and the rest of his posts are; `test/test_pe2bz_data.py` checks the transcription |
 | `shared_elements.py` | the one CelesTrak Active download shared with groundtrack through `~/satelements/` (file, state, lock; 2 h 5 min, 12 h for groundtrack, 24 h after a 403); standard library only, the same file is kept in groundtrack |
+| `tools/poweron.py` | power-on moment of every CSTP beacon spacecraft in the log, by channel (fast, no Doppler fit) |
 | `tools/beaconfit.py` | which satellite sends which beacon: fits each boot-time group against the orbits of its launch |
 | `tools/byteframes.py` | every CRC-ok 130-byte frame with one first byte: time (UTC and Texas), pass, hours after the Friday 23:40 UTC reboot window, and per-day counts of first bytes 48 to 4d (`python3 tools/byteframes.py detections.jsonl 49`) |
 | `tools/ibus.py` | runs of CRC-ok CSTP telemetry frames whose Ibus is above a limit (default 500 mA): time (UTC and local), frames, Ibus and Vbus range, reboot slot, runs by UTC hour, and per-day counts (`python3 tools/ibus.py detections.jsonl --mhz 436.45 436.65 --hours 15 18`; `--hours` also lists, per day, every frame heard in those UTC hours) |
