@@ -9,6 +9,7 @@ Polytech Universe-4) or a TinyGS survey name (Surve-251228C-K4KDR, SURV-251c).  
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN"                    # list the groups (changes nothing)
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge all        # merge every group
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --merge 2,5        # merge groups 2 and 5 only
+    python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --ids [--apply]      # add 'NORAD n, designator' as the first line where a note has neither
     python3 tools/joplin_dupes.py --joplin-token "$JTOKEN" --retitle [--apply]  # long titles from an earlier version -> given name only
 
 A merge keeps the note with the most text, renames it to the given name alone (Vladivostok-2; a satellite with no given name gets its designator; --keep-title leaves the title), appends each other note's text to it under "Merged from: <old title>", and moves the other
@@ -80,6 +81,22 @@ def long_title(norad, ids):
     d, names = ids[norad]
     given = [x for x in names if not re.match(r"(?i)surv", x)]
     return " ".join(x for x in [d, given[0].replace("_", " ") if given else ""] if x) + " (%d)" % norad
+
+
+def ids_line(norad, ids):
+    """'NORAD 67277, 2025-313AF': the first line of a satellite note, so a title with only the given name stays searchable by number."""
+    d = ids[norad][0]
+    return "NORAD %d%s" % (norad, ", " + d if d else "")
+
+
+def lacks_ids(body, norad, ids):
+    """True when the note text has neither the NORAD number nor the designator."""
+    d = ids[norad][0]
+    return str(norad) not in body and not (d and d.lower() in body.lower())
+
+
+def with_ids(body, norad, ids):
+    return body if not lacks_ids(body, norad, ids) else ids_line(norad, ids) + "\n\n" + body
 
 
 def retitle(notes, ids):
@@ -187,6 +204,10 @@ def merge(j, gs, picked, ids, rename=True):
         put = {}
         if add:
             put["body"] = body.rstrip() + add
+        if key[0] == "n":
+            put["body"] = with_ids(put.get("body", body), key[1], ids)
+            if put["body"] == body:
+                del put["body"]
         if rename and key[0] == "n" and given_title(key[1], ids) != keep["title"]:
             put["title"] = given_title(key[1], ids)
         if put:
@@ -207,13 +228,29 @@ def main(argv=None):
     ap.add_argument("--notebook", default="Satellite Decodes")
     ap.add_argument("--keep-title", action="store_true", help="do not rename the kept note to its given name")
     ap.add_argument("--retitle", action="store_true", help="give notes titled '<designator> <name> (<NORAD>)' the given name alone (shows; add --apply)")
-    ap.add_argument("--apply", action="store_true", help="with --retitle: do it")
+    ap.add_argument("--ids", action="store_true", help="put 'NORAD n, designator' on the first line of each satellite note that has neither (shows; add --apply)")
+    ap.add_argument("--apply", action="store_true", help="with --retitle or --ids: do it")
     ap.add_argument("--merge", help="'all' or group numbers like 1,3 (without this, only list)")
     a = ap.parse_args(argv)
     j = satnotes.Joplin(a.joplin_token)
     notes = fetch(j, a.notebook)
     gs = groups(notes)
     ids = identities()
+    if a.ids:
+        regs = {n: [name_re(x) for x in v[1]] for n, v in ids.items()}
+        todo = []
+        for note in notes:
+            sats = satellites_in(note["title"], ids, regs)
+            if len(sats) == 1:
+                n = next(iter(sats))
+                if lacks_ids(note.get("body") or "", n, ids):
+                    todo.append((note, n))
+        for note, n in todo:
+            if a.apply:
+                j.call("PUT", "/notes/%s" % note["id"], json.dumps({"body": with_ids(note.get("body") or "", n, ids)}).encode(), {"Content-Type": "application/json"})
+            print("%s  %-36s  %s" % ("added" if a.apply else "would add", note["title"][:36], ids_line(n, ids)))
+        print("%d note(s)%s" % (len(todo), "" if a.apply else " (nothing changed; add --apply)"))
+        return 0
     if a.retitle:
         todo = retitle(notes, ids)
         for note, new in todo:

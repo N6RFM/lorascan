@@ -20,4 +20,7 @@ ids = jd.identities()
 assert jd.given_title(67277, ids) == "Vladivostok-2" and jd.given_title(67267, ids) == "2025-313V" and jd.given_title(67680, ids) == "COSMOS 2606"
 rt = jd.retitle([{"id": "1", "title": "2025-313AF Vladivostok-2 (67277)"}, {"id": "2", "title": "2025-313V (67267)"}, {"id": "3", "title": "SM-3.1"}], ids)
 assert [(n["id"], t) for n, t in rt] == [("1", "Vladivostok-2"), ("2", "2025-313V")], rt
+assert jd.ids_line(67277, ids) == "NORAD 67277, 2025-313AF"
+assert jd.with_ids("text", 67277, ids).startswith("NORAD 67277, 2025-313AF\n\ntext")
+assert jd.with_ids("see 67277", 67277, ids) == "see 67277" and jd.with_ids("2025-313af x", 67277, ids) == "2025-313af x"
 print("joplin_dupes ok")

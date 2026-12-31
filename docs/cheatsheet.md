@@ -168,6 +168,7 @@ python3 tools/joplin_alias.py --joplin-token TOKEN
 python3 tools/joplin_alias.py --joplin-token TOKEN --apply
 python3 tools/joplin_dupes.py --joplin-token TOKEN              # list Joplin notes that are the same satellite
 python3 tools/joplin_dupes.py --joplin-token TOKEN --merge all  # merge them (shorter notes go to the Joplin trash); the kept note is titled by its given name
+python3 tools/joplin_dupes.py --joplin-token TOKEN --ids       # first line 'NORAD n, designator' on notes that have neither; add --apply
 python3 tools/joplin_dupes.py --joplin-token TOKEN --retitle    # long titles (designator name (NORAD)) -> given name alone; add --apply
 ```
 
