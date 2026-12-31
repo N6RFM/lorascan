@@ -34,7 +34,7 @@ assert classify.channel_hints(436.906e6, 62500)[0][0] == "TinyGS Surv_CSTP_26111
 assert any("VM-3.1" in h[0] for h in classify.channel_hints(436.236e6, 62500))
 assert any("VM-3.1" in h[0] for h in classify.channel_hints(436.236e6, 125000))
 assert not any("Surv_CSTP" in h[0] for h in classify.channel_hints(436.905e6, 125000))
-assert classify.channel_hints(430.9005e6, 62500)[0][0] == "TinyGS Surve-260422-PE2BZ"
+assert classify.channel_hints(430.9005e6, 62500)[0][0] == "COSMOS 2606 (67680, 2026-023G; TinyGS Surve-260422-PE2BZ), PE2BZ"
 assert any("Surve-260325-PE2BZ" in h[0] for h in classify.channel_hints(435.84e6, 62500))
 assert any("Surve-260707-K4KDR" in h[0] for h in classify.channel_hints(437.49e6, 62500))
 print("our frame:", classify.cstp_line(o))
