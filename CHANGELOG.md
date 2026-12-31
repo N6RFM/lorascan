@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- satnotes (the Joplin notes tool) now uses the names of the identification table: 2025-313AF is Vladivostok-2, and 2024-199K (`3b`, CSTP-2.11) and 2024-199N (`38`, Polytech Universe-4) are added. SM-3.1, Vladivostok-2 and CSTP-2.1 have two transmitters and get two notes each, titled "<name> (<MHz> frames)" and "<name> (<MHz> beacon)", so a rerun does not make a second merged note. New test/test_satnotes_names.py checks the tool's names, designators and NORAD numbers against docs/example-results.md.
 - Credits: AUTHORS.md and the README now name Scott (K4KDR) for the survey entries he found and filed, and PE0SAT for the COSMOS 2026-023 channel list and the Surv_CSTP_261114_A and _C entries.
 - Total-uptime power-on check of the CSTP beacons (documented in docs/example-results.md): Surv_CSTP_261114_C is confirmed as 2025-313AF (power-on 28 Dec 2025 16:16 = the AF beacon note). Surve-251228B and the 27 Mar 2026 packet on 436.175 MHz power-on at 11:00, five hours before every measured 2025-313 object, so they are not SM-3.1 and go back to open; the Surve-251228B alias is removed from the SM-3.1 satellite (joplin_dupes, joplin_alias) and the 436.175 channel hint says so.
 - A note titled "<name> (<MHz> frames)" or "<name> (<MHz> beacon)" is one transmitter of a satellite and is never grouped or merged back; `--carve ... --keep-as TITLE` renames the note that keeps the other sections.
