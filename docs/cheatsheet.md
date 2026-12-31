@@ -110,6 +110,7 @@ Fit every pass of one first byte on its own (the same object should be first on 
 .venv/bin/python tools/passfit.py --byte 4b --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200
 .venv/bin/python tools/passfit.py --mhz 437.55 437.60 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # a channel, beacons too
 .venv/bin/python tools/passfit.py --mhz 436.54 436.57 --len 68 --elements /tmp/active-new.json --lat 40.0 --lon -90.0 --alt 200   # only the 68-byte beacons on a shared channel
+.venv/bin/python tools/poolfit.py --byte 35 --family 2023-091,2024-199,2025-155,2025-313 --elements-dir elements-archive --lat 40.0 --lon -90.0 --alt 200   # a satellite heard once or twice per pass: all passes in one fit
 ```
 Each pass with the elements nearest in time (the Update elements button keeps dated copies in `elements-archive/`; add others with `tools/epochs.py add FILE --when 2026-12-11T21:05:00Z`): add `--elements-dir elements-archive` to `passfit.py` or `assign.py`.
 
