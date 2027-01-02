@@ -52,6 +52,8 @@
 | `tools/export_tle.py` | a three-line TLE file (Alpha-5 above 99999) from the shared CelesTrak list, for Gpredict; `docs/elements.md#a-tle-file-for-gpredict` |
 | `elements_src.py` | configurable TLE/OMM sources for Update elements, with CelesTrak's download limits enforced (2 h 5 min per file, 10 min between requests, 60 MB/day, 6 h stop after 301/403/404/429); sources in `elements-sources.json`, state in `elements-sources-state.json`, copies in `elements-cache/` |
 | `tools/single.py` | candidates for a single detection: objects above the horizon whose predicted Doppler fits the measured frequency (a lead, not an identification) |
+| `tools/satinfo.py` | what the log holds on the satellites you name (name or NORAD number): passes, frequencies, frames sent or not sent to SatNOGS; `--frames`, `--detections`, `--fits`, `--csv` (see [identification.md](identification.md)) |
+| `tools/tianqi_sat.py` | every logged frame of the named Tianqi satellites with receive details (see [how-it-works.md](how-it-works.md), Tianqi frames) |
 | `tools/boots.py` | groups beacon frames by boot time (time received minus uptime): frames in one group are one physical satellite, across passes and channels |
 | `beacons.py` | groups beacon frames into satellites by boot time (time received minus uptime), a frame number that only grows and the channel; used by `tools/boots.py` and the BOOT-TIME CHECK in the Identify summary |
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |

@@ -114,6 +114,15 @@ Fit every pass of one first byte on its own (the same object should be first on 
 .venv/bin/python tools/poolfit.py --byte 35 --family 2023-091,2024-199,2025-155,2025-313 --elements-dir elements-archive --lat 40.0 --lon -90.0 --alt 200   # a satellite heard once or twice per pass: all passes in one fit
 .venv/bin/python tools/poolfit.py --mhz 436.50 436.60 --clock 2023-03-15 2023-07-13 --family 2023-091 --elements-dir elements-archive --lat 40.0 --lon -90.0 --alt 200   # 68-byte beacons with a 2023 clock (Polytech Universe-3 shows May 2023)
 ```
+Reading a `poolfit` result, and three things that fool it:
+```
+.venv/bin/python tools/poolfit.py --mhz 437.35 437.37 --norad 64886 --elements-dir elements-archive --lat 40.0 --lon -90.0 --alt 200 --min-frames 1   # one candidate: "visible at 90%" is then the only test
+.venv/bin/python tools/poolfit.py --mhz 437.78 437.80 --len 68 --elements-dir elements-archive --lat 40.0 --lon -90.0 --alt 200 --min-frames 3 --top 4   # no --family: every object is tried (slow, for a surprise)
+.venv/bin/python tools/shiftcheck.py --log detections.jsonl --since 2026-12-04    # days when the radio sat off frequency: frames of those days are not on their true channel
+.venv/bin/python tools/homechan.py --log detections.jsonl --since 2026-12-04      # each satellite's channels with the shifted frames left out
+```
+A good fit has a small rms (tens to a few hundred Hz), the same object first with a clear gap, and "visible 100%". (1) A single candidate (`--norad`) has no rivals: run the family too. (2) A channel window takes in every satellite on it: a fit that is loose or mixed often is two transmitters (use `--len`, `--clock`, or a narrower `--mhz`). (3) Frames from a shifted day show up 0.8 MHz or so off their true channel and fit nothing (on 14 to 18 Dec 2026 they produced four false "beacons"): run `shiftcheck.py` before trusting a channel that appears on those days only.
+
 Each pass with the elements nearest in time (the Update elements button keeps dated copies in `elements-archive/`; add others with `tools/epochs.py add FILE --when 2026-12-11T21:05:00Z`): add `--elements-dir elements-archive` to `passfit.py` or `assign.py`.
 
 Do our NORAD numbers agree with the SatNOGS DB (and does TinyGS list them)? `python3 tools/satnogs_check.py` lists, for each object of our table, what the DB holds (name, status, LoRa transmitters) and flags a transmitter that the DB puts on the channel of a different object of ours (`--launches 2026-257` adds that launch, `--tol 30` narrows the channel match; the table is `OURS` at the top of the tool).
