@@ -40,6 +40,7 @@ KNOWN_CHANNELS = [
     (400.265, 125.0, "Tianqi constellation (LoRa SF10/125k, LDRO on)", "TinyGS"),
     # seen by this scanner and matched by Doppler fit (identify.py) on 2026-12-04; one station, a few passes:
     # leads to check, not an identification, and the same channel can carry more than one satellite
+    (436.270, 62.5, "CSTP-1.2 (57186, 2023-091W): 68-byte beacons confirmed by Doppler fit and daily reboot, Jan 2027", "Doppler fit + TinyGS"),
     (436.076, 62.5, "seen: CSTP-1.1 (57202) 68-byte beacons (2023 clock); AF (67277) 130-byte frames share the channel", "Doppler fit"),
     (437.321, 62.5, "seen: CSTP-4.1 (2025-155V, 64895) 68-byte beacons", "Doppler fit"),
     (436.550, 62.5, "Polytech Universe-3 (57191): 68-byte beacons confirmed by power-on, 31 Dec 2026; also 2026-257H (101395) 130-byte frames", "Doppler fit"),
