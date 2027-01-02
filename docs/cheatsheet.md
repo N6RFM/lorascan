@@ -146,34 +146,12 @@ grep "rotor:" ~/lorascan/scan.err | grep 257J                                   
 More on [Investigations](investigation.md#from-a-shell).
 
 ## Worked example
-The method for an unknown LoRa satellite is on [example.md](example.md).
+The method for an unknown LoRa satellite is on [example.md](example.md); the results are in the [survey repository](https://github.com/N6RFM/lora-sat-survey-435-438mhz).
 
 ## Release (you do this, not Claude)
 Tests, then `git push`, `git tag -a vX.Y.Z`, push the tag, `gh release create`. See [releasing.md](releasing.md).
 
-## Add identified satellites to the Joplin log
+## Joplin notes
 
-Joplin open, Web Clipper enabled (Tools > Options > Web Clipper, copy the token):
+The tools that write the identified satellites into Joplin (`satnotes.py`, `joplin_alias.py`, `joplin_dupes.py`) moved to the [survey repository](https://github.com/N6RFM/lora-sat-survey-435-438mhz), with the results table they follow. Run them from a checkout of it, with the same `--log detections.jsonl` and `--iq iq` paths; the Joplin token goes in `export JTOKEN=` and `--joplin-token "$JTOKEN"`.
 
-```
-python3 tools/satnotes.py --log detections.jsonl --iq iq --out ~/satnotes --bytes 4c,49,4a,4b,47,44,3f --joplin-token TOKEN
-```
-
-The 68-byte beacons of the 2025-313 satellites (AL, AF, AG, AE, AD) and of CSTP-2.1 and CSTP-2.2 go in the same way; each section is added to that satellite's note, or becomes a new note called `... beacon`:
-
-```
-python3 tools/satnotes.py --beacons al,af,ag,ae,ad,cstp21,cstp22 --joplin-token TOKEN
-```
-
-Joplin's TinyGS survey notes (SURV-251c, Surve-...-K4KDR) that are the same satellite get one common name; the first command shows the renames, the second does them:
-
-```
-python3 tools/joplin_alias.py --joplin-token TOKEN
-python3 tools/joplin_alias.py --joplin-token TOKEN --apply
-python3 tools/joplin_dupes.py --joplin-token TOKEN              # list Joplin notes that are the same satellite
-python3 tools/joplin_dupes.py --joplin-token TOKEN --merge all  # merge them (shorter notes go to the Joplin trash); the kept note is titled by its given name
-python3 tools/joplin_dupes.py --joplin-token TOKEN --ids       # first line 'NORAD n, designator' on notes that have neither; add --apply
-python3 tools/joplin_dupes.py --joplin-token TOKEN --retitle    # long titles (designator name (NORAD)) -> given name alone; add --apply
-```
-
-One note per satellite goes into the notebook Satellite Decodes (name or NORAD number as title, LoRa settings, hex frames, KISS file, IQ snippets). A title already in the notebook is skipped. To add a section to an existing note instead, add `--append "NOTE TITLE"` (for example `--bytes 48 --append "CSTP x.02"`). Add new satellites to the `SATS` table in `tools/satnotes.py`.

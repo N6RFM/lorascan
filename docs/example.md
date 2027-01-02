@@ -29,13 +29,9 @@ flowchart LR
 |---|---|---|
 | 1, 2 | [Collecting blind, and reading the frames](example-collect.md) | the scan, the two frame families, first byte as a unit number, boot times |
 | 3 | [Doppler-fitting against the catalogue](example-fit.md) | catalogue names and numbers, reading a fit, what helped |
-| 3 | [Case files](example-cases.md) | the signals fitted pass by pass, with the numbers |
 | 4 | [Chasing one object: 2026-257J](example-chase.md) | predict its passes, point the rotor, fit each pass alone |
-| 5 | [Confidence, names and what is still open](example-results.md) | what is confirmed, likely, weak or open; the Names table |
-| | [Neighbours that fit alike](example-neighbours.md) | the joint assignment; elements nearest in time |
-| | [Other stations' data](example-other-stations.md) | PE2BZ and TA8WTF: what they gave and what we learned |
 
-**Start with the [results](example-results.md)** if you want the answer; the other pages show how each part was reached.
+The results of the survey itself (what is confirmed, likely or open; the case files with the numbers; neighbours that fit alike; other stations' data; suggestions for TinyGS and SatNOGS) have their own repository: **[lora-sat-survey-435-438mhz](https://github.com/N6RFM/lora-sat-survey-435-438mhz)**. It is where the findings are kept and updated.
 
 ## What to do with the result
 

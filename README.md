@@ -22,7 +22,7 @@ Works with an **Airspy R2 behind a spyserver**, an **Airspy R2 or Mini plugged i
 | [Choosing the radio](docs/radios.md) | Airspy through a spyserver, native Airspy R2 / Mini, SoapySDR |
 | [Using the scanner](docs/usage.md) | everyday commands, sweeping versus sitting on one channel, the web UI |
 | [Investigations](docs/investigation.md) | pick satellites to investigate, see their passes, share the radio and the rotor with groundtrack |
-| [Worked example](docs/example.md) | a real case: mapping the unknown LoRa satellites of one launch to NORAD ids, with the evidence, the confidence, and a closer look at one object (predict its passes, point the rotor, fit each pass) |
+| [Worked example](docs/example.md) | the method on a real case: collect blind, read the frames, Doppler-fit against the catalogue, chase one object. The survey results are in [lora-sat-survey-435-438mhz](https://github.com/N6RFM/lora-sat-survey-435-438mhz) |
 | [Keeping elements fresh](docs/elements.md) | refreshing orbital elements, the stale-elements warning, and the one CelesTrak download shared with [groundtrack](https://github.com/N6RFM/groundtrack), and a TLE file for Gpredict |
 | [After a pass: reports and identification](docs/identification.md) | reports, Doppler identification, spacecraft IDs in frames |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and fixes |
@@ -77,7 +77,7 @@ version 0.5.3 when this was written) by **LibreCube and Hamza Hassan**, MIT lice
 packets but cannot decode them. `lora_tx.py` (the synthetic transmitter used by the simulator and tests) is adapted
 from softlora's test helpers.
 
-**Other people's data.** The identification work in [docs/example.md](docs/example.md) uses fits and first-byte tables from **PE2BZ (Ben)**, who identified several of the 2026-257 objects independently from his own TinyGS logs, and the first-byte unit-number idea and frame comparisons of **TA8WTF**. The TinyGS survey entries matched to satellites in [docs/example-results.md](docs/example-results.md) were mostly found and filed by **K4KDR (Scott)** and **PE2BZ**, with **PE0SAT**'s channel list for the COSMOS 2026-023 group and his entries Surv_CSTP_261114_A and _C. Their results are weighed the same as ours.
+**Other people's data.** The identification work in [the survey](https://github.com/N6RFM/lora-sat-survey-435-438mhz) uses fits and first-byte tables from **PE2BZ (Ben)**, who identified several of the 2026-257 objects independently from his own TinyGS logs, and the first-byte unit-number idea and frame comparisons of **TA8WTF**. The TinyGS survey entries matched to satellites in [the survey results](https://github.com/N6RFM/lora-sat-survey-435-438mhz/blob/main/docs/results.md) were mostly found and filed by **K4KDR (Scott)** and **PE2BZ**, with **PE0SAT**'s channel list for the COSMOS 2026-023 group and his entries Surv_CSTP_261114_A and _C. Their results are weighed the same as ours.
 
 **What lorascan adds:** the blind wideband detector, the sweep and retune engine, the spyserver / native Airspy /
 SoapySDR sources, the web UI, logging, the same-slope alias retry, the frame decoders in `classify.py`, and the offline
