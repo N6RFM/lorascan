@@ -39,8 +39,7 @@
 | `satnogs_db.py` | read-only SatNOGS DB lookups for identify: names, and whether a LoRa transmitter is listed near a frequency |
 | `satnogs.py` | SatNOGS DB upload: what is offered, the request, the ledger of frames already sent |
 | `tianqi_id.py` | names the Tianqi satellite behind a decoded frame (byte 7 + which TIANQI was above the horizon) |
-| `docs/example.md` | worked example, an index of seven pages (`docs/example-collect.md`, `-fit`, `-cases`, `-chase`, `-results`, `-neighbours`, `-other-stations`): mapping the unknown LoRa satellites of one launch to NORAD ids |
-| `data/pe2bz/` | PE2BZ's own files (the per-pass fit of first byte `49` and his evidence document of 29 Nov 2026, not under our licence), with a README on where they and the rest of his posts are; `test/test_pe2bz_data.py` checks the transcription |
+| `docs/example.md` | worked example, an index of three pages (`docs/example-collect.md`, `-fit`, `-chase`): the method on a real launch. The results are in the [survey repository](https://github.com/N6RFM/lora-sat-survey-435-438mhz) |
 | `shared_elements.py` | the one CelesTrak Active download shared with groundtrack through `~/satelements/` (file, state, lock; 2 h 5 min, 12 h for groundtrack, 24 h after a 403); standard library only, the same file is kept in groundtrack |
 | `tools/poweron.py` | power-on moment of every CSTP beacon spacecraft in the log, by channel (fast, no Doppler fit) |
 | `tools/beaconfit.py` | which satellite sends which beacon: fits each boot-time group against the orbits of its launch |
@@ -58,10 +57,7 @@
 | `tools/tianqi.py` | read Tianqi (400.265 MHz, SF10/125k, LDRO) frames: clock, counter, satellite-number byte, elevation check against the elements |
 | `tools/unid.py` | the passes Identify could not name, grouped by frequency, with frame headers, recurring orbit candidates and the `known-sats.json` entry that applies to each pass (single-detection passes show no candidate: one point fits anything) |
 | `tools/crctriage.py` | are the CRC-bad frames really bad? decodes saved snippets with LDRO, aliases and a clock grid, compares with the log, can mark rescued frames decoded (`--update-log`) |
-| `tools/joplin_alias.py` | renames the Joplin survey notes (SURV-251c, Surve-...-K4KDR) that are the same satellite to one common name; shows the changes first, `--apply` does them |
-| `tools/joplin_dupes.py` | finds Joplin notes that are the same satellite under different names and lists them in groups; `--merge` appends the shorter notes to the longest and moves them to the Joplin trash (original text saved to a backup file) |
 | `tools/screen.py` | every object in an elements file against all the bursts of one transmitter heard only a frame or two per pass: up at every burst, one constant offset, ranked by rms |
-| `tools/satnotes.py` | one note folder per identified satellite (first bytes, or `--beacons` for the 2025-313 beacons) for a notes program such as Joplin: name or NORAD title, LoRa settings, sample hex dumps, a KISS file of every CRC-ok frame, and the best IQ snippets; `--joplin-token T` puts them straight into the Joplin notebook Satellite Decodes (Joplin open, Tools > Options > Web Clipper enabled); `--append NOTE` adds a section to an existing note |
 | `tools/iqrescue.py` | retry CRC-bad snippets with small timing (ppm) and fractional-bin frequency corrections; consensus of the rescued payloads |
 | `band_sweep.py` | standalone sweep planner/coverage check (not needed by `scan.py`) |
 | `tools/firstbyte.py` | first byte of the 130-byte frames per named satellite (is it a transmitter ID?) |

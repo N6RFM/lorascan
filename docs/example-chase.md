@@ -50,4 +50,4 @@ J is heard on most days, in two time windows that are its two groups of daily pa
 A pass at station B on 12 Dec, planned and tracked at 53 degrees, gave no `4b` frame at all. A tracked pass is not a guaranteed pass: the object has to transmit.
 
 ---
-← previous: [Case files: signals fitted one first byte at a time](example-cases.md) · next: [Confidence, names and what is still open](example-results.md) →
+← previous: [Case files: signals fitted one first byte at a time](https://github.com/N6RFM/lora-sat-survey-435-438mhz/blob/main/docs/cases.md) · next: [Confidence, names and what is still open](https://github.com/N6RFM/lora-sat-survey-435-438mhz/blob/main/docs/results.md) →

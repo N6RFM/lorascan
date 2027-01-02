@@ -2,7 +2,7 @@
 
 [← worked example](example.md) · [lorascan README](../README.md)
 
-Step 3 of the [worked example](example.md): fit each signal's Doppler curve against every object in the catalogue. The catalogue names and numbers, how to read a fit, and what helped. The fits of individual signals are in the [case files](example-cases.md).
+Step 3 of the [worked example](example.md): fit each signal's Doppler curve against every object in the catalogue. The catalogue names and numbers, how to read a fit, and what helped. The fits of individual signals are in the [case files](https://github.com/N6RFM/lora-sat-survey-435-438mhz/blob/main/docs/cases.md).
 
 ## Fit and read the margin
 
@@ -60,4 +60,4 @@ of 62.5 kHz hears the whole pass. Objects released into one orbit are hard to se
   carrier moves by kHz from day to day. That is a reason not to pool, not evidence against an identification.
 
 ---
-← previous: [Collecting blind, and reading the frames](example-collect.md) · next: [Case files: signals fitted one first byte at a time](example-cases.md) →
+← previous: [Collecting blind, and reading the frames](example-collect.md) · next: [Case files: signals fitted one first byte at a time](https://github.com/N6RFM/lora-sat-survey-435-438mhz/blob/main/docs/cases.md) →

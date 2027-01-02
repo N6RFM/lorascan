@@ -4,7 +4,7 @@
 """Power-on moment of every CSTP beacon spacecraft in the log, grouped by channel and power-on time.  Fast: no Doppler fit.
 
 A CSTP beacon carries its total uptime, so (time received - total uptime) is the moment the spacecraft first powered on, the
-same for every beacon it ever sends (see docs/example-results.md).  Spacecraft of one launch power on within minutes of
+same for every beacon it ever sends (see the survey repository, docs/results.md).  Spacecraft of one launch power on within minutes of
 each other, so a power-on a few hours off is a different spacecraft.  The table has one line per group of beacons that
 share a channel (50 kHz) and a power-on time (within 20 minutes).
 
